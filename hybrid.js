@@ -74,22 +74,25 @@ async function classifyCV(){
 }
 let paying=false
 const paymentNames={pending:'Menunggu pembayaran',paid:'Lunas · menyiapkan PDF',ready:'PDF siap',expired:'Kedaluwarsa',refunded:'Dana dikembalikan',review:'Perlu pemeriksaan'}
-function checkoutPage(){
+function checkoutPage(){deal=null;if(disabledPlans.has(plan)||off.has(idx))return panel('Pilihan tidak aktif. Pilih kembali paket dan template.')
  return split(panel('<h3>Pesanan uji</h3>'+summary()+note('Sandbox Midtrans • QRIS simulasi. Jangan membayar dengan uang asli. PDF mengikuti draf saat pemesanan.')) ,panel('<h3>Bayar di CV Pro</h3>'+row(linkTo('syarat','Ketentuan')+linkTo('refund','Pengembalian dana')+linkTo('kontak','Kontak'))+
- (!auth?btn('Masuk untuk melanjutkan',"login('profil')"):!cfg.sandbox?note('QRIS sandbox belum diaktifkan.'):!plan?linkTo('paket','Pilih paket'):(plan>2?bilingual():'')+'<label class=tick><input id=terms type=checkbox>Saya menyetujui ketentuan uji dan penyimpanan draf ini.</label>'+btn('Buat QRIS sandbox','makeOrder()'))+'<div id=qrArea aria-live=polite></div>'))
+ (!auth?btn('Masuk untuk melanjutkan',"login('profil')"):!cfg.sandbox?note('QRIS sandbox belum diaktifkan.'):!plan?linkTo('paket','Pilih paket'):(plan>2?bilingual():'')+'<label>Voucher opsional<input id=promoCV oninput="deal=null;document.getElementById(&quot;promoResult&quot;).textContent=&quot;&quot;"></label><button type=button class=btn onclick="quoteCV()">Cek voucher</button><p id=promoResult></p><label class=tick><input id=terms type=checkbox>Saya menyetujui ketentuan uji dan penyimpanan draf ini.</label>'+btn('Buat QRIS sandbox','makeOrder()'))+'<div id=qrArea aria-live=polite></div>'))
 }
 async function makeOrder(){
  const area=$('#qrArea')
  if(paying||!area)return
  if(!$('#terms')?.checked||!model.profile.nama?.trim()){area.textContent='Lengkapi nama dan setujui ketentuan uji.';return}
  if(plan>2&&([1,4,6,5,7,8,9].some((j,i)=>data[j]?.trim()&&!model.english?.[i]?.trim())||['id','en'].some(k=>!(model['letter_'+k]?.trim().length>=20&&model['letter_'+k].length<=5000)))){area.textContent='Lengkapi seluruh bagian Inggris dan kedua surat (20–5.000 karakter per surat).';return}
+ const promo=$('#promoCV')?.value.trim().toUpperCase()||''
+ if(promo&&(!deal||deal.code!==codes[plan]||deal.voucher!==promo)){area.textContent='Cek voucher terlebih dahulu.';return}
+ const total=promo?deal.price:Number(amount[plan].replaceAll('.',''))
  paying=true
  const id=crypto.randomUUID(),choice=plan
  area.textContent='Menyimpan versi CV…'
  try{
   sync()
   await afterLogin('snapshot')
-  const v=await api('/checkout',{id,code:['','express-v1','basic-v1','complete-v1','pejuang-v1'][choice],amount:[0,5000,10000,15000,29000][choice],version:active.version_id,terms:'sandbox-1'})
+  const v=await api('/checkout',{id,code:['','express-v1','basic-v1','complete-v1','pejuang-v1'][choice],amount:total,voucher:promo,version:active.version_id,terms:'sandbox-1'})
   area.innerHTML='<p>Pesanan '+esc(id)+'</p>'+btn('Periksa status','checkPayment(\''+id+'\')')
   if(v.qr){const img=new Image();img.style.width='min(100%,300px)';img.alt='QRIS uji Midtrans';img.referrerPolicy='no-referrer';img.src=v.qr;area.prepend(img)}
   const button=area.parentElement.querySelector('[onclick="makeOrder()"]')
@@ -115,6 +118,7 @@ async function orderList(admin=false){
  const el=$('#records')
  if(!el)return
  try{
+  if(admin)return Ops.load()
   const info=await api(admin?'/admin':'/orders')
   if(admin){el.innerHTML='<h3>Ringkasan hingga 500 pesanan terakhir</h3>'+list('Pesanan',info.total)+list('Menunggu',info.pending)+list('Siap',info.ready)+list('Refund',info.refund)+list('Lunas dan siap','Rp'+info.amount.toLocaleString('id-ID'));return}
   el.innerHTML=(info.admin?linkTo('admin','Dasbor admin','btn'):'')+(info.orders.length?info.orders.map(o=>{

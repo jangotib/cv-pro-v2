@@ -5,7 +5,7 @@ async function initAuth(){
   try{
    const response=await fetch(cfg.api+'/config',{redirect:'error'})
    if(response.ok){
-    const settings=await response.json()
+    const settings=await response.json();catalogUpdate(settings.catalog)
     if(/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(settings.url))Object.assign(cfg,{url:settings.url,key:settings.key,ai:settings.ai,sandbox:settings.sandbox})
    }
   }catch{}
