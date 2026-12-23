@@ -84,7 +84,7 @@ function show(t,s){content.innerHTML='<h2>'+t+'</h2>'+s;d.showModal();d.scrollTo
 <style>@media print{body>*{display:none!important}body:before{content:"Gunakan tombol Unduh PDF di menu Paket."}}#raw{width:100%}input[type=file]{max-width:100%}</style>
 </style>
 <section id=workspace hidden></section>
-<script src="config.js"></script><script src="auth.js"></script><script src="unpack.js"></script><script src="assistant.js"></script><script src="connect.js"></script><script src="import.js"></script><script>
+<script src="config.js"></script><script src="auth.js"></script><script src="unpack.js"></script><script src="assistant.js"></script><script src="connect.js"></script><script src="ocr/tesseract.min.js"></script><script src="hybrid.js"></script><script src="import.js"></script><script>
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],W=$('#workspace'),H=$('header'),F=$('footer')
 W.after(F);H.insertAdjacentHTML('beforebegin','<div class=shell></div>');$('.shell').append(H)
 const land=all('body>.hero,body>.strip,body>.block'),gallery=all('#template button'),titles=["ATS Klasik", "Fresh Graduate Formal", "Administrasi Profesional", "Teknik & Proyek", "Manajerial Modern", "Sales & Marketing", "ATS Minimalis", "Kreatif & Portofolio", "Eksekutif Profesional", "Keuangan & Akuntansi", "ATS Fresh Graduate", "ATS Berpengalaman", "ATS Alih Karier", "Formal Indonesia", "Industri & Manufaktur", "Digital & Teknologi", "Pelayanan & Hospitality", "Retail & Kasir", "Profesional Internasional", "Modern Serbaguna"],imgs=gallery.map(x=>x.firstChild.src)
@@ -498,7 +498,7 @@ var CVP = (() => {
       pages = [];
 if(t>=10){
  const j=t-10,primary=['#115753','#192645','#633975','#663834','#174268','#164d65','#1c5046','#772544','#202c42','#3b3673'][j],pop=['#149989','#3874ca','#be5577','#bc7951','#ed8523','#10adc0','#cc9862','#ed8466','#8a9db1','#8262d4'][j],soft=['#e5f4f0','#ebf1fa','#f5eafa','#faf3e8','#ecf2f8','#e2f6f7','#eff5ec','#fcefeb','#eef2f6','#f0edff'][j]
- const side=[4,5,6,9].includes(j),left=j===5||j===9,serif=[3,6,8].includes(j),solid=[1,5,7].includes(j),centre=j===3,white='#fff',fg=solid?white:primary
+ const side=[4,5,6,9].includes(j),left=j===5||j===9,serif=[3,6,8].includes(j),solid=[1,5,7].includes(j),centre=j===3,white='#ffffff',fg=solid?white:primary
  const pages=[]
  function pg(n){
  if(!pages[n]){
@@ -525,8 +525,8 @@ if(t>=10){
  head(contacts.join('   ·   '),10.5,false)
  y=Math.max(y+15,photo?135:103)
  if(solid||side||j===2)rect(0,0,0,595,y,solid?primary:j===2?soft:white)
- if(j===2)rect(0,0,12,y,pop)
- if(j===7){rect(0,0,12,y,pop);rect(0,12,0,6,y,'#ffbb92')}
+ if(j===2)rect(0,0,0,12,y,pop)
+ if(j===7){rect(0,0,0,12,y,pop);rect(0,12,0,6,y,'#ffbb92')}
  if(j===4){rect(0,0,0,595,8,primary);for(let k=0;k<4;k++)rect(0,517+15*k,0,9,8,pop)}
  if(j===6)rect(0,0,0,595,9,primary)
  if(j===9){rect(0,0,0,20,y,pop);rect(0,20,0,575,6,primary)}
@@ -716,6 +716,7 @@ if(t>=10){
     if (t === 3 && grouped && !groups.soft.length)
       sections[3] = eng ? "Technical skills" : "Keahlian teknis";
 
+    if (t === 0 && !eng) sections[5] = "Pelatihan, sertifikasi & prestasi";
     if (t === 0) sections[0] = eng ? "Professional objective" : "Profil singkat";
     if ([7, 8].includes(t)) sections[0] = eng ? "About me" : "Tentang saya";
     function column(seq, x0, W, start, side = false) {
@@ -1361,6 +1362,7 @@ function schema(s) {
   }
 }
 function month(v, key) {
+  if (/^\d{4}$/.test(v)) return v;
   if (!v) return "";
   return new Date(v + "-01").toLocaleDateString(
     key === "en" ? "en-US" : "id-ID",
@@ -1540,6 +1542,7 @@ function updateRecord(el,i,key){let r=at(i);r[key]=el.type==='checkbox'?el.check
 function redraw(){let y=scrollY;renderPage();scrollTo(0,y)}
 function control([key,title,hint,type],i=0){
 let r=at(i),v=esc(r[key]||''),attrs='oninput="updateRecord(this,'+i+',\''+key+'\')"',wide=type==='area'
+if(type==='month'&&/^\d{4}$/.test(v)){type='text';hint='YYYY atau YYYY-MM'}
 if(key==='level')type=levelOptions(r.category,r.level)
 let html=wide?'<textarea '+attrs+' placeholder="'+esc(hint)+'">'+v+'</textarea>':Array.isArray(type)?'<select '+attrs+'>'+type.map(o=>{let [a,b]=Array.isArray(o)?o:[o,o];if(a&&['mode','contract'].includes(key))b=a;return '<option value="'+esc(a)+'" '+(r[key]===a?'selected':'')+'>'+esc(b||'Pilih')+'</option>'}).join('')+'</select>':'<input '+attrs+' type="'+(type||'text')+'" placeholder="'+esc(hint||'')+'" value="'+v+'">'
 if(key==='to'&&tab!==5)html='<label class=tick><input type=checkbox '+(r.current?'checked':'')+' oninput="updateRecord(this,'+i+',\'current\')">'+(tab===1?'Masih belajar':tab===2?'Masih bekerja di sini':'Masih aktif')+'</label>'+(r.current?'':html)
@@ -1567,7 +1570,7 @@ let body=''
 if(!tab)body='<div class=fields>'+profileFields().map(f=>control(f)).join('')+'</div>'+(CVP.portraits.includes(idx)?'<div class=portraitBox><label>Foto opsional · Potong tengah otomatis<input type=file accept="image/png,image/jpeg,image/webp" onchange="photo(this)"></label>'+(model.photo?'<img src="data:image/jpeg;base64,'+model.photo+'">'+mini('Hapus foto',"model.photo='';sync();redraw()"):'')+'</div>':'<p class=hint>Template ini tanpa foto. Pilih Fresh Graduate Formal untuk memakai foto.</p>')+mini('Kosongkan','blank()')
 else if(tab<=5)body=(review&&tab===2?note('Impor simulasi · Periksa nama perusahaan dan periode kerja.'):'')+model.rows[tab+1].map(entry).join('')+mini('+ Tambah '+recordTitle(tab+1),'changeRow(0,2)')
 else if(tab===6)body=note('Ringkasan disusun setelah riwayat lengkap. Tampil di bagian atas CV.')+control(['vacancy','Lowongan tujuan (opsional)','Tempel deskripsi lowongan','area'])+control(['summary','Profil singkat','Tuliskan ringkasan Anda','area'])+ai('Sesuaikan dengan lowongan',"simulate('AI Job Tailoring')")
-else body=list('Template',titles[idx])+list('Profil',paths[model.k])+list('Paket',plans[plan])+note('Periksa isi dan semua halaman sebelum memilih paket.')+row(ai('Terjemahkan CV',"simulate('Terjemahkan CV')")+linkTo('ats','Cek skor ATS')+linkTo('surat','Surat & Email'))
+else body=list('Template',titles[idx])+list('Profil',paths[model.k])+list('Paket',plans[plan])+note('Periksa isi dan semua halaman sebelum memilih paket.')+row(ai('Terjemahkan CV',"show('CV dwibahasa',bilingual())")+linkTo('ats','Cek skor ATS')+linkTo('surat','Surat & Email'))
 return '<div class=steps>'+steps.map((t,i)=>'<button class="'+(i===tab?'on':'')+'" onclick="tab='+i+';renderPage()">'+(i+1)+'. '+t+'</button>').join('')+'</div>'+split(panel(row('<span class=kicker>Langkah '+(tab+1)+' / 8</span>'+linkTo('koleksi',paths[model.k]+' ⇄'))+'<h3>'+steps[tab]+'</h3>'+body+note('Saran lokal gratis. AI online memerlukan persetujuan.')+row((tab?mini('← Kembali','tab--;renderPage()'):linkTo('profilcv','Ubah profil'))+(tab<7?btn('Lanjut →','tab++;renderPage()'):btn('Lanjut ke paket →',"go('paket')")))+ (tab<7?'<p>'+linkTo('paket','Langsung ke paket →')+'</p>':'')),preview())}
 
 
@@ -1592,18 +1595,18 @@ case 'ats':return atsView()
 case 'profilcv':return profiles()
 case 'koleksi':return collection()
 case 'paket':return packages()
-case 'checkout':case 'qris':return panel('<h3>QRIS · Midtrans</h3>'+summary()+note('Pembayaran belum aktif. Tidak ada tagihan.')+row(linkTo('syarat','Syarat & Ketentuan')+linkTo('refund','Pengembalian dana')+linkTo('kontak','Kontak')))
+case 'checkout':case 'qris':return checkoutPage()
 
 case 'expired':return panel('<h3>QRIS sudah kedaluwarsa</h3><p>Belum ada pembayaran yang diterima. Detail draf tetap tersimpan di sesi ini.</p>'+linkTo('checkout','Coba lagi','btn blue'))
 case 'gratis':return split(panel(summary()+btn('Unduh PDF bercap air','freePDF()')),preview())
-case 'riwayat':return historyView()
+case 'riwayat':return records()
 case 'dokumen':return selected?'<div class=stage style="max-width:560px;margin:auto">'+row('<b>'+selected.id+'</b>'+btn('Cetak / Simpan PDF','window.print()'))+paper(selected.a,selected.i,selected.p,selected.l)+'</div>':historyView()
 case 'akun':if(auth)balance();return account()
 case 'surat':return letterView()
 case 'tes':return panel('<span class=tag>Latihan numerik</span><h3>Berapa angka berikutnya?</h3><h2>3 · 6 · 12 · 24 · ?</h2>'+row([30,36,48,60].map(n=>btn(n,'answer='+n+';renderPage()',n===answer?'blue':'')).join(''))+(answer?note(answer===48?'Tepat! Setiap angka dikali dua.':'Coba periksa perbandingan dua angka berurutan.'):''))
 case 'gaji':return panel('<h3>Simulasi negosiasi</h3><label>Gaji acuan (Rp)<input type=number id=basePay min=0 value=5000000></label><label>Target kenaikan (%)<input type=number id=raisePay min=0 value=15></label>'+btn('Hitung target',"payResult.textContent='Target gaji Rp'+Math.round(Math.max(0,basePay.value)*(1+Math.max(0,raisePay.value)/100)).toLocaleString('id-ID')")+'<h3 id=payResult></h3>')
 case 'pdf':return panel('<h3>Gabung atau kompres PDF</h3><input type=file multiple accept=".pdf" onchange="pdfCount.textContent=this.files.length+\' berkas dipilih\'"><b id=pdfCount></b>'+note('Simulasi pemilihan berkas. Pemrosesan PDF belum aktif.'))
-case 'admin':return panel('Dasbor belum terhubung.')
+case 'admin':return records(true)
 default:return panel('<p>'+policy[r][1]+'</p>'+linkTo('home','← Beranda'))}}
 const names={profilcv:'Pilih profil karier',editor:'Editor CV',koleksi:'Pilih template',impor:'Unggah CV lama',hasil:'Periksa hasil impor',ats:'Cek skor ATS',paket:'Pilih paket',checkout:'Tinjau pesanan',qris:'Pembayaran QRIS',expired:'Pembayaran tertunda',gratis:'Unduh ATS Klasik',riwayat:'Riwayat transaksi',dokumen:'Dokumen siap',akun:'Akun saya',tes:'Latihan psikotes',surat:'Surat & email',pdf:'Alat PDF',gaji:'Negosiasi gaji',admin:'Dasbor admin'}
 function renderPage(){if(["#home","#template"].includes(location.hash))$("#template .catalog").innerHTML=[0,10,14,16].map(tile).join("");

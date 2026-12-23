@@ -6,7 +6,7 @@ async function initAuth(){
    const response=await fetch(cfg.api+'/config',{redirect:'error'})
    if(response.ok){
     const settings=await response.json()
-    if(/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(settings.url))Object.assign(cfg,{url:settings.url,key:settings.key,ai:settings.ai})
+    if(/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(settings.url))Object.assign(cfg,{url:settings.url,key:settings.key,ai:settings.ai,sandbox:settings.sandbox})
    }
   }catch{}
  }
@@ -38,16 +38,16 @@ function redirectLogin(next){run(async()=>{
  if(error)throw Error('login')
 })}
 async function afterLogin(next){
- if(next==='akun'){
+ if(next==='akun'||next==='snapshot'){
  const payload={base:active?.revision||0,title:(model.profile.nama||'CV baru').trim().slice(0,120)||'CV baru',template_no:idx+1,palette_no:model.colors?.[idx]||0,lang:'id',career:['fresh','experienced','switch'][model.k],body:structuredClone(model)}
  const signature=JSON.stringify(payload)
  if(pending?.signature!==signature)pending={signature,cv_id:active?.cv_id||crypto.randomUUID(),request_id:crypto.randomUUID()}
  const savedVersion=await api('/cvs',{...payload,cv_id:pending.cv_id,request_id:pending.request_id})
- active=savedVersion;pending=null
+ active=savedVersion;pending=null;if(next==='snapshot')return
  }
  drafts=await api('/cvs');go(next==='profil'?'akun':next)
 }
-function account(){return panel(!auth?btn('Masuk dengan Google',"login('profil')"):'<h3>Akun saya</h3><p id="balance" aria-live="polite">'+balanceLabel()+'</p><h3>Draf saya</h3>'+drafts.map((v,i)=>row('<b>'+esc(v.title)+'</b>'+btn('Buka','readDraft('+i+')'))).join('')+btn('Keluar','logout()',''))}
+function account(){return panel(!auth?btn('Masuk dengan Google',"login('profil')"):linkTo('riwayat','Riwayat pesanan','btn')+'<h3>Akun saya</h3><p id="balance" aria-live="polite">'+balanceLabel()+'</p><h3>Draf saya</h3>'+drafts.map((v,i)=>row('<b>'+esc(v.title)+'</b>'+btn('Buka','readDraft('+i+')'))).join('')+btn('Keluar','logout()',''))}
 function readDraft(i){if(confirm('Ganti isi editor dengan draf tersimpan?'))run(async()=>{
  const v=await api('/cvs/'+drafts[i].id)
  if(!v.body.rows||!Number.isInteger(v.body.k)||!paths[v.body.k]||v.body.photo&&!/^[A-Za-z0-9+/]+=*$/.test(v.body.photo))throw Error('422')
