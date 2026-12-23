@@ -41,7 +41,7 @@ const form=(op,id,body)=>'<form data-op="'+op+'" data-id="'+safe(id)+'" onsubmit
 async function load(){
  const e=$('#records');if(!e)return
  try{data=await api('/manage');for(const k of ['users','orders','events','settings','usage','templatesUsed'])data[k]??=[]
- catalogUpdate(data);draw()}catch{e.textContent='Data admin tidak tersedia. Periksa akses admin, SQL 006 dan versi Worker.'}
+ catalogUpdate(data);draw()}catch{e.textContent='Data admin tidak tersedia. Periksa akses admin, SQL 008 dan versi Worker.'}
 }
 function stats(){
  const orders=data.orders,paid=orders.filter(x=>['paid','ready'].includes(x.status))
@@ -56,16 +56,148 @@ function aiPanel(){
  const r=data.routing
  if(!r)return '<p>Perbarui Worker ke 007.</p>'
  const features={ats:'Ulasan ATS',match:'Kecocokan lowongan',letter:'Surat lamaran',email:'Email lamaran',sections:'Judul bagian CV',bullet:'Butir pengalaman',summary:'Profil singkat',result:'Pencapaian',skill:'Keahlian',translate:'Terjemahan',rewrite:'Penyuntingan'}
- const section=(title,body)=>'<details style="width:100%;border-bottom:1px solid #d8e4fa;padding:12px 0"><summary style="cursor:pointer;font-weight:650">'+title+'</summary><div style="display:flex;gap:14px;flex-wrap:wrap;padding-top:12px">'+body+'</div></details>'
- const options=['Gratis','Hybrid','Premium'].map(x=>'<option '+(x===r.mode?'selected':'')+'>'+x+'</option>').join('')
- const models=r.models.map((m,i)=>{
- const f=(k,label,type='number')=>field(k+i,label,m[k]??'',type)
- return section((i+1)+' · '+safe(m.provider)+' · '+safe(m.model)+' · '+(m.enabled?'Aktif':'Nonaktif')+' · '+(data.configured.includes(m.provider)?'Kunci tersedia':'Tanpa kunci'),f('enabled','Aktif','check')+f('free','Kuota gratis terverifikasi','check')+f('model','ID model','text')+f('limit','Batas harian')+f('ri','Rp / juta token masuk')+f('ro','Rp / juta token keluar')+f('allocated','Alokasi Rp / panggilan')+opbtn('Uji tersimpan','bench('+i+')')+'<p style="width:100%" id="bench'+i+'"></p>')
- }).join('')
- const rules=Object.entries(features).map(([k,v])=>section(v,field(k+'free','Gratis',r.rules[k].free)+field(k+'paid','Paket aktif',r.rules[k].paid)+field(k+'prompt','Instruksi fitur',r.rules[k].prompt,'area'))).join('')
  const daily=(data.report.daily||[]).map(x=>list(safe(x.provider),x.calls+' panggilan · '+(x.input??'—')+' / '+(x.output??'—')+' token · '+(x.estimated==null?'—':money(x.estimated))+' · '+x.unknown_cost+' biaya tak diketahui')).join('')
- return '<h4>Hari ini · WIB</h4>'+ (daily||'<p>Belum ada panggilan.</p>')+form('ai','main','<label>Mode<select name="mode">'+options+'</select></label>'+field('budget','Batas alokasi harian Rp',r.budget,'number')+'<p style="width:100%">Layanan berbayar '+(data.paidSwitch?'diizinkan Worker':'dikunci Worker')+'. Gratis hanya memakai model bertanda gratis. Hybrid mengizinkan biaya untuk paket aktif. Premium mengizinkan biaya untuk semua akun. Alokasi adalah perkiraan, bukan batas tagihan penyedia.</p><h4>Model dan uji pembanding</h4><p>Pastikan ID, kuota dan kebijakan data sebelum aktivasi. Batas terendah per penyedia berlaku bersama. Kosongkan tarif yang belum diketahui. Uji menggunakan kalimat fiktif yang sama dan memakai kuota penyedia. Nomor 7 khusus uji.</p>'+models+'<h4>Urutan per fitur</h4><p>Masukkan nomor model, misalnya 1,2,4. Maksimal tiga pilihan. Kosongkan untuk mematikan fitur. Tinjau kebijakan data setiap penyedia sebelum menambahkan cadangan.</p>'+rules+field('prompt','Instruksi penulisan umum',settings('ai').prompt||'','area'))+'<h4>200 percobaan terakhir</h4>'
+ return hub(r,features,daily)
 }
+const vendors={
+ Groq:['Groq','https://console.groq.com/keys','https://console.groq.com/settings/limits','https://groq.com/pricing'],
+ Gemini:['Google AI Studio','https://aistudio.google.com/apikey','https://aistudio.google.com/usage','https://ai.google.dev/gemini-api/docs/pricing'],
+ ZAI:['Z.AI','https://z.ai/manage-apikey/apikey-list','https://z.ai/manage-apikey','https://docs.z.ai/guides/overview/pricing'],
+ Mistral:['Mistral','https://console.mistral.ai/api-keys','https://console.mistral.ai/','https://mistral.ai/pricing'],
+ OpenRouter:['OpenRouter','https://openrouter.ai/settings/keys','https://openrouter.ai/activity','https://openrouter.ai/openrouter/free']
+}
+// Rekomendasi teks ditinjau 23 Desember 2026. Katalog akun diperiksa langsung melalui Worker.
+const presets=[['openai/gpt-oss-20b','openai/gpt-oss-120b'],['gemma-4-31b-it','gemini-3.1-flash-lite'],['glm-4.7-flash'],['mistral-small-latest'],['openai/gpt-oss-120b','openai/gpt-oss-20b'],['gemini-3.1-flash-lite','gemini-2.5-flash-lite'],['openrouter/free']]
+const aiForm=()=>document.querySelector('.ops form[data-op=ai]')
+const control=k=>aiForm().elements.namedItem(k)
+const tips=(title,body)=>'<details class="aHelp"><summary>'+safe(title)+'</summary>'+body+'</details>'
+const external=(url,s)=>'<a href="'+url+'" target="_blank" rel="noopener noreferrer">'+s+' ↗</a>'
+let library={}
+function hub(r,features,daily){
+ const css=`<style>
+ .ops form[data-op=ai]{display:block;border:0;padding:0;margin:14px 0;max-width:100%}
+ .aBox,.aHelp,.aRow{min-width:0;overflow-wrap:anywhere}
+ .aBox{background:#fff;border:1px solid #d6e1f9;border-radius:18px;padding:18px;margin:14px 0}
+ .aBox h4{font-size:19px;margin:0}.aBox p,.aHelp p{margin:8px 0 14px;line-height:1.55}
+ .aBox summary,.aHelp summary{cursor:pointer;font-size:15px;font-weight:650;line-height:1.6}
+ .aHelp{border-top:1px solid #e6ebf7;padding:12px 0}.aHelp label,.aBox label{font-size:14px;display:block;margin:10px 0;min-width:0}
+ .aBox small,.aHelp small{font-size:13px;letter-spacing:normal;text-transform:none;color:#476080}
+ .aTag{display:inline-block;border-radius:30px;background:#eef2fa;color:#42526d;font-size:13px;padding:5px 10px}
+ .aTag.ok{background:#d8f6ec;color:#026151}
+ .aRow{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap}.aRow>*{min-width:0}.aRow a{font-size:14px;color:#144ece;text-decoration:underline}
+ .aBox .aRow label:has([type=checkbox]){display:flex;align-items:center;gap:9px;flex:auto}
+ .aBox .aRow input[type=checkbox]{flex:none}.aBox input:not([type=checkbox]),.aBox select{min-width:0;max-width:100%;box-sizing:border-box}
+ .ops .aMain,.ops form[data-op=ai]>button:last-child{background:#1049ce;color:white}.aSlot{margin-top:15px;padding:12px 0 0;border-top:1px solid #dae4f8}
+ .aBox output{display:block;margin-top:8px;color:#154399;font-size:14px}
+ .aBox select:disabled{opacity:.75}.aBox .aHelp:last-child{padding-bottom:0}
+ @media(max-width:620px){.aBox{padding:12px}.ops form[data-op=ai] button{font-size:14px}.aRow label{flex-basis:100%}}
+ </style>`
+ const options=['Gratis','Hybrid','Premium'].map(x=>'<option '+(x===r.mode?'selected ':'')+(x!=='Gratis'&&!data.paidSwitch?'disabled':'')+'>'+x+'</option>').join('')
+ const general='<div class="aBox" style="background:#f2f6ff"><h4>Mulai dari satu model</h4><p>Groq lama tetap tersedia. Untuk mencoba penyedia baru, pasang kunci, periksa paket akun, lalu aktifkan satu model. Tambahkan ke urutan fitur setelah uji berhasil.</p><label>Mode penggunaan<select name="mode">'+options+'</select></label><p>Gratis hanya memakai model yang Anda tandai gratis. '+(data.paidSwitch?'Hybrid membatasi biaya pada paket aktif. Premium mengizinkan biaya untuk semua akun.':'Mode berbayar dikunci oleh Worker.')+'</p>'+(!data.vaultReady?'<p><b>Kunci dasbor belum disiapkan.</b> Ikuti langkah AI_VAULT_KEY di panduan. Kunci Cloudflare lama tetap berfungsi.</p>':'')+tips('Anggaran lanjutan',field('budget','Batas alokasi bersama per hari (Rp)',r.budget,'number')+'<p>Biarkan 0 untuk Gratis. Ini batas perhitungan internal. Atur batas tagihan langsung di penyedia.</p>')+tips('Pemakaian hari ini · WIB',daily||'<p>Belum ada panggilan.</p>')+'</div>'
+ const cards=Object.entries(vendors).map(([k,[name,url,quota,price]])=>{
+ const info=data.keyInfo?.[k]||{},has=data.configured.includes(k),locked=data.locked?.includes(k)
+ const label=locked?'Gagal membuka kunci':has?(info.stored?'Kunci dasbor':'Kunci Cloudflare')+' '+(info.mask||''):'Belum ada kunci'
+ const used=data.report.daily?.find(x=>x.provider===k)?.calls||0
+ const pause=data.paused?.[k]
+ const header='<div class="aBox"><div class="aRow"><h4>'+name+'</h4><span class="aTag '+(has?'ok':'')+'">'+safe(label)+'</span></div><p>'+used+' panggilan hari ini · '+(pause?'Jeda kuota sampai '+date(pause)+' WIB':has?'Kunci terdeteksi. Lihat hasil uji per model.':'Tambahkan satu kunci untuk semua model di kartu ini.')+'</p><div class="aRow">'+external(url,'Dapatkan API Key')+external(quota,'Kuota akun')+external(price,'Tarif')+'</div><br>'+
+ (data.vaultReady&&!locked?opbtn(has?'Ubah kunci':'Pasang kunci',"key(\'"+k+"\')"):'')+(info.stored?opbtn('Hapus kunci dasbor',"remove(\'"+k+"\')"):'')+(has&&k!=='OpenRouter'?opbtn('Muat daftar model',"catalog(\'"+k+"\',false)")+opbtn('Segarkan',"catalog(\'"+k+"\',true)"):'')+
+ '<output id="cat'+k+'" aria-live="polite"></output>'+tips('Cara mendapatkan dan memeriksa kunci','<p>Buka Dapatkan API Key, masuk ke proyek yang benar, pilih Create API Key atau Buat kunci, lalu salin sekali ke Pasang kunci. Kunci dasbor menggantikan pemakaian kunci Cloudflare untuk penyedia ini. Untuk mencabut kunci, gunakan situs penyedia.</p><p>Periksa harga model dan status penagihan akun. Jika ada risiko tagihan, biarkan nonaktif. Uji berhasil hanya membuktikan akses, bukan tarif.</p>')
+ return header+r.models.map((m,i)=>{
+ if(m.provider!==k)return ''
+ const f=(key,title,type='number')=>field(key+i,title,m[key]??'',type)
+ const last=data.report.history?.find(x=>x.feature==='test'&&x.provider===k&&x.model===m.model)
+ const list=[...new Set([m.model,...presets[i]])].map(v=>'<option value="'+safe(v)+'">'+safe(v)+'</option>').join('')
+ return '<div class="aSlot"><div class="aRow"><b>Model '+(i+1)+'</b><span class="aTag '+(has&&m.enabled?'ok':'')+'">'+(m.enabled?'Aktif':'Nonaktif')+'</span><small>'+(last?'Uji terakhir · '+(last.status==='ok'?'Berhasil':safe(last.status))+' · '+date(last.started):'Belum ada hasil uji terbaru')+'</small></div>'+
+ (i===6?'<p>Khusus uji kalimat fiktif. Tidak menerima CV.</p>':'<label>Cari model<input type="search" placeholder="Muat daftar atau cari rekomendasi" oninput="Ops.find('+i+',this.value)"></label>')+
+ '<label>Pilih model<select id="pick'+i+'" onchange="Ops.pickModel('+i+',this.value)">'+list+(i!==6?'<option value="">Ketik ID model lain…</option>':'')+'</select></label><label id="manual'+i+'" hidden style="display:none">ID resmi model<input name="model'+i+'" value="'+safe(m.model)+'" maxlength="100"></label>'+
+ '<div class="aRow">'+f('enabled','Aktif','check')+f('free','Saya sudah memastikan model ini gratis','check')+'</div><small>Centang manual. '+(m.free?'Tanda lama dapat berasal dari pengaturan awal Build 007. ':'')+'Periksa ulang jika mengganti model. Jangan centang hanya agar uji lolos.</small>'+
+ tips('Batas, tarif dan biaya',f('limit','Batas panggilan harian untuk semua pengguna')+'<p>Termasuk uji. Batas terendah di antara model aktif penyedia ini berlaku bersama. Kuota asli bisa lebih kecil.</p>'+f('ri','Rp per juta token teks masuk')+f('ro','Rp per juta token jawaban')+'<p>Kosongkan jika tarif belum diketahui. Token adalah potongan teks yang dihitung penyedia.</p>'+f('allocated','Alokasi per panggilan (Rp)')+'<p>Isi 0 untuk gratis. Untuk berbayar, isi estimasi positif yang dihitung terhadap anggaran harian.</p>')+
+ '<button type="button" class="aMain" onclick="Ops.tryModel('+i+',this)">Uji & simpan model</button><output aria-live="polite" id="bench'+i+'"></output></div>'
+ }).join('')+'</div>'
+ }).join('')
+ const rules=Object.entries(features).map(([k,v])=>tips(v,['free','paid'].map(t=>'<label>'+(t==='free'?'Paket gratis':'Paket aktif')+'<input type="hidden" name="'+k+t+'" value="'+safe(r.rules[k][t])+'"></label><div id="seq'+k+t+'"></div>').join('')+field(k+'prompt','Petunjuk tambahan untuk fitur ini',r.rules[k].prompt,'area'))).join('')
+ return css+form('ai','main',general+cards+'<div class="aBox"><h4>Urutan per fitur</h4><p>Pilihan teratas dicoba dahulu. Maksimal tiga model. Pengguna menyetujui tujuan pengiriman terlebih dahulu. Kosongkan untuk menonaktifkan.</p>'+rules+tips('Petunjuk umum',field('prompt','Gaya penulisan untuk semua fitur teks',settings('ai').prompt||'','area'))+'</div><p>Tombol di bawah menyimpan semua pengaturan. Perubahan model aktif diuji dengan teks fiktif dan memakai kuota penyedia.</p>')+'<h4>200 percobaan terakhir</h4>'
+}
+function sequences(){
+ if(!aiForm())return
+ for(const k of Object.keys(data.routing.rules))for(const t of ['free','paid']){
+ const id=k+t,el=$('#seq'+id),ids=control(id).value.split(',').filter(Boolean)
+ const call=(label,i,step)=>opbtn(label,"move('"+id+"',"+i+","+step+")")
+ el.innerHTML=ids.map((n,i)=>'<div class="aRow"><small>'+safe(n+' · '+control('model'+(n-1)).value)+'</small>'+(i?call('↑',i,-1):'')+(i+1<ids.length?call('↓',i,1):'')+call('Hapus',i,0)+'</div>').join('')+(ids.length<3?'<select aria-label="Tambah model" onchange="Ops.move(\''+id+'\',this.value,2)"><option value="">+ Tambah model</option>'+data.routing.models.slice(0,6).map((m,i)=>ids.includes(String(i+1))?'':'<option value="'+(i+1)+'" '+(!control('enabled'+i).checked||!data.configured.includes(m.provider)?'disabled':'')+'>'+safe((i+1)+' · '+control('model'+i).value)+'</option>').join('')+'</select>':'')
+ }
+}
+function move(id,i,step){
+ const ids=control(id).value.split(',').filter(Boolean)
+ if(step===2){if(!i)return;ids.push(i)}else if(!step)ids.splice(i,1);else [ids[i],ids[i+step]]=[ids[i+step],ids[i]]
+ control(id).value=ids.join(',');sequences()
+}
+async function key(k){
+ if(!data.vaultReady)return
+ d.addEventListener('close',()=>{const input=$('#aiToken');if(input)input.value=''},{once:true})
+ show('Kunci '+safe(vendors[k][0]),'<p>Kunci dikirim satu kali ke Worker. Katalog diperiksa sebelum kunci disimpan terenkripsi. Setelah berhasil, formulir akan dimuat ulang. Simpan perubahan lain terlebih dahulu.</p><input id="aiToken" type="password" autocomplete="new-password" placeholder="Tempel API Key" maxlength="1024"><p id="keyMsg" aria-live="polite"></p>'+btn('Periksa & simpan',"Ops.put('"+k+"',this)"))
+ $('#aiToken').focus()
+}
+async function put(provider,b){
+ const input=$('#aiToken'),msg=$('#keyMsg')
+ const token=input.value.trim();input.value=''
+ if(token.length<12){msg.textContent='Kunci terlalu pendek.';return}
+ b.disabled=true
+ try{const x=await api('/manage',{op:'key',d:{provider,token}})
+ if(!x.ok){msg.textContent=x.error||'Gagal memeriksa kunci.';return}
+ d.close();delete library[provider];await load();alert('Kunci disimpan. Pilih model untuk menguji jawaban.')
+ }catch{msg.textContent='Gagal menyimpan. Periksa Worker dan akses admin.'}finally{b.disabled=false}
+}
+async function remove(provider){
+ if(!confirm('Hapus kunci dasbor '+provider+'? Kunci Cloudflare lama akan dipakai kembali jika tersedia. Pencabutan dilakukan di penyedia.'))return
+ try{await api('/manage',{op:'removeKey',d:{provider}});delete library[provider];await load()}catch{alert('Penghapusan gagal.')}
+}
+async function catalog(provider,refresh){
+ const e=$('#cat'+provider);e.textContent='Mengambil katalog…'
+ try{const x=await api('/manage',{op:'catalog',d:{provider,refresh}})
+ if(x.error){e.textContent=x.error;return}
+ library[provider]=x.models;e.textContent=x.models.length+' kandidat dari API. Uji dukungan teks dan JSON sebelum memakai model.'
+ data.routing.models.forEach((m,i)=>{if(m.provider===provider)find(i,'')})
+ }catch{e.textContent='Katalog gagal dimuat. Coba ID manual.'}
+}
+function find(i,q){
+ const current=control('model'+i).value,el=$('#pick'+i),list=library[data.routing.models[i].provider]||[]
+ const ids=[...new Set([current,...presets[i],...list.map(x=>x.id)])]
+ el.replaceChildren(new Option('Pilih hasil pencarian','-'))
+ for(const id of ids.filter(v=>v.toLowerCase().includes(q.trim().toLowerCase()))){
+ const m=list.find(x=>x.id===id)
+ el.add(new Option(id+(m?.zero?' · tarif token nol':'')+(m?.image?' · gambar':'')+(presets[i].includes(id)?' · rekomendasi':''),id))
+ }
+ el.add(new Option('Ketik ID model lain…',''));if(!q)el.value=current
+}
+function pickModel(i,v){
+ if(v==='-')return
+ const manual=$('#manual'+i);manual.hidden=!!v;manual.style.display=v?'none':'block'
+ control('model'+i).value=v
+ control('free'+i).checked=false
+ $('#bench'+i).textContent='Periksa tarif model baru. Centang gratis jika sesuai, lalu klik Uji & simpan model.'
+ if(!v)control('model'+i).focus()
+ sequences()
+}
+async function tryModel(i,b){
+ const e=$('#bench'+i),r=readRouting(aiForm()).routing,m=r.models[i]
+ if(!data.configured.includes(m.provider)){e.textContent='Pasang kunci dahulu.';return}
+ if(!m.free&&(r.mode==='Gratis'||!data.paidSwitch)){e.textContent='Paket gratis belum dikonfirmasi. Periksa tarif dan penagihan dahulu.';return}
+ if(!m.model){e.textContent='Isi ID model.';return}
+ if(!m.free&&data.routing.mode==='Gratis'){e.textContent='Simpan mode dan anggaran sebelum menguji layanan berbayar.';return}
+ if(!confirm('Uji '+m.model+' dengan teks fiktif dan simpan model ini jika berhasil? Ini memakai kuota.'))return
+ b.disabled=true
+ try{
+ const saved=structuredClone(data.routing);saved.models[i]=m;m.enabled=true
+ const res=await api('/manage',{op:'test',d:{index:i,routing:saved}})
+ if(!res.ok){e.textContent='Uji gagal · '+reason(res.status)+'. Model sebelumnya tetap '+data.routing.models[i].model;return}
+ await api('/manage',{op:'ai',d:{routing:saved,prompt:settings('ai').prompt||''}})
+ data.routing=saved;control('enabled'+i).checked=true
+ e.closest('.aSlot').querySelector('.aTag').textContent='Aktif · Teruji'
+ e.textContent='Berhasil · '+res.ms+' ms · '+res.out+' Tambahkan ke urutan fitur jika diperlukan.'
+ sequences()
+ }catch{e.textContent='Gagal menyimpan. Periksa batas dan tarif. Muat ulang untuk melihat status terakhir.'}finally{b.disabled=false}
+}
+function reason(s){return ({limit:'Batas harian atau alokasi habis',pause:'Jeda 10 menit setelah kuota penyedia terlampaui',network:'Koneksi terputus',invalid:'Format JSON atau angka hasil tidak sesuai','HTTP 401':'Kunci ditolak','HTTP 429':'Kuota terlampaui. Tunggu 10 menit','HTTP 404':'Model tidak ditemukan','HTTP 400':'Model atau format tidak didukung'})[s]||s}
 function readRouting(f){
  const get=k=>f.elements.namedItem(k).value.trim()
  const r=structuredClone(data.routing);r.mode=get('mode');r.budget=Number(get('budget'))
@@ -77,14 +209,6 @@ function readRouting(f){
  for(const [k,v] of Object.entries(r.rules))for(const key of ['free','paid','prompt'])v[key]=get(k+key)
  return {routing:r,prompt:get('prompt')}
 }
-async function bench(index){
- const el=$('#bench'+index)
- if(!confirm('Gunakan kuota penyedia untuk satu uji sintetis pada konfigurasi tersimpan?'))return
- el.textContent='Memproses…'
- try{const x=await api('/manage',{op:'test',d:{index}});el.textContent=(x.out||x.status)+' · '+(x.ms??'—')+' ms · '+(x.usage?.total_tokens??'—')+' token'}
- catch{el.textContent='Uji gagal. Periksa aktivasi, izin biaya, ID model dan kunci.'}
-}
-
 function draw(){
  const el=$('#records');if(!el)return
  let html='',table=false;rows=[]
@@ -100,6 +224,10 @@ function draw(){
  if(tab===10)html=list('Cloudflare Worker','Merespons')+list('Supabase','Data terbaca')+list('Kunci AI',safe(data.configured?.join(', ')||'Belum diatur'))+list('Midtrans Sandbox',data.sandbox?'Terkonfigurasi':'Nonaktif')+opbtn('Perbarui','load()')
  const states=[...new Set(rows.map(x=>x.status).filter(Boolean))]
  el.innerHTML='<div class="ops"><aside>'+menus.map((s,i)=>'<button class="'+(tab===i?'on':'')+'" onclick="Ops.go('+i+')">'+s+'</button>').join('')+'</aside><section><h3>'+menus[tab]+'</h3><p>Sandbox · WIB · Maks. 1.000 akun dan pesanan terbaru, 500 aktivitas admin. Laporan berdasarkan tanggal pesanan.</p>'+html+(table?'<div class="opsTools"><input placeholder="Cari…" oninput="Ops.search(this.value)">'+(states.length?'<select onchange="Ops.filter(this.value)"><option value="">Semua status</option>'+states.map(x=>'<option>'+safe(x)+'</option>').join('')+'</select>':'')+opbtn('Ekspor CSV','csv()')+'</div><div id="opsTable"></div>':'')+'<div id="opsEdit"></div></section></div>'
+ if(tab===5&&aiForm()){
+  sequences()
+  aiForm().addEventListener('change',event=>{if(event.target.name.startsWith('enabled'))sequences()})
+ }
  if(table)showTable()
 }
 function showTable(){
@@ -117,14 +245,24 @@ async function save(f){
  if(op==='ai'){for(const k of Object.keys(d))delete d[k];Object.assign(d,readRouting(f))}
  if(op==='promo'){d.id=d.code.trim().toUpperCase();delete d.code}
  if(op==='credit')d.ref=crypto.randomUUID()
- if(!confirm('Simpan perubahan '+(d.id||'Manajemen AI')+'?'))return
+ if(!confirm(op==='ai'?'Simpan pengaturan? Model aktif yang berubah akan diuji menggunakan kuota penyedia.':'Simpan perubahan '+d.id+'?'))return
  f.querySelector('button:last-child:not([type])').disabled=true
- try{await api('/manage',{op,d});query=filter='';page=0;await load();alert('Tersimpan. Muat ulang situs untuk menerapkan semua perubahan.')}catch{alert('Gagal menyimpan. Periksa isian dan riwayat sebelum mencoba lagi.');f.querySelector('button:last-child:not([type])').disabled=false}
+ try{
+ if(op==='ai'){
+  for(const [i,m] of d.routing.models.entries()){
+   const prior=data.routing.models[i]
+   if(m.enabled&&(!prior.enabled||prior.model!==m.model)){
+    const res=await api('/manage',{op:'test',d:{index:i,routing:d.routing}})
+    if(!res.ok){alert('Model '+m.model+' gagal. '+reason(res.status)+'. Pengaturan lama tetap dipakai.');f.lastElementChild.disabled=false;return}
+   }
+  }
+ }
+ await api('/manage',{op,d});query=filter='';page=0;await load();alert('Tersimpan. Muat ulang situs untuk menerapkan semua perubahan.')}catch{alert('Gagal menyimpan. Periksa isian dan riwayat sebelum mencoba lagi.');f.querySelector('button:last-child:not([type])').disabled=false}
 }
 function csv(){
  if(!filtered.length)return
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob(['\ufeff'+[Object.keys(filtered[0]),...filtered.map(Object.values)].map(r=>r.map(v=>'"'+String(v??'').replace(/^([\s]*[=+@-])/,"'$1").replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv'}));a.download=menus[tab]+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
-return {bench,load,save,edit,csv,go(i){tab=i;query=filter='';page=0;draw()},page(i){page=Math.max(0,Math.min(page+i,Math.ceil(filtered.length/10)-1));showTable()},search(s){query=s.toLowerCase();page=0;showTable()},filter(s){filter=s;page=0;showTable()},period(i){period=i;draw()} }
+return {tryModel,pickModel,key,put,remove,find,catalog,move,load,save,edit,csv,go(i){tab=i;query=filter='';page=0;draw()},page(i){page=Math.max(0,Math.min(page+i,Math.ceil(filtered.length/10)-1));showTable()},search(s){query=s.toLowerCase();page=0;showTable()},filter(s){filter=s;page=0;showTable()},period(i){period=i;draw()} }
 })()
