@@ -17,14 +17,15 @@ async function extractCV(file){
  try{if(pdf.numPages>20)throw Error()
  for(let i=1;i<=pdf.numPages;i++){
  const {items}=await (await pdf.getPage(i)).getTextContent()
- raw.value+=items.map(t=>t.str+(t.hasEOL?'\n':' ')).join('')+'\n'
+ raw.value+=(pdf.numPages===1&&columnText(items))||items.map(t=>t.str+(t.hasEOL?'\n':' ')).join('')+'\n'
  }}finally{await pdf.destroy()}
  }
  if(!raw.value.trim())throw Error()
- msg.textContent='Teks tersedia. Periksa sebelum lanjut.'
+ msg.textContent='Teks tersedia. Periksa email, jabatan, alamat dan periode sebelum lanjut.'
  }catch{raw.value='';msg.textContent='Tidak dapat membaca berkas. Gunakan PDF teks hingga 20 halaman, DOCX, atau tempel teks.'}
 }
 function parseCV(text){
+ if(text.startsWith('Nama: ')&&text.includes('Kerja: '))return readColumns(text)
  const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&!/\|\s*professional cv\s*[•·-]\s*page\s*\d+(?:\s*of\s*\d+)?$/i.test(x)),m=createModel(0,false),p=m.profile
  p.email=text.match(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/i)?.[0]||''
  p.hp=text.match(/(?:\+62|08)[\d ()-]{7,17}/)?.[0]||''
@@ -76,4 +77,71 @@ function useImport(){
   const result=flatten(next)
   model=next;data=result;active=pending=null;tab=0;review=false;go('editor')
  }catch{show('Impor belum selesai',note('Periksa baris teks dan coba kembali.'))}
+}
+function columnText(items){
+ const all=items.filter(i=>i.str.trim()).map(i=>({x:i.transform[4],y:i.transform[5],s:i.str.trim()})).sort((a,b)=>b.y-a.y)
+ const find=r=>all.find(i=>r.test(i.s)),about=find(/^(about me|tentang saya)$/i),work=find(/^(work experience|pengalaman kerja)$/i),edu=find(/^(education|pendidikan)$/i),skills=find(/^(skills|keahlian)$/i)
+ if(!about||!work||!edu||!skills||work.x-about.x<80||!(about.y>edu.y&&edu.y>skills.y))return ''
+ function lines(arr){
+  const groups=[]
+  for(const a of arr){if(!groups.length||Math.abs(groups.at(-1)[0].y-a.y)>2)groups.push([])
+   groups.at(-1).push(a)}
+  return groups.map(g=>g.sort((a,b)=>a.x-b.x).map(a=>a.s).join(' ').replace(/\s+([.,;:])/g,'$1'))
+ }
+ const left=all.filter(i=>i.x<work.x-8),jobs=all.filter(i=>i.x>=work.x-8&&i.y<work.y-4)
+ const bullet=jobs.find(i=>/^[•●]/.test(i.s))
+ if(!bullet||bullet.x-work.x<50)return ''
+ const meta=jobs.filter(i=>i.x<bullet.x-5),right=jobs.filter(i=>i.x>=bullet.x-5)
+ const dates=meta.filter(i=>/\d{4}\s*[-–—]/.test(i.s))
+ const header=all.filter(i=>i.y>Math.max(work.y,about.y)+4),names=lines(header.filter(i=>Math.abs(i.x-work.x)<10))
+ if(!dates.length||names.length<2)return ''
+ const contact=lines(header.filter(i=>i.x>work.x+12))
+ const out=['Nama: '+names.slice(0,-1).join(' '),'Jabatan: '+names.at(-1),'Kontak: '+contact.join(' | '),'Profil: '+lines(left.filter(i=>i.y<about.y&&i.y>edu.y)).join(' ')]
+ let top=Infinity
+ for(let n=0;n<dates.length;n++){
+  const dt=dates[n],info=lines(meta.filter(i=>i.y<top&&i.y>dt.y+2))
+  if(info.length<2)return ''
+  const city=info.pop(),bottom=meta.find(i=>i.y<dt.y-3)?.y??-Infinity
+  const body=lines(right.filter(i=>i.y<top+3&&i.y>bottom+3))
+  const title=body.shift()
+  if(!title)return ''
+  const period=lines(meta.filter(i=>Math.abs(i.y-dt.y)<2))[0]
+  out.push('Kerja: '+[title,info.join(' '),city,period].join(' | '))
+  const notes=[]
+  for(const line of body){
+   if(!notes.length||/^[•●]/.test(line))notes.push(line)
+   else notes[notes.length-1]+=' '+line
+  }
+  out.push(...notes);top=bottom+0.1
+ }
+ const school=lines(left.filter(i=>i.y<edu.y&&i.y>skills.y)).map(x=>x.replace(/\s*\/$/,''))
+ if(school.length<4)return ''
+ out.push('Studi: '+[...school.slice(0,4),school.slice(4).join(' ')].join(' | '),'Keahlian: '+lines(left.filter(i=>i.y<skills.y)).join(' | '))
+ return out.join('\n')
+}
+function readColumns(text){
+ const m=createModel(1,false),p=m.profile,rows=[]
+ const date=s=>{const a=s.match(/([a-z]+)\s+(\d{4})/i);if(!a)return ''
+ const i='jan feb mar apr may jun jul aug sep oct nov dec'.split(' ').indexOf(a[1].slice(0,3).toLowerCase())
+ return i<0?'':a[2]+'-'+String(i+1).padStart(2,'0')}
+ for(const line of text.split('\n')){
+ const [tag,...rest]=line.split(': '),v=rest.join(': '),fields=v.split(' | ')
+ if(tag==='Nama')p.nama=v
+ else if(tag==='Jabatan')p.roleidn=v
+ else if(tag==='Kontak'){
+ p.hp=fields.find(x=>/^\+?[\d ()-]{8,}$/.test(x))||''
+ p.email=v.match(/[\w.+-]+@[\w.-]+\.\w+/)?.[0]||''
+ p.city=fields.filter(x=>x!==p.hp&&!x.includes('@')&&!/email protected/i.test(x)).join(' ').replace(/\s+,/g,',')
+ }else if(tag==='Profil')m.summary=v
+ else if(tag==='Kerja'){
+ const [position,company,city,period='']=fields,[start,end='']=period.split(/[-–—]/)
+ rows.push({position,company,city,from:date(start),to:date(end),current:/now|present|sekarang/i.test(end),note:''})
+ }else if(tag==='Studi'){
+ const [degree,school,city,year,note='']=fields
+ m.rows[2]=[{school,city,degree:/bachelor/i.test(degree)?'S1':'Lainnya',major:note.match(/Bachelor of ([A-Za-z ]+?) from/i)?.[1]||'',note:year+' · '+note}]
+ }else if(tag==='Keahlian')m.rows[4]=fields.map(skill=>({skill,category:'tech'}))
+ else if(rows.length&&line.trim()){const r=rows.at(-1);if(!r.note&&!/^[•●]/.test(line))r.position=line;else r.note+=(r.note?'\n':'')+line.replace(/^[•●]\s*/,'')}
+ }
+ if(rows.length)m.rows[3]=rows
+ return m
 }
