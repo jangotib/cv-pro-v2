@@ -36,7 +36,7 @@ function prepareImportAI(){
  const raw=$('#raw').value.trim()
  if(!raw)return show('Belum ada teks',note('Unggah CV atau tempel teks terlebih dahulu.'))
  if(raw.startsWith('Nama: ')&&raw.includes('Kerja: '))return show('Kolom sudah dipisahkan',note('Pemetaan lokal sudah menata bagian CV ini. Periksa hasilnya secara gratis.'))
- if(!auth||!cfg.ai)return show('Impor AI belum aktif',note('Gunakan impor gratis atau masuk ke akun dengan Groq aktif sebelum mengunggah CV. Salin teks sebelum login.'))
+ if(!auth||!cfg.ai)return show('Impor AI belum aktif',note('Gunakan impor gratis atau masuk ke akun dengan layanan AI aktif sebelum mengunggah CV. Salin teks sebelum login.'))
  const lines=raw.split(/\r?\n/)
  const list=[]
  lines.forEach((line,i)=>{
@@ -46,14 +46,14 @@ function prepareImportAI(){
  })
  if(!list.length||list.length>150||JSON.stringify(list).length>9000)return show('Periksa format',note('Pilih impor lokal atau sederhanakan judul bagian.'))
  reviewAI={raw,lines,list}
- show('Kenali bagian CV dengan AI',note('Groq hanya menerima baris yang dicentang untuk mengenali judul bagian. Hapus centang pada nama dan data pribadi. File, nomor telepon, serta baris bertanggal tetap di perangkat. Satu hasil valid memakai 1 kredit meski diabaikan.')+
+ show('Kenali bagian CV dengan AI',note('AI hanya menerima baris yang dicentang untuk mengenali judul bagian. Hapus centang pada nama dan data pribadi. File, nomor telepon, serta baris bertanggal tetap di perangkat. Satu hasil valid memakai 1 kredit meski diabaikan.')+
  '<div style="max-height:36vh;overflow:auto">'+list.map((x,i)=>'<label class="tick"><input type="checkbox" data-line="'+i+'" '+(/summary|experience|employment|skill|education|profile|training|karier|pengalaman|keahlian|pendidikan|pelatihan|certif|profil|riwayat|tentang|kompetensi/i.test(x.label)?'checked':'')+'>'+esc(x.label)+'</label>').join('')+'</div>'+btn('Setuju dan kirim · 1 kredit','classifyCV()'))
 }
 async function classifyCV(){
  if(inFlight)return
  const ctx=reviewAI,items=all('[data-line]:checked').map(e=>ctx.list[+e.dataset.line])
  if(!items.length)return
- const req={id:crypto.randomUUID(),provider:'Groq',action:'sections',consent:true,text:JSON.stringify(items)}
+ const req={id:crypto.randomUUID(),action:'sections',consent:true,text:JSON.stringify(items)}
  inFlight=req
  show('Mengenali bagian',btn('Batalkan','cancelAI()'))
  try{
@@ -69,7 +69,7 @@ async function classifyCV(){
    for(const [i,k] of labels)if(selected.includes(i))lines[i]=k
    $('#raw').value=lines.join('\n');d.close();inspectImport()
   }
- }catch(e){if(inFlight===req)show('Pemetaan belum selesai',note(e.message==='424'?'Tidak ada hasil valid. Kredit dikembalikan.':e.message==='402'?'Kredit habis.':'Periksa saldo dan koneksi. Teks asli tetap tersedia.'))}
+ }catch(e){if(inFlight===req)show('Pemetaan belum selesai',note(e.message==='declined'?'Pengiriman dibatalkan. Kredit tetap utuh.':e.message==='424'?'Tidak ada hasil valid. Kredit dikembalikan.':e.message==='402'?'Kredit habis.':'Periksa saldo dan koneksi. Teks asli tetap tersedia.'))}
  finally{if(inFlight===req)inFlight=null;balance()}
 }
 let paying=false
@@ -142,11 +142,11 @@ function bilingual(){
 function setEn(i,v){model.english??={};model.english[i]=v}
 function askTranslation(i){
  const source=data[[1,4,6,5,7,8,9][i]]
- show('Terjemahkan ke Inggris',note('Periksa dan hapus data pribadi sebelum mengirim ke Groq. Maksimal 2.400 karakter per bagian. Anda juga bisa mengisi manual.')+'<textarea id=translation style="width:100%;min-height:210px">'+esc(source)+'</textarea>'+(cfg.ai&&auth?btn('Setuju dan kirim · 1 kredit','translateSection('+i+')'):note('Masuk dan aktifkan Groq untuk menggunakan AI.')))
+ show('Terjemahkan ke Inggris',note('Periksa dan hapus data pribadi sebelum mengirim ke AI. Maksimal 2.400 karakter per bagian. Anda juga bisa mengisi manual.')+'<textarea id=translation style="width:100%;min-height:210px">'+esc(source)+'</textarea>'+(cfg.ai&&auth?btn('Setuju dan kirim · 1 kredit','translateSection('+i+')'):note('Masuk dan aktifkan AI untuk menggunakan AI.')))
 }
 async function translateSection(i){
  if(inFlight)return
- const req={id:crypto.randomUUID(),action:'translate',text:$('#translation').value,provider:'Groq',consent:true}
+ const req={id:crypto.randomUUID(),action:'translate',text:$('#translation').value,consent:true}
  if(req.text.length>2400||req.text.length<3){$('#translation').setCustomValidity('Gunakan 3–2.400 karakter.');$('#translation').reportValidity();return}
  inFlight=req
  show('Menerjemahkan',btn('Batalkan','cancelAI()'))
@@ -155,7 +155,7 @@ async function translateSection(i){
   if(inFlight!==req)return
   show('Periksa terjemahan','<textarea id=enProposal style="width:100%;min-height:220px">'+esc(r.text)+'</textarea>'+btn('Terapkan','useEnglish()'))
   window.useEnglish=()=>{const v=$('#enProposal').value;setEn(i,v);if($('#en'+i))$('#en'+i).value=v;d.close()}
- }catch{if(inFlight===req)show('Belum berhasil',note('Periksa koneksi, teks dan saldo akun.'))}
+ }catch(e){if(inFlight===req)show('Belum berhasil',note(e.message==='declined'?'Pengiriman dibatalkan. Kredit tetap utuh.':'Periksa koneksi, teks dan saldo akun.'))}
  finally{if(inFlight===req)inFlight=null;balance()}
 }
 function downloadsFor(o){

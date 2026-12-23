@@ -20,6 +20,12 @@ async function run(task){
  try{await task()}catch(e){show('Proses belum selesai',note(({'409':'Versi draf berubah. Salin perubahan sebelum membuka versi terbaru.','401':'Sesi habis. Keluar lalu masuk kembali.','413':'Ukuran draf terlalu besar.','422':'Periksa isian CV.','login':'Login gagal. Coba kembali di tab ini.'})[e.message]||'Periksa koneksi dan konfigurasi layanan.'))}finally{busy=false}
 }
 async function api(path,body){
+ if(path==='/ai'&&body?.consent&&!body.cancel){
+  const {labels}=await api('/selection',{action:body.action})
+  if(!labels?.length){alert('Tidak ada model aktif untuk fitur dan paket ini.');throw Error('503')}
+  if(inFlight!==body||!confirm('Izinkan pengiriman teks terpilih ke penyedia berikut secara berurutan jika diperlukan?\n'+labels.join(' → ')+'\nMaksimal 1 kredit untuk hasil valid. Batalkan bila teks memuat data pribadi.'))throw Error('declined')
+  body.approved=labels
+ }
  const {data:{session}}=await client.getSession()
  if(!session)throw Error('401')
  const res=await fetch(cfg.api+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,redirect:'error'})
