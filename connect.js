@@ -162,8 +162,8 @@ async function correctName13(){
  const p=right11()
  if(p?.used)return alert('Nama lengkap sudah pernah direvisi. Kesempatan revisi kedua tidak tersedia untuk CV ini.')
  if(!p||busy||paying)return
- const name=prompt('Masukkan nama lengkap pengganti. Hanya sekali untuk CV ini. Nama baru tidak mengubah PDF lama di Riwayat.',p.lockedName)?.trim()
- if(!name||name===p.lockedName||!confirm('Simpan koreksi permanen dari '+p.lockedName+' menjadi '+name+'?'))return
+ const name=prompt('Perhatian! Nama lengkap hanya bisa direvisi satu kali untuk CV ini.\n\nMasukkan nama lengkap yang benar. Anda masih bisa membatalkan sebelum menyimpan.',p.lockedName)?.trim()
+ if(!name||name===p.lockedName||!confirm('Apakah nama baru sudah benar?\n\nNama lama: '+p.lockedName+'\nNama baru: '+name+'\n\nPeriksa kembali ejaan dan kelengkapan nama. Setelah berhasil disimpan, nama tidak bisa diubah lagi. PDF lama di Riwayat tetap sama.\n\nPilih OK untuk menyimpan atau Batal untuk memeriksa ulang tanpa menggunakan kesempatan revisi.'))return
  busy=true
  try{
  const result=await api('/correct-name',{id:p.id,name})
