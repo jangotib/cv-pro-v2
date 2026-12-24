@@ -46,6 +46,12 @@ async function requestAI(){
    if(value){ctx.target[ctx.key]=value;d.close();sync();redraw()}
   }
  }catch(e){
+  if(inFlight===payload&&ctx.action==='bullet'&&e.message==='SAME'){
+   const items=text.split(/\n+|(?<=\.)\s+(?=[A-Z])/).filter(x=>x.trim()).map(x=>'• '+x.replace(/^\s*[-•*]\s*/,'').trim()).join('\n')
+   show('Format butir lokal',note('AI tidak menghasilkan perubahan berarti. Kredit dikembalikan. Format berikut memakai teks asli.')+'<textarea id=suggestion style="width:100%;height:200px">'+esc(items)+'</textarea>'+btn('Terapkan format','applyBullet15()'))
+   window.applyBullet15=()=>{if(model===ctx.model&&ctx.target[ctx.key]===ctx.original){ctx.target[ctx.key]=$('#suggestion').value;sync();redraw()}d.close()}
+   return
+  }
   if(inFlight===payload)e.message==='402'?emptyCredits():show('Saran belum tersedia',note(({SAME:'Hasil terlalu mirip dengan teks awal. Kredit dikembalikan.',FORMAT:'Format hasil tidak lengkap. Kredit dikembalikan.',NUMBERS:'Angka atau persentase berubah. Kredit dikembalikan.',PROVIDER:'Tidak ada hasil valid dari model yang disetujui. Kredit dikembalikan.',declined:'Pengiriman dibatalkan. Kredit tetap utuh.',402:'Kredit habis.',403:'Akses dibatasi.',424:'Respons gagal atau tidak valid. Kredit sudah dikembalikan.',422:'Periksa panjang teks dan hapus data kontak.',503:'Penyedia belum aktif.'})[e.message]||'Periksa saldo di Akun sebelum mencoba lagi.'))
  }finally{if(inFlight===payload)inFlight=null;balance()}
 }
@@ -80,7 +86,7 @@ async function runCareer(action){
   const r=await api('/ai',req)
   if(inFlight!==req)return
   show('Tinjau hasil',note('1 kredit · '+esc(r.provider)+'. Periksa semua fakta sebelum menggunakan hasilnya.')+'<textarea id="careerOut" style="height:260px;width:100%">'+esc(r.text)+'</textarea>'+($('#letterText')?btn('Gunakan sebagai draf',"compose("+(action==='email'?1:0)+",document.getElementById('careerOut').value);d.close()"):btn('Tutup','d.close()')))
- }catch(e){if(inFlight===req)e.message==='402'?emptyCredits():show('Permintaan dihentikan',note(e.message==='declined'?'Tidak ada teks yang dikirim ke penyedia.':'Periksa isian, penyedia dan saldo sebelum mengulang.'))}
+ }catch(e){if(inFlight===req)e.message==='402'?emptyCredits():show('Permintaan dihentikan',note(aiMessage15(e.message)))}
  finally{if(inFlight===req)inFlight=null;balance()}
 }
 
@@ -97,4 +103,42 @@ async function buy14(b){
  area.innerHTML=note('CV2-'+esc(r.id||id)+' · '+esc(r.issue||'QRIS Sandbox'))+btn('Periksa status',"d.close();checkPayment('"+(r.id||id)+"')")
  if(r.qr)area.prepend(qrImage(r.qr))
  }catch{area.textContent='Status belum pasti. Periksa Riwayat sebelum memesan kembali.'}finally{paying=false}
+}
+let english15=false,source15=''
+function aiMessage15(code){
+ return ({declined:'Pengiriman dibatalkan.',422:'Periksa panjang teks, kontak dan pilihan penyedia.',503:'Model belum aktif untuk fitur ini.',NUMBERS:'Angka baru terdeteksi. Kredit dikembalikan.',FORMAT:'Format respons tidak lengkap atau kode nama berubah. Kredit dikembalikan.',PROVIDER:'Penyedia belum memberikan respons valid. Periksa riwayat model. Kredit dikembalikan.',429:'Batas layanan tercapai. Coba lagi nanti.'})[code]||'Periksa koneksi dan saldo. Kode '+esc(code)
+}
+function back15(){
+ if(!english15)return alert('Draf sudah dalam mode Indonesia.')
+ if(!confirm('Kembali ke teks Indonesia? Simpan atau salin revisi Inggris terlebih dahulu.'))return
+ english15=false;letter=source15;$('#letterText').value=letter;pageHint()
+}
+function preview15(){
+ if(isMail||!letter.trim())return alert('Buat surat lamaran terlebih dahulu.')
+ const pdf=CVP.pdf({previewLetter:letter},english15?'en':'id')
+ const url=URL.createObjectURL(new Blob([Uint8Array.from(pdf,x=>x.charCodeAt(0))],{type:'application/pdf'}))
+ show('Preview PDF surat','<iframe title="PDF" style="width:100%;height:60vh" src="'+url+'"></iframe><a target="_blank" rel="noopener" href="'+url+'">Buka PDF di tab baru</a>')
+ d.addEventListener('close',()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true})
+}
+function translateLetter15(){
+ if(!auth||!cfg.ai)return alert('Masuk dan aktifkan AI terlebih dahulu.')
+ if(!letter.trim()||english15)return alert('Buat atau buka draf Indonesia terlebih dahulu.')
+ const p=model.profile,original=letter
+ const part=protect14(original,[org,recipient,addr,homeAddr,birth,p.hp,p.link,p.email,p.web])
+ show('Terjemahkan '+(isMail?'email':'surat'),note('Periksa teks sebelum dikirim. Hapus data sensitif dan pertahankan kode __CV…__. Maksimal 2.400 karakter.')+'<textarea id=trans15 style="width:100%;height:240px">'+esc(part.text)+'</textarea>'+btn('Tinjau penyedia · 1 kredit','sendLetter15()'))
+ window.sendLetter15=async()=>{
+ const text=$('#trans15').value.trim()
+ if(inFlight)return
+ if(text.length<3||text.length>2400||/@|https?:|www\.|(?:\+?\d[ .()-]*){8,}/i.test(text)||JSON.stringify(text.match(/__CV\d+__/g))!==JSON.stringify(part.text.match(/__CV\d+__/g)))return alert('Periksa panjang, kontak, serta kode nama.')
+ const req={id:crypto.randomUUID(),action:'translate',text,consent:true}
+ inFlight=req
+ try{
+ const r=await api('/ai',req)
+ if(inFlight!==req)return
+ const translated=r.text.replace(/__CV(\d+)__/g,(_,i)=>part.values[i])
+ show('Tinjau versi Inggris','<textarea id=en15 style="width:100%;height:300px">'+esc(translated)+'</textarea>'+btn('Terapkan terjemahan','applyLetter15()'))
+ window.applyLetter15=()=>{if(letter!==original)return;source15=original;english15=true;letter=$('#en15').value;$('#letterText').value=letter;pageHint();d.close()}
+ }catch(e){if(inFlight===req)e.message==='402'?emptyCredits():show('Terjemahan tertunda',note(aiMessage15(e.message)))}
+ finally{if(inFlight===req)inFlight=null;balance()}
+ }
 }

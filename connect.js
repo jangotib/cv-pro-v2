@@ -160,8 +160,9 @@ function discount11(){
 
 async function correctName13(){
  const p=right11()
- if(!p||p.used||busy||paying)return
- const name=prompt('Koreksi satu huruf pada nama. Hanya sekali untuk CV ini. Nama baru tidak mengubah PDF lama di Riwayat.',p.lockedName)?.trim()
+ if(p?.used)return alert('Nama lengkap sudah pernah direvisi. Kesempatan revisi kedua tidak tersedia untuk CV ini.')
+ if(!p||busy||paying)return
+ const name=prompt('Masukkan nama lengkap pengganti. Hanya sekali untuk CV ini. Nama baru tidak mengubah PDF lama di Riwayat.',p.lockedName)?.trim()
  if(!name||name===p.lockedName||!confirm('Simpan koreksi permanen dari '+p.lockedName+' menjadi '+name+'?'))return
  busy=true
  try{
@@ -169,6 +170,6 @@ async function correctName13(){
  await loadPasses11()
  if(active?.cv_id===p.cv){model.profile.nama=result.name;sync();renderPage()}
  alert('Nama dikoreksi. Sesuaikan nama pada teks surat dan profil bila perlu, lalu unduh ulang dari editor.')
- }catch(e){alert(e.message==='422'?'Hanya boleh mengubah satu karakter. Nama minimal 3 karakter. Untuk kasus lain hubungi bantuan.':'Koreksi belum dikonfirmasi. Muat ulang Akun sebelum mencoba lagi.')}
+ }catch(e){alert(e.message==='422'?'Gunakan nama berbeda, 2–120 karakter, tanpa angka.':'Koreksi belum dikonfirmasi. Muat ulang Akun sebelum mencoba lagi.')}
  finally{busy=false}
 }
