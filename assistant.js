@@ -129,11 +129,7 @@ let english15=false,source15=''
 function aiMessage15(code){
  return ({declined:'Pengiriman dibatalkan.',422:'Periksa panjang teks, kontak dan pilihan penyedia.',503:'Model belum aktif untuk fitur ini.',NUMBERS:'Angka baru terdeteksi. Kredit dikembalikan.',FORMAT:'Format respons tidak lengkap atau kode nama berubah. Kredit dikembalikan.',PROVIDER:'Penyedia belum memberikan respons valid. Periksa riwayat model. Kredit dikembalikan.',429:'Batas layanan tercapai. Coba lagi nanti.'})[code]||'Periksa koneksi dan saldo. Kode '+esc(code)
 }
-function back15(){
- if(!english15)return alert('Draf sudah dalam mode Indonesia.')
- if(!confirm('Kembali ke teks Indonesia? Simpan atau salin revisi Inggris terlebih dahulu.'))return
- english15=false;letter=source15;$('#letterText').value=letter;pageHint()
-}
+function back15(){switchDoc18(isMail,false)}
 function preview15(){
  if(isMail||!letter.trim())return alert('Buat surat lamaran terlebih dahulu.')
  const tier=codes.indexOf(right11()?.code)
@@ -142,26 +138,4 @@ function preview15(){
  const url=URL.createObjectURL(new Blob([Uint8Array.from(pdf,x=>x.charCodeAt(0))],{type:'application/pdf'}))
  show('Preview PDF surat','<iframe title="PDF" style="width:100%;height:60vh" src="'+url+'"></iframe><a target="_blank" rel="noopener" href="'+url+'">Buka PDF di tab baru</a>')
  d.addEventListener('close',()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true})
-}
-function translateLetter15(){
- if(!auth||!cfg.ai)return alert('Masuk dan aktifkan AI terlebih dahulu.')
- if(!letter.trim()||english15)return alert('Buat atau buka draf Indonesia terlebih dahulu.')
- const p=model.profile,original=letter
- const part=protect14(original,[org,recipient,addr,homeAddr,birth,p.hp,p.link,p.email,p.web])
- show('Terjemahkan '+(isMail?'email':'surat'),note('Periksa teks sebelum dikirim. Hapus data sensitif dan pertahankan kode __CV…__. Maksimal 2.400 karakter.')+'<textarea id=trans15 style="width:100%;height:240px">'+esc(part.text)+'</textarea>'+btn('Tinjau penyedia · 1 kredit','sendLetter15()'))
- window.sendLetter15=async()=>{
- const text=$('#trans15').value.trim()
- if(inFlight)return
- if(text.length<3||text.length>2400||/@|https?:|www\.|(?:\+?\d[ .()-]*){8,}/i.test(text)||JSON.stringify(text.match(/__CV\d+__/g))!==JSON.stringify(part.text.match(/__CV\d+__/g)))return alert('Periksa panjang, kontak, serta kode nama.')
- const req={id:crypto.randomUUID(),action:'translate',text,consent:true}
- inFlight=req
- try{
- const r=await api('/ai',req)
- if(inFlight!==req)return
- const translated=r.text.replace(/__CV(\d+)__/g,(_,i)=>part.values[i])
- show('Tinjau versi Inggris','<textarea id=en15 style="width:100%;height:300px">'+esc(translated)+'</textarea>'+btn('Terapkan terjemahan','applyLetter15()'))
- window.applyLetter15=()=>{if(letter!==original)return;source15=original;english15=true;letter=$('#en15').value;$('#letterText').value=letter;pageHint();d.close()}
- }catch(e){if(inFlight===req)e.message==='402'?emptyCredits():show('Terjemahan tertunda',note(aiMessage15(e.message)))}
- finally{if(inFlight===req)inFlight=null;balance()}
- }
 }

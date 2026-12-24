@@ -123,6 +123,8 @@ function action11(){
 async function export11(kind){
  const p=right11()
  if(!p||busy||paying)return
+ sync()
+ if(kind==='cv_en'&&model.pending18?.length)return alert('Lengkapi dahulu: '+model.pending18.join(', '))
  if(off.has(idx))return alert('Pilih template aktif.')
  if(!model.profile.nama?.trim())return alert('Isi nama di editor.')
  if(kind.startsWith('letter_')&&!model[kind]?.trim())return alert('Simpan surat di menu Surat & Email dahulu.')

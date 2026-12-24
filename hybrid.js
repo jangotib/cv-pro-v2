@@ -49,26 +49,6 @@ function englishNumber(s) {
       : n,
   );
 }
-function fields17(i,source){
- if(i<2)return {...protect14(source),render:s=>s}
- const rows=structuredClone(model.rows[i]),lines=[],slots=[]
- for(const r of rows){
-  if(r.level)r.level=r.level.replace(/^[^(]+/,v=>({Pemula:'Beginner',Dasar:r.category==='language'?'Elementary':'Basic',Menengah:'Intermediate','Menengah atas':'Upper intermediate',Mahir:'Advanced',Fasih:'Proficient','Penutur asli':'Native',Ahli:'Expert',Terampil:'Skilled','Sangat mahir':'Highly skilled'}[v.trim()]||v.trim())+(v.endsWith(' ')?' ':''))
-  if(r.degree)r.degree=r.degree.replace(/^([DS])-([1-4])$/,'$1$2')
-  for(const k of ['major','position','team','note','result','skill','cert']){
-   if(!r[k]?.trim())continue
-   const values=r[k].split(/\n+/).map(s=>s.trim()).filter(Boolean)
-   slots.push({r,k,start:lines.length,len:values.length})
-   lines.push(...values)
-  }
- }
- const part=protect14(lines.join('\n'))
- return {...part,structured:true,render:s=>{
-  const vals=s.split('\n')
-  for(const {r,k,start,len} of slots)r[k]=vals.slice(start,start+len).join('\n')
-  return rows.map(r=>formatRecord(r,i,'en')).filter(Boolean).join('\n\n')
- }}
-}
 async function scanCV(){
  const file=$('#uploadCV').files[0],msg=$('#msg'),raw=$('#raw')
  if(!file||!/(pdf|png|jpe?g)$/i.test(file.name)||file.size>5000000){msg.textContent='Pilih PDF, PNG atau JPG maksimal 5 MB terlebih dahulu.';return}
@@ -215,15 +195,12 @@ function records(admin=false){
  setTimeout(()=>orderList(admin),0)
  return panel('<div id=records aria-live=polite>Memuat…</div>')
 }
-function bilingual(){
- const names=['Jabatan','Profil','Pendidikan','Pengalaman','Keahlian','Proyek','Pelatihan']
- const src=[1,4,6,5,7,8,9].map(i=>data[i]||'')
- return '<details open><summary>Dokumen dwibahasa</summary>'+note('Gunakan bahasa Indonesia di editor. Setelah terjemahan diterapkan, editor menampilkan versi Inggris. Periksa kembali setelah mengubah CV. Setiap permintaan terjemahan yang berhasil memakai 1 kredit.')+
- btn('Terjemahkan semua bagian CV','askTranslation()')+note('Satu persetujuan untuk semua bagian CV yang terisi. Surat terpisah. Nama terstruktur dilindungi dengan kode sementara.')+
- src.map((s,i)=>!s?'':'<label>'+names[i]+' · EN<textarea style="min-height:100px;width:100%" id="en'+i+'" oninput="setEn('+i+',this.value)" placeholder="'+esc(s)+'">'+esc(model.english?.[i]||'')+'</textarea></label>'+mini('Lihat sumber dan terjemahkan','askTranslation('+i+')')).join('')+
- ['id','en'].map(k=>'<label>Surat lamaran · '+k.toUpperCase()+'<textarea style="min-height:150px;width:100%" oninput="model.letter_'+k+'=this.value">'+esc(model['letter_'+k]||'')+'</textarea></label>').join('')+'</details>'
-}
-function setEn(i,v,auto=false){model.manual17??={};model.manual17[i]=!auto&&!!v.trim();model.english??={};model.english[i]=v;sync()}
+function setEn(i,v,auto=false){
+ if(model.fields18?.[i]){
+  if(!v.trim()){for(const r of rows18(i))for(const k of keys18[i])if(r.en18)delete r.en18[k]}
+  else delete model.fields18[i]
+ }
+ model.manual17??={};model.manual17[i]=!auto&&!!v.trim();model.english??={};model.english[i]=v;sync()}
 function downloadsFor(o){
  const labels={cv:'Unduh PDF',cv_id:'CV ID',cv_en:'CV EN',letter_id:'Surat ID',letter_en:'Surat EN'}
  return btn('Buka paket & dokumen terbaru',"go('akun')")+note('Salinan awal hanya tersedia jika sudah diisi saat membeli.')+(['complete-v1','pejuang-v1'].includes(o.package_code)?['cv_id','cv_en','letter_id','letter_en']:['cv']).map(k=>btn(labels[k],"checkPayment('"+o.id+"','"+k+"')")).join('')
@@ -238,55 +215,4 @@ function protect14(text,extras=[]){
  const expr=names.map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')
  const protectedText=text.replace(new RegExp('(?<![\\p{L}\\d])(?:'+expr+'|[SD]-?[1-4])(?![\\p{L}\\d])','gu'),m=>token(names.includes(m)?m:degrees[m.replace('-','')]||m))
  return {values,text:protectedText}
-}
-async function askTranslation(index,missing=false){
- if(!auth||!cfg.ai)return show('Terjemahan',note('Masuk dan aktifkan layanan AI terlebih dahulu.'))
- if(inFlight)return
- sync()
- const titles=['Jabatan','Profil','Pendidikan','Pengalaman','Keahlian','Proyek','Pelatihan']
- const draft=model,parts=[]
- try{
- for(const [i,j] of [1,4,6,5,7,8,9].entries()){
-  if(index!==undefined&&index!==i||!data[j]?.trim())continue
-  if(index===undefined&&model.english?.[i]?.trim()&&(missing||model.manual17?.[i]!==false))continue
-  const part=fields17(i,data[j])
-  parts.push({...part,i,title:titles[i]})
- }
- if(!parts.length&&missing)return alert('Semua bagian yang terisi sudah memiliki versi Inggris.')
- if(!parts.length&&index===undefined&&Object.values(model.english||{}).some(x=>x?.trim())){lang=1;d.close();go('editor');return alert('Teks Inggris lama dipertahankan. Pilih Translate section untuk menerjemahkan ulang satu bagian.')}
- if(!parts.length)return alert('Isi CV dahulu atau gunakan Translate section untuk memperbarui satu bagian yang telah diedit.')
- if(index!==undefined&&model.english?.[index]?.trim()&&!confirm('Terjemahkan ulang bagian ini? Saat diterapkan, teks Inggris bagian ini akan diganti.'))return
- const {labels}=parts.some(p=>p.text.length>=3)?await api('/selection',{action:'translate'}):{labels:['Lokal']}
- if(!labels?.length)return alert('Aktifkan model Terjemahan di Manajemen AI.')
- show('Terjemahkan CV ke Inggris',note(esc(labels.join(' → '))+' · Maksimal '+parts.filter(p=>p.text.length>=3).length+' kredit, 1 per bagian berhasil. Bagian hasil edit manual dilewati saat terjemahan massal. Data tetap disusun di perangkat. Pertahankan urutan dan jumlah baris, hapus data pribadi dan pertahankan kode __CV…__. Bagian yang terlalu panjang perlu diringkas.')+parts.map(p=>'<label>'+p.title+'<textarea id="tr'+p.i+'" style="width:100%;min-height:95px">'+esc(p.text)+'</textarea></label>').join('')+btn('Setuju dan terjemahkan','send14(this)')+'<p id=progress14></p>')
- window.send14=async button=>{
- if(inFlight||draft!==model)return
- for(const p of parts){
-  const t=$('#tr'+p.i).value.trim()
-  if(p.text.length<3){p.local=true;p.source=p.text;continue}
-  if(p.structured&&(t.split('\n').length!==p.text.split('\n').length||t.split('\n').some(l=>!l.trim())))return alert('Pertahankan jumlah baris dan jangan sisakan baris kosong.')
-  if(t.length<3||t.length>2400||/@|https?:|www\.|(?:\+?\d[ .()-]*){8,}/i.test(t)||JSON.stringify(t.match(/__CV\d+__/g)||[])!==JSON.stringify(p.text.match(/__CV\d+__/g)||[]))return alert(p.title+': gunakan 3–2.400 karakter tanpa kontak. Pertahankan kode nama.')
-  p.source=t
- }
- button.disabled=true
- let ok=[],failed=[]
- for(const p of parts){
- if(p.local){p.output=p.render(p.source);ok.push(p);continue}
- const req={context:p.structured?'fields17':'prose17',action:'translate',text:p.source,id:crypto.randomUUID(),approved:labels,consent:true}
- inFlight=req
- $('#progress14').textContent='Memproses '+p.title+'…'
- try{
- const r=await api('/ai',req)
- if(inFlight!==req)return
- p.output=p.render(r.text.trim().replace(/__CV(\d+)__/g,(_,i)=>p.values[i]))
- ok.push(p)
- }catch(e){if(inFlight!==req)return;failed.push(p.title+' ('+(e.message==='LANGUAGE'?'masih ada teks Indonesia':e.message==='FIELDS'?'urutan, baris atau angka berubah':e.message)+')');if(e.message==='402'||!navigator.onLine)break}
- finally{if(inFlight===req)inFlight=null}
- }
- balance()
- const pending=parts.filter(p=>!ok.includes(p)).map(p=>p.title)
- show('Periksa terjemahan',note(ok.length+' bagian berhasil. '+(pending.length?'Belum diterapkan: '+pending.join(', ')+'. '+esc(failed.join(', ')):'')+' Periksa kembali nama dan gelar sebelum menerapkan.')+ok.map(p=>'<label>'+p.title+'<textarea id="out'+p.i+'" style="width:100%;min-height:130px">'+esc(p.output)+'</textarea></label>').join('')+(ok.length?btn('Terapkan terjemahan','apply14()'):'')+(failed.some(t=>t.includes('402'))?btn('Tambah kredit','topup14()'):''))
- window.apply14=()=>{if(model!==draft)return;for(const p of ok){const v=$('#out'+p.i).value;setEn(p.i,v,v===p.output)}lang=1;sync();d.close();if(location.hash==='#editor')renderPage();else go('editor')}
- }
- }catch{show('Terjemahan belum siap',note('Periksa data CV, penyedia dan koneksi.'))}
 }
