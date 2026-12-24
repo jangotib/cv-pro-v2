@@ -10,6 +10,7 @@ function assist(i,key,tailor=false){
  if(tailor&&!model.vacancy?.trim())return alert('Isi lowongan tujuan terlebih dahulu.')
  if(inFlight)return
  const target=at(i),original=target[key]||''
+ if(tab===4&&!target.kind)return alert('Pilih Organisasi atau Proyek dahulu.')
  const action=key==='summary'?'summary':key==='skill'?'skill':key==='result'?'result':tab===2?'bullet':'rewrite'
  let text=original
  if(action==='summary')text=[model.profile.roleidn,original.slice(0,400),...model.rows[3].map(x=>[x.position,x.note,x.result].filter(Boolean).join(' • ')),...model.rows[2].map(x=>x.major),...model.rows[4].map(x=>x.skill)].filter(Boolean).join('\n')
@@ -33,7 +34,7 @@ async function requestAI(){
  const ctx=proposalContext,input=document.getElementById('aiInput'),text=input.value.trim()
  input.setCustomValidity(text.length<3||text.length>2400||/@|https?:|www\.|(?:\+?\d[ .()-]*){8,}/i.test(text)?'Gunakan 3–2.400 karakter tanpa kontak atau tautan.':'')
  if(!input.reportValidity())return
- const payload={action:ctx.action,id:crypto.randomUUID(),text,consent:true}
+ const payload={context:ctx.tab===4?ctx.target.kind:undefined,action:ctx.action,id:crypto.randomUUID(),text,consent:true}
  inFlight=payload
  show('Menyiapkan saran',note('Draf Anda tetap utuh.')+btn('Batalkan','cancelAI()'))
  try{
@@ -47,8 +48,9 @@ async function requestAI(){
   }
  }catch(e){
   if(inFlight===payload&&ctx.action==='bullet'&&e.message==='SAME'){
-   const items=text.split(/\n+|(?<=\.)\s+(?=[A-Z])/).filter(x=>x.trim()).map(x=>'• '+x.replace(/^\s*[-•*]\s*/,'').trim()).join('\n')
-   show('Format butir lokal',note('AI tidak menghasilkan perubahan berarti. Kredit dikembalikan. Format berikut memakai teks asli.')+'<textarea id=suggestion style="width:100%;height:200px">'+esc(items)+'</textarea>'+btn('Terapkan format','applyBullet15()'))
+   const items=text.replace(/\bberkoordinasi dengan (.+?) untuk penyelesaian ([^.,;\n]+)/gi,'menyelesaikan $2 bersama $1').replace(/\bmembuat dan menerapkan SOP\b/gi,'menyusun dan menerapkan SOP').replace(/(^|\n)([•* -]*)bertugas untuk (me\w+)/gi,(_,nl,p,v)=>nl+p+v[0].toUpperCase()+v.slice(1)).split(/\n+|(?<=\.)\s+(?=[A-Z])/).filter(x=>x.trim()).map(x=>'• '+x.replace(/^\s*[-•*]\s*/,'').trim()).join('\n')
+   if(items.replace(/[^a-z0-9]/gi,'')===text.replace(/[^a-z0-9]/gi,''))return show('Belum ada perbaikan',note('Hasil AI mengulang teks awal. Kredit dikembalikan. Tambahkan cakupan, metode atau tujuan yang benar-benar Anda tangani.'))
+   show('Format butir lokal',note('AI tidak menghasilkan perubahan berarti. Kredit dikembalikan. Alternatif lokal gratis. Periksa kembali arti dan cakupan tugas sebelum menerapkan.')+'<textarea id=suggestion style="width:100%;height:200px">'+esc(items)+'</textarea>'+btn('Terapkan format','applyBullet15()'))
    window.applyBullet15=()=>{if(model===ctx.model&&ctx.target[ctx.key]===ctx.original){ctx.target[ctx.key]=$('#suggestion').value;sync();redraw()}d.close()}
    return
   }
@@ -115,6 +117,8 @@ function back15(){
 }
 function preview15(){
  if(isMail||!letter.trim())return alert('Buat surat lamaran terlebih dahulu.')
+ const tier=codes.indexOf(right11()?.code)
+ if(tier<(english15?3:2))return show('Pratinjau surat',note('Unduh PDF '+(english15?'Inggris mulai Complete':'Indonesia mulai Basic')+'.')+CVP.letterPages(letter,english15?'en':'id').map(pg=>'<div class="folio">'+sheetSVG(pg)+'<mark>CV Pro · Pratinjau</mark></div>').join(''))
  const pdf=CVP.pdf({previewLetter:letter},english15?'en':'id')
  const url=URL.createObjectURL(new Blob([Uint8Array.from(pdf,x=>x.charCodeAt(0))],{type:'application/pdf'}))
  show('Preview PDF surat','<iframe title="PDF" style="width:100%;height:60vh" src="'+url+'"></iframe><a target="_blank" rel="noopener" href="'+url+'">Buka PDF di tab baru</a>')

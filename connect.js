@@ -105,7 +105,7 @@ async function loadPasses11(){
 function passList11(){
  if(passError)return note('Paket tidak terbaca. Muat ulang sebelum membeli atau periksa SQL 011.')
  const offer=offer11()
- return '<h3>Paket aktif</h3>'+ (current11().map(p=>'<div class="item"><b>'+plans[codes.indexOf(p.code)]+' · '+esc(p.title)+'</b><p>Sisa '+duration11(p)+'</p>'+btn('Buka CV & ganti template',"openPass11('"+p.id+"')")+'</div>').join('')||note('Tidak ada paket aktif. Lihat Riwayat untuk pesanan sebelumnya.'))+(offer?note('Potongan upgrade '+money11(offer.discount)+' sampai '+date11(offer.until)+'. Satu kali, tanpa voucher. ' +linkTo('paket','Lihat paket →')):'')+note('Masa akses PDF terpisah dari saldo AI. Kredit terpakai saat menggunakan AI.')
+ return '<h3>Paket aktif</h3>'+ (current11().map(p=>'<div class="item"><b>'+plans[codes.indexOf(p.code)]+' · '+esc(p.title||'CV tanpa nama')+'</b><p>Sisa '+duration11(p)+'</p>'+btn('Buka CV & ganti template',"openPass11('"+p.id+"')")+'</div>').join('')||note('Tidak ada paket aktif. Lihat Riwayat untuk pesanan sebelumnya.'))+(offer?note('Potongan upgrade '+money11(offer.discount)+' sampai '+date11(offer.until)+'. Satu kali, tanpa voucher. ' +linkTo('paket','Lihat paket →')):'')+note('Masa akses PDF terpisah dari saldo AI. Kredit terpakai saat menggunakan AI.')
 }
 function openPass11(id){
  const p=current11().find(x=>x.id===id)
@@ -117,20 +117,22 @@ function action11(){
  const p=right11()
  if(!p)return current11().length?note('Paket aktif terhubung ke CV lain. '+linkTo('akun','Buka CV dari Akun →')):''
  const i=codes.indexOf(p.code)
- const buttons=(i<=2?[['cv','Unduh PDF']]:[['cv_id','CV ID'],['cv_en','CV EN'],['letter_id','Surat ID'],['letter_en','Surat EN']]).map(([k,t])=>btn(t,"export11('"+k+"')")).join('')
- return '<div class="item"><b>'+plans[i]+' aktif · '+duration11(p)+'</b>'+note('Edit isi dan ganti template untuk CV ini. Unduh PDF menyimpan revisi tanpa bayar lagi. Riwayat tetap menyimpan PDF pembelian awal.')+row(buttons)+'</div>'
+ const buttons=(i===1?[['cv','CV ID']]:i===2?[['cv','CV ID'],['letter_id','Surat ID']]:[['cv_id','CV ID'],['cv_en','CV EN'],['letter_id','Surat ID'],['letter_en','Surat EN']]).map(([k,t])=>btn(t,"export11('"+k+"')")).join('')
+ return '<div class="item"><b>'+plans[i]+' aktif · '+duration11(p)+'</b>'+note('Edit isi dan ganti template untuk CV ini. Unduh PDF menyimpan revisi tanpa bayar lagi. Terjemahan dan pratinjau Inggris tersedia. Unduh Inggris mulai Complete.')+row(buttons)+'</div>'
 }
 async function export11(kind){
  const p=right11()
  if(!p||busy||paying)return
  if(off.has(idx))return alert('Pilih template aktif.')
  if(!model.profile.nama?.trim())return alert('Isi nama di editor.')
+ if(kind.startsWith('letter_')&&!model[kind]?.trim())return alert('Simpan surat di menu Surat & Email dahulu.')
+ if(!p.lockedName&&!confirm('Kunci nama '+model.profile.nama+' saat unduhan pertama? Setelah itu nama hanya dapat direvisi satu kali.'))return
  if(kind==='letter_id'&&CVP.formalPages(model.letter_id||'').length>1)return alert('Ringkas surat hingga satu halaman.')
  busy=paying=true
- const args={id:p.id,kind,restyle:true,template:idx+1,palette:model.colors?.[idx]||0}
+ const args={bindName:p.lockedName?undefined:model.profile.nama,id:p.id,kind,restyle:true,template:idx+1,palette:model.colors?.[idx]||0}
  try{
  sync();await afterLogin('snapshot');args.version=active.version_id
- const r=await api('/document',args)
+ const r=await api('/document',args);if(!p.lockedName){await loadPasses11();renderPage()}
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(r.pdf),x=>x.charCodeAt(0))],{type:'application/pdf'}))
  a.download='CV-Pro-'+kind+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
@@ -138,7 +140,7 @@ async function export11(kind){
  finally{busy=paying=false}
 }
 function benefits11(i,days){
- return [ 'ATS Klasik · cap air','1 CV Indonesia · edit, ganti template & unduh ulang','1 CV Indonesia · edit, ganti template & unduh ulang','1 CV + surat ID/EN · edit, ganti template & unduh ulang','1 CV + surat ID/EN · edit, ganti template & unduh ulang'][i]+(i?' · '+(days===1?'24 jam':days+' hari'):'')
+ return [ 'ATS Klasik · cap air','1 CV Indonesia · edit, ganti template & unduh ulang','1 CV + surat Indonesia · edit, ganti template & unduh ulang','1 CV + surat ID/EN · edit, ganti template & unduh ulang','1 CV + surat ID/EN · edit, ganti template & unduh ulang'][i]+(i?' · '+(days===1?'24 jam':days+' hari'):'')
 }
 function updatePrices11(){
  document.querySelectorAll('#harga .price small').forEach((e,i)=>e.textContent=rights[i]+' · '+credit[i]+' kredit AI')

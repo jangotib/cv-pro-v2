@@ -75,8 +75,8 @@ async function classifyCV(){
 let paying=false
 const paymentNames={pending:'Menunggu pembayaran',paid:'Lunas · menyiapkan PDF',ready:'PDF siap',expired:'Kedaluwarsa',refunded:'Dana dikembalikan',review:'Perlu pemeriksaan'}
 function checkoutPage(){deal=null;applied11=null;if(auth&&passError)return panel(note('Status paket belum terbaca. Muat ulang akun sebelum membayar.')+linkTo('akun','Akun'));if(covered11())return panel(action11()+linkTo('editor','Kembali ke editor'));if(disabledPlans.has(plan)||off.has(idx))return panel('Pilihan tidak aktif. Pilih kembali paket dan template.')
- return split(panel('<h3>Pesanan uji</h3>'+summary()+note('Sandbox Midtrans • QRIS simulasi. Jangan membayar dengan uang asli. PDF mengikuti draf saat pemesanan.')) ,panel('<h3>Bayar di CV Pro</h3>'+row(linkTo('syarat','Ketentuan')+linkTo('refund','Pengembalian dana')+linkTo('kontak','Kontak')+linkTo('privasi','Privasi'))+
- (!auth?btn('Masuk untuk melanjutkan',"login('profil')"):!cfg.sandbox?note('QRIS sandbox belum diaktifkan.'):!plan?linkTo('paket','Pilih paket'):(plan>2?bilingual():'')+discount11()+'<label>Voucher opsional<input id=promoCV oninput="deal=null;document.getElementById(&quot;promoResult&quot;).textContent=&quot;&quot;"></label><button type=button class=btn onclick="quoteCV()">Cek voucher</button><p id=promoResult></p><label class=tick><input id=terms type=checkbox>Saya mengonfirmasi nama '+esc(model.profile.nama||'—')+' dan menyetujui ketentuan uji serta penyimpanan draf. Nama dikunci setelah pembayaran. Nama lengkap bisa diganti satu kali per CV.</label>'+btn('Buat QRIS sandbox','makeOrder()'))+'<div id=qrArea aria-live=polite></div>'))
+ return split(panel('<h3>Pesanan uji</h3>'+summary()+note('Sandbox Midtrans • QRIS simulasi. Jangan membayar dengan uang asli. Boleh membeli dengan draf kosong. Masa aktif dimulai saat pembayaran. Lengkapi dokumen di editor sebelum mengunduh.')) ,panel('<h3>Bayar di CV Pro</h3>'+row(linkTo('syarat','Ketentuan')+linkTo('refund','Pengembalian dana')+linkTo('kontak','Kontak')+linkTo('privasi','Privasi'))+
+ (!auth?btn('Masuk untuk melanjutkan',"login('profil')"):!cfg.sandbox?note('QRIS sandbox belum diaktifkan.'):!plan?linkTo('paket','Pilih paket'):''+discount11()+'<label>Voucher opsional<input id=promoCV oninput="deal=null;document.getElementById(&quot;promoResult&quot;).textContent=&quot;&quot;"></label><button type=button class=btn onclick="quoteCV()">Cek voucher</button><p id=promoResult></p><label class=tick><input id=terms type=checkbox>Saya menyetujui ketentuan uji dan penyimpanan draf. '+(model.profile.nama?.trim()?'Nama terkunci saat pembayaran: '+esc(model.profile.nama):'Nama akan dikunci saat unduhan pertama dari editor.')+' Nama lengkap bisa diganti satu kali per CV.</label>'+btn('Buat QRIS sandbox','makeOrder()'))+'<div id=qrArea aria-live=polite></div>'))
 }
 function qrImage(url){
  const img=new Image()
@@ -88,9 +88,7 @@ function qrImage(url){
 async function makeOrder(){
  const area=$('#qrArea')
  if(paying||!area)return
- if(!$('#terms')?.checked||!model.profile.nama?.trim()){area.textContent='Lengkapi nama dan setujui ketentuan uji.';return}
- if(plan>2&&([1,4,6,5,7,8,9].some((j,i)=>data[j]?.trim()&&!model.english?.[i]?.trim())||['id','en'].some(k=>!(model['letter_'+k]?.trim().length>=20&&model['letter_'+k].length<=5000)))){area.textContent='Lengkapi seluruh bagian Inggris dan kedua surat (20–5.000 karakter per surat).';return}
- if(plan>2&&/\nPerihal:/.test(model.letter_id)&&CVP.formalPages(model.letter_id).length>1){area.textContent='Ringkas surat ID hingga satu halaman.';return}
+ if(!$('#terms')?.checked){area.textContent='Setujui ketentuan uji.';return}
  const promo=$('#promoCV')?.value.trim().toUpperCase()||''
  if(promo&&(!deal||deal.code!==codes[plan]||deal.voucher!==promo)){area.textContent='Cek voucher terlebih dahulu.';return}
  const upgrade=applied11?.id
@@ -149,15 +147,15 @@ function records(admin=false){
 function bilingual(){
  const names=['Jabatan','Profil','Pendidikan','Pengalaman','Keahlian','Proyek','Pelatihan']
  const src=[1,4,6,5,7,8,9].map(i=>data[i]||'')
- return '<details open><summary>Dokumen dwibahasa</summary>'+note('Gunakan bahasa Indonesia di editor. Lengkapi bagian Inggris dan dua surat di sini. Periksa kembali setelah mengubah CV. Setiap permintaan terjemahan yang berhasil memakai 1 kredit.')+
+ return '<details open><summary>Dokumen dwibahasa</summary>'+note('Gunakan bahasa Indonesia di editor. Setelah terjemahan diterapkan, editor menampilkan versi Inggris. Periksa kembali setelah mengubah CV. Setiap permintaan terjemahan yang berhasil memakai 1 kredit.')+
  btn('Terjemahkan semua bagian CV','askTranslation()')+note('Satu persetujuan untuk semua bagian CV yang terisi. Surat terpisah. Nama terstruktur dilindungi dengan kode sementara.')+
  src.map((s,i)=>!s?'':'<label>'+names[i]+' · EN<textarea style="min-height:100px;width:100%" id="en'+i+'" oninput="setEn('+i+',this.value)" placeholder="'+esc(s)+'">'+esc(model.english?.[i]||'')+'</textarea></label>'+mini('Lihat sumber dan terjemahkan','askTranslation('+i+')')).join('')+
  ['id','en'].map(k=>'<label>Surat lamaran · '+k.toUpperCase()+'<textarea style="min-height:150px;width:100%" oninput="model.letter_'+k+'=this.value">'+esc(model['letter_'+k]||'')+'</textarea></label>').join('')+'</details>'
 }
-function setEn(i,v){model.english??={};model.english[i]=v}
+function setEn(i,v){model.english??={};model.english[i]=v;sync()}
 function downloadsFor(o){
  const labels={cv:'Unduh PDF',cv_id:'CV ID',cv_en:'CV EN',letter_id:'Surat ID',letter_en:'Surat EN'}
- return (['complete-v1','pejuang-v1'].includes(o.package_code)?['cv_id','cv_en','letter_id','letter_en']:['cv']).map(k=>btn(labels[k],"checkPayment('"+o.id+"','"+k+"')")).join('')
+ return btn('Buka paket & dokumen terbaru',"go('akun')")+note('Salinan awal hanya tersedia jika sudah diisi saat membeli.')+(['complete-v1','pejuang-v1'].includes(o.package_code)?['cv_id','cv_en','letter_id','letter_en']:['cv']).map(k=>btn(labels[k],"checkPayment('"+o.id+"','"+k+"')")).join('')
 }
 
 function protect14(text,extras=[]){
@@ -210,7 +208,7 @@ async function askTranslation(index){
  balance()
  const pending=parts.filter(p=>!ok.includes(p)).map(p=>p.title)
  show('Periksa terjemahan',note(ok.length+' bagian berhasil. '+(pending.length?'Belum diterapkan: '+pending.join(', ')+'. '+esc(failed.join(', ')):'')+' Periksa kembali nama dan gelar sebelum menerapkan.')+ok.map(p=>'<label>'+p.title+'<textarea id="out'+p.i+'" style="width:100%;min-height:130px">'+esc(p.output)+'</textarea></label>').join('')+(ok.length?btn('Terapkan terjemahan','apply14()'):'')+(failed.some(t=>t.includes('402'))?btn('Tambah kredit','topup14()'):''))
- window.apply14=()=>{if(model!==draft)return;for(const p of ok)setEn(p.i,$('#out'+p.i).value);sync();d.close();renderPage()}
+ window.apply14=()=>{if(model!==draft)return;for(const p of ok)setEn(p.i,$('#out'+p.i).value);lang=1;sync();d.close();if(location.hash==='#editor')renderPage();else go('editor')}
  }
  }catch{show('Terjemahan belum siap',note('Periksa data CV, penyedia dan koneksi.'))}
 }
