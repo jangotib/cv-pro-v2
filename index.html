@@ -1,4 +1,4 @@
-<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>CV Pro • V2 · 019</title>
+<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>CV Pro • V2 · 020</title>
 <style>
 @font-face {
   font-family: J;
@@ -951,18 +951,7 @@ if(t>=10){
     return pages;
   }
   // Serialize drawing primitives as searchable PDF text, never as a page screenshot.
-  function letterPages(content,l){
-   if(l==='id'&&/\nPerihal:/.test(content))return formalPages(content)
-   const pages=[];let y=850
-   for(const paragraph of content.split(/\r?\n/)){
-    for(const s of wrap(paragraph,467,12,false)){
-     if(y>760){pages.push([{s:l==='en'?'Cover Letter':'Surat Lamaran',x:64,y:70,z:18,b:true,color:'#132d63'}]);y=115}
-     pages.at(-1).push({s,x:64,y,z:12,color:'#222832'});y+=18
-    }
-    y+=8
-   }
-   return pages
-  }
+  function letterPages(content,l){ return formalPages(content) }
   function pdf(c, l) {
     const pages = c.previewLetter?letterPages(c.previewLetter,l).map(pg=>[...pg,{s:"CV Pro | Preview",x:435,y:810,z:10,color:"#66738A"}]):layout(c,l).map(pg=>[...shade(pg,model.colors?.[0]),{s:"CV Pro | https://jangotib.github.io/cv-pro-v2/",x:365,y:827,z:9,b:true,color:"#66738A"}]),
       objs = [
@@ -1113,19 +1102,31 @@ if(t>=10){
   }
 
   function formalPages(content){
-    const pages=[[]]
-    let y=58
-    for(const [i,para] of content.trim().split(/\r?\n/).entries()){
-      if(!para.trim()){y+=6;continue}
-      const bold=para.startsWith('Perihal:')
-      for(const s of wrap(para,483,11,bold)){
-        if(y>784){pages.push([]);y=58}
-        pages.at(-1).push({s,x:i===0?539-measure(s,11,bold):56,y,z:11,b:bold,color:'#222832'})
-        y+=12.65
-      }
-      if(para==='Hormat saya,')y+=24
-    }
+   const paragraphs=content.trim().split(/\r?\n/)
+   function draw(size,line,gap,margin){
+    const pages=[[]],w=595-2*margin
+    let y=margin+size,space=0
+    paragraphs.forEach((raw,i)=>{
+     const t=raw.trim()
+     if(!t){space=Math.max(space,gap);return}
+     const bold=/^(Perihal|Subject|Re):/i.test(t)
+     const sign=/^(Hormat saya|Sincerely|Yours sincerely|Best regards|Kind regards|Yours faithfully)[,.!]?$/i.test(t)
+     y+=space;space=0
+     for(const str of wrap(t,w,size,bold)){
+      if(y+(sign?line*3:0)>842-margin){pages.push([]);y=margin+size}
+      const right=i===0&&/\d{4}/.test(t)
+      pages.at(-1).push({s:str,x:right?595-margin-measure(str,size,bold):margin,y,z:size,b:bold,color:'#192333'})
+      y+=line
+     }
+     if(sign)space=line*2
+    })
     return pages
+   }
+   for(const opt of [[12,17,14,71],[12,16,11,71],[11.5,15,10,68],[11,14,8,64]]){
+    const pages=draw(...opt)
+    if(pages.length===1)return pages
+   }
+   return draw(11,12.65,6,56)
   }
   return {
     letterPages,formalPages,layout,

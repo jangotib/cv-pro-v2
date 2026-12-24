@@ -108,7 +108,7 @@ async function runCareer(action){
   const r=await api('/ai',req)
   if(inFlight!==req)return
   show('Tinjau hasil',note('1 kredit · '+esc(r.provider)+'. Periksa semua fakta sebelum menggunakan hasilnya.')+'<textarea id="careerOut" style="height:260px;width:100%">'+esc(r.text)+'</textarea>'+($('#letterText')?btn('Gunakan sebagai draf',"compose("+(action==='email'?1:0)+",document.getElementById('careerOut').value);d.close()"):btn('Tutup','d.close()')))
- }catch(e){if(inFlight===req)e.message==='402'?emptyCredits():show('Permintaan dihentikan',note(aiMessage15(e.message)))}
+ }catch(e){if(inFlight===req)e.message==='402'?emptyCredits():show('Permintaan dihentikan',note(aiMessage15(e.message))+(['letter','email'].includes(action)?btn('Buat draf lokal gratis','d.close();compose('+(action==='email'?1:0)+')') :''))}
  finally{if(inFlight===req)inFlight=null;balance()}
 }
 
@@ -128,13 +128,16 @@ async function buy14(b){
 }
 let english15=false,source15=''
 function aiMessage15(code){
+ const cause20={KEY:'Akses penyedia ditolak. Periksa kunci dan izin model.',RATE:'Penyedia membatasi permintaan. Tunggu atau pilih cadangan.',LIMIT:'Batas alokasi atau kuota aplikasi tercapai. Periksa Manajemen AI.',MODEL:'Model atau alamat API tidak ditemukan.',NETWORK:'Penyedia tidak terjangkau atau melewati batas waktu.',PARAM:'Penyedia menolak parameter permintaan.',UPSTREAM:'Penyedia mengembalikan kesalahan layanan.',TRUNCATED:'Jawaban terpotong. Ringkas teks.',FIELDS:'Jumlah baris, angka, bahasa atau kode pelindung tidak sesuai.',FORMAT:'Format jawaban tidak terbaca.'}
+ if(Object.hasOwn(cause20,code))return cause20[code]+' Kredit dikembalikan. ('+code+')'
+
  return ({declined:'Pengiriman dibatalkan.',422:'Periksa panjang teks, kontak dan pilihan penyedia.',503:'Model belum aktif untuk fitur ini.',NUMBERS:'Angka baru terdeteksi. Kredit dikembalikan.',FORMAT:'Format respons tidak lengkap atau kode nama berubah. Kredit dikembalikan.',PROVIDER:'Penyedia belum memberikan respons valid. Periksa riwayat model. Kredit dikembalikan.',429:'Batas layanan tercapai. Coba lagi nanti.'})[code]||'Periksa koneksi dan saldo. Kode '+esc(code)
 }
 function back15(){switchDoc18(isMail,false)}
 function preview15(){
  if(isMail||!letter.trim())return alert('Buat surat lamaran terlebih dahulu.')
  const tier=codes.indexOf(right11()?.code)
- if(tier<(english15?3:2))return show('Pratinjau surat',note('Unduh PDF '+(english15?'Inggris mulai Complete':'Indonesia mulai Basic')+'.')+CVP.letterPages(letter,english15?'en':'id').map(pg=>'<div class="folio">'+sheetSVG(pg)+'<mark>CV Pro · Pratinjau</mark></div>').join(''))
+ if(tier<(english15?3:2))return show('Pratinjau surat',note('Unduh PDF '+(english15?'Inggris mulai Complete':'Indonesia mulai Basic')+'.')+CVP.letterPages(letter,english15?'en':'id').map(pg=>'<div class="folio">'+sheetSVG([...pg,{s:"CV Pro | Preview",x:430,y:810,z:10,color:"#66738A"}])+'</div>').join(''))
  const pdf=CVP.pdf({previewLetter:letter},english15?'en':'id')
  const url=URL.createObjectURL(new Blob([Uint8Array.from(pdf,x=>x.charCodeAt(0))],{type:'application/pdf'}))
  show('Preview PDF surat','<iframe title="PDF" style="width:100%;height:60vh" src="'+url+'"></iframe><a target="_blank" rel="noopener" href="'+url+'">Buka PDF di tab baru</a>')
