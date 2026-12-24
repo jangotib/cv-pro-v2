@@ -53,11 +53,11 @@ async function afterLogin(next){
  }
  drafts=await api('/cvs');go(next==='profil'?'akun':next)
 }
-function account(){return panel(!auth?btn('Masuk dengan Google',"login('profil')"):linkTo('riwayat','Riwayat pesanan','btn')+'<h3>Akun saya</h3><p id="balance" aria-live="polite">'+balanceLabel()+'</p><h3>Draf saya</h3>'+drafts.map((v,i)=>row('<b>'+esc(v.title)+'</b>'+btn('Buka','readDraft('+i+')'))).join('')+btn('Keluar','logout()',''))}
+function account(){return panel(!auth?btn('Masuk dengan Google',"login('profil')"):linkTo('riwayat','Riwayat pesanan','btn')+'<h3>Akun saya</h3><p id="balance" aria-live="polite">'+balanceLabel()+'</p>'+'<div id=currentPasses>'+passList11()+'</div><h3>Draf saya</h3>'+drafts.map((v,i)=>row('<b>'+esc(v.title)+'</b>'+btn('Buka','readDraft('+i+')'))).join('')+btn('Keluar','logout()',''))}
 function readDraft(i){if(confirm('Ganti isi editor dengan draf tersimpan?'))run(async()=>{
  const v=await api('/cvs/'+drafts[i].id)
  if(!v.body.rows||!Number.isInteger(v.body.k)||!paths[v.body.k]||v.body.photo&&!/^[A-Za-z0-9+/]+=*$/.test(v.body.photo))throw Error('422')
- model=v.body;active=v;pending=null;idx=v.template_no-1;plan=idx?1:0;tab=0;sync();go('editor')
+ model=v.body;active=v;if(right11()?.lockedName)model.profile.nama=right11().lockedName;pending=null;idx=v.template_no-1;plan=codes.indexOf(right11()?.code)>0?codes.indexOf(right11().code):idx?1:0;tab=0;sync();go('editor')
 })}
 async function logout(){try{await client.signOut({scope:'local'})}finally{for(const k of Object.keys(sessionStorage))if(k.startsWith('cvpro-v2')||k==='cv-return')sessionStorage.removeItem(k);location.replace(baseURL)}}
 function resumeSession(){if(client)run(async()=>{
@@ -68,9 +68,9 @@ function resumeSession(){if(client)run(async()=>{
  sessionStorage.removeItem('cv-return')
  if(back){model=back.model;idx=back.idx;plan=back.plan;sync();go('editor')}
  if(!code||!back||(await client.exchangeCodeForSession(code)).error)throw Error('login')
- await api('/me',{});auth=true;await afterLogin(back.next);return
+ await api('/me',{});auth=true;await loadPasses11();await afterLogin(back.next);return
  }
- if((await client.getSession()).data.session){await api('/me',{});drafts=await api('/cvs');auth=true;renderPage()}
+ if((await client.getSession()).data.session){await api('/me',{});drafts=await api('/cvs');auth=true;await loadPasses11();renderPage()}
 })}
 function freePDF(){
  sync()
@@ -80,4 +80,94 @@ function freePDF(){
  const pdf=CVP.pdf(c,'id'),a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([Uint8Array.from(pdf,x=>x.charCodeAt(0))],{type:'application/pdf'}));a.download='CV-ATS-Klasik.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  }catch(e){show('PDF belum siap',note(esc(e.message)))}
+}
+
+// Build 011. Only the server can grant downloads and validate discounts.
+let passes11=[],passError=false,passSeq=0
+const money11=n=>'Rp'+n.toLocaleString('id-ID')
+const date11=v=>new Date(v).toLocaleString('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'medium',timeStyle:'short'})+' WIB'
+const current11=()=>passes11.filter(p=>Date.parse(p.expires)>Date.now())
+function right11(){
+ return current11().filter(p=>p.cv===active?.cv_id).sort((a,b)=>codes.indexOf(b.code)-codes.indexOf(a.code))[0]
+}
+function offer11(){return current11().filter(p=>p.until&&Date.parse(p.until)>Date.now()).sort((a,b)=>b.discount-a.discount)[0]}
+function duration11(p){
+ const mins=Math.max(1,Math.ceil((Date.parse(p.expires)-Date.now())/60000))
+ return (mins>=1440?Math.floor(mins/1440)+' hari ':'')+(mins>=60?Math.floor(mins%1440/60)+' jam':mins+' menit')+' · sampai '+date11(p.expires)
+}
+async function loadPasses11(){
+ const seq=++passSeq
+ try{const rows=await api('/passes');if(seq!==passSeq)return;if(!Array.isArray(rows))throw Error()
+ passes11=rows;passError=false
+ }catch{if(seq===passSeq){passError=true;passes11=[]}}
+}
+function passList11(){
+ if(passError)return note('Paket tidak terbaca. Muat ulang sebelum membeli atau periksa SQL 011.')
+ const offer=offer11()
+ return '<h3>Paket aktif</h3>'+ (current11().map(p=>'<div class="item"><b>'+plans[codes.indexOf(p.code)]+' · '+esc(p.title)+'</b><p>Sisa '+duration11(p)+'</p>'+btn('Buka CV & ganti template',"openPass11('"+p.id+"')")+'</div>').join('')||note('Tidak ada paket aktif. Lihat Riwayat untuk pesanan sebelumnya.'))+(offer?note('Potongan upgrade '+money11(offer.discount)+' sampai '+date11(offer.until)+'. Satu kali, tanpa voucher. ' +linkTo('paket','Lihat paket →')):'')+note('Masa akses PDF terpisah dari saldo AI. Kredit terpakai saat menggunakan AI.')
+}
+function openPass11(id){
+ const p=current11().find(x=>x.id===id)
+ if(!p)return alert('Paket tidak tersedia. Muat ulang akun.')
+ if(!confirm('Buka CV yang terhubung dengan paket ini? Simpan dulu perubahan lain di editor.'))return
+ run(async()=>{const v=await api('/cvs/'+p.cv);model=v.body;active=v;if(right11()?.lockedName)model.profile.nama=right11().lockedName;pending=null;idx=v.template_no-1;plan=codes.indexOf(p.code);tab=7;sync();go('editor')})
+}
+function action11(){
+ const p=right11()
+ if(!p)return current11().length?note('Paket aktif terhubung ke CV lain. '+linkTo('akun','Buka CV dari Akun →')):''
+ const i=codes.indexOf(p.code)
+ const buttons=(i<=2?[['cv','Unduh PDF']]:[['cv_id','CV ID'],['cv_en','CV EN'],['letter_id','Surat ID'],['letter_en','Surat EN']]).map(([k,t])=>btn(t,"export11('"+k+"')")).join('')
+ return '<div class="item"><b>'+plans[i]+' aktif · '+duration11(p)+'</b>'+note('Edit isi dan ganti template untuk CV ini. Unduh PDF menyimpan revisi tanpa bayar lagi. Riwayat tetap menyimpan PDF pembelian awal.')+row(buttons)+'</div>'
+}
+async function export11(kind){
+ const p=right11()
+ if(!p||busy||paying)return
+ if(off.has(idx))return alert('Pilih template aktif.')
+ if(!model.profile.nama?.trim())return alert('Isi nama di editor.')
+ if(kind==='letter_id'&&CVP.formalPages(model.letter_id||'').length>1)return alert('Ringkas surat hingga satu halaman.')
+ busy=paying=true
+ const args={id:p.id,kind,restyle:true,template:idx+1,palette:model.colors?.[idx]||0}
+ try{
+ sync();await afterLogin('snapshot');args.version=active.version_id
+ const r=await api('/document',args)
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(r.pdf),x=>x.charCodeAt(0))],{type:'application/pdf'}))
+ a.download='CV-Pro-'+kind+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ }catch(e){alert(({403:'Periksa masa akses dan CV asal di Akun.',409:'Versi atau status berubah. Buka kembali draf dari Akun.',422:'Periksa isian CV, bahasa, surat dan template.'})[e.message]||'Unduhan tertunda. Cek koneksi dan Riwayat. Jangan bayar lagi.')}
+ finally{busy=paying=false}
+}
+function benefits11(i,days){
+ return [ 'ATS Klasik · cap air','1 CV Indonesia · edit, ganti template & unduh ulang','1 CV Indonesia · edit, ganti template & unduh ulang','1 CV + surat ID/EN · edit, ganti template & unduh ulang','1 CV + surat ID/EN · edit, ganti template & unduh ulang'][i]+(i?' · '+(days===1?'24 jam':days+' hari'):'')
+}
+function updatePrices11(){
+ document.querySelectorAll('#harga .price small').forEach((e,i)=>e.textContent=rights[i]+' · '+credit[i]+' kredit AI')
+}
+function covered11(){return plan>0&&codes.indexOf(right11()?.code)>=plan}
+let applied11=null
+function toggle11(el){
+ const offer=offer11(),box=$('#promoCV')
+ applied11=el.checked&&offer?offer:null
+ if(!applied11)el.checked=false
+ deal=null;box.value='';box.disabled=!!applied11;box.parentElement.nextElementSibling.disabled=!!applied11
+ $('#terms').checked=false
+ $('#promoResult').textContent='Total akhir '+money11(Number(amount[plan].replaceAll('.',''))-(applied11?.discount||0))
+}
+function discount11(){
+ const p=offer11()
+ return plan>1&&p&&Number(amount[plan].replaceAll('.',''))-p.discount>=1000?'<label class=tick><input type=checkbox onchange="toggle11(this)">Gunakan potongan Express '+money11(p.discount)+' sebelum '+date11(p.until)+' · sekali, tanpa voucher</label>':''
+}
+
+async function correctName13(){
+ const p=right11()
+ if(!p||p.used||busy||paying)return
+ const name=prompt('Koreksi satu huruf pada nama. Hanya sekali untuk CV ini. Nama baru tidak mengubah PDF lama di Riwayat.',p.lockedName)?.trim()
+ if(!name||name===p.lockedName||!confirm('Simpan koreksi permanen dari '+p.lockedName+' menjadi '+name+'?'))return
+ busy=true
+ try{
+ const result=await api('/correct-name',{id:p.id,name})
+ await loadPasses11()
+ if(active?.cv_id===p.cv){model.profile.nama=result.name;sync();renderPage()}
+ alert('Nama dikoreksi. Sesuaikan nama pada teks surat dan profil bila perlu, lalu unduh ulang dari editor.')
+ }catch(e){alert(e.message==='422'?'Hanya boleh mengubah satu karakter. Nama minimal 3 karakter. Untuk kasus lain hubungi bantuan.':'Koreksi belum dikonfirmasi. Muat ulang Akun sebelum mencoba lagi.')}
+ finally{busy=false}
 }

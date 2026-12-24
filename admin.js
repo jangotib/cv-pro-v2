@@ -6,7 +6,7 @@ function catalogUpdate(c){
  for(const p of c.packages){
  const i=codes.indexOf(p.code);if(i<1)continue
  amount[i]=p.price.toLocaleString('id-ID');credit[i]=p.credits
- rights[i]=(i>2?'CV dan surat dwibahasa':'CV satu bahasa')+' · '+p.access_days+' hari'
+ rights[i]=benefits11(i,p.access_days)
  if(!p.enabled)disabledPlans.add(i)
  }
  for(const t of c.templates){
@@ -19,7 +19,7 @@ function catalogUpdate(c){
  if(logo&&site.name)logo.setAttribute('title',site.name)
  if(logo&&site.name){const img=logo.querySelector('img');logo.replaceChildren(...(img?[img]:[]),document.createTextNode(site.name))}
  if(/^https:\/\//.test(site.logo)&&logo?.querySelector('img')){logo.firstElementChild.referrerPolicy='no-referrer';logo.firstElementChild.src=site.logo}
- document.querySelectorAll('#harga .price').forEach((e,i)=>{if(i>=plans.length)return;e.hidden=disabledPlans.has(i);e.querySelector('strong').textContent='Rp'+amount[i];e.querySelector('small').textContent=credit[i]+' kredit AI'})
+ document.querySelectorAll('#harga .price').forEach((e,i)=>{if(i>=plans.length)return;e.hidden=disabledPlans.has(i);e.querySelector('strong').textContent='Rp'+amount[i];e.querySelector('small').textContent=rights[i]+' · '+credit[i]+' kredit AI'})
  if(!location.hash||location.hash==='#home')$('#template .catalog').innerHTML=[0,10,14,16].map(tile).join('')
 }
 let deal=null
@@ -257,7 +257,8 @@ async function save(f){
    }
   }
  }
- await api('/manage',{op,d});query=filter='';page=0;await load();alert('Tersimpan. Muat ulang situs untuk menerapkan semua perubahan.')}catch{alert('Gagal menyimpan. Periksa isian dan riwayat sebelum mencoba lagi.');f.querySelector('button:last-child:not([type])').disabled=false}
+ if(op==='site')delete d.id
+ await api('/manage',{op,d});query=filter='';page=0;await load();alert('Tersimpan. Muat ulang situs untuk menerapkan semua perubahan.')}catch(e){alert(op==='site'?'Website gagal disimpan ('+e.message+'). '+(e.message==='422'?'Maksimal 3.000 karakter per kolom.':'Periksa sesi admin dan koneksi.'):'Gagal menyimpan. Periksa isian dan riwayat sebelum mencoba lagi.');f.querySelector('button:last-child:not([type])').disabled=false}
 }
 function csv(){
  if(!filtered.length)return
