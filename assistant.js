@@ -1,3 +1,21 @@
+function experience17(rows,now=new Date()){
+ const monthNo=v=>/^\d{4}-(0[1-9]|1[0-2])$/.test(v)?Number(v.slice(0,4))*12+Number(v.slice(5))-1:NaN
+ const end=now.getUTCFullYear()*12+now.getUTCMonth(),used=new Set()
+ for(const r of rows){
+  const a=monthNo(r.from),b=r.current?end:monthNo(r.to)
+  if(!r.position||!Number.isFinite(a+b)||a<1900*12||b>end||a>=b)continue
+  for(let m=a;m<b;m++)used.add(m)
+ }
+ const years=Math.floor(used.size/12)
+ return years?'Total pengalaman lintas peran dari periode lengkap: '+years+' tahun (dibulatkan ke bawah)':''
+}
+function evidence17(m){
+ const jobs=m.rows[3]
+ const parts=[experience17(jobs),m.rows[4].map(x=>x.skill).filter(Boolean).join(', ').slice(0,270),
+ ...jobs.slice(0,4).map(x=>[x.position,x.result?.slice(0,220),x.note?.slice(0,210)].filter(Boolean).join(' • ')),
+ ...m.rows[2].map(x=>x.major),...m.rows[5].map(x=>x.note),m.summary?.slice(0,300)]
+ return parts.filter(Boolean).join('\n')
+}
 let wallet=null,inFlight=null,proposalContext
 async function balance(){
  if(!auth)return
@@ -13,7 +31,7 @@ function assist(i,key,tailor=false){
  if(tab===4&&!target.kind)return alert('Pilih Organisasi atau Proyek dahulu.')
  const action=key==='summary'?'summary':key==='skill'?'skill':key==='result'?'result':tab===2?'bullet':'rewrite'
  let text=original
- if(action==='summary')text=[model.profile.roleidn,original.slice(0,400),...model.rows[3].map(x=>[x.position,x.note,x.result].filter(Boolean).join(' • ')),...model.rows[2].map(x=>x.major),...model.rows[4].map(x=>x.skill)].filter(Boolean).join('\n')
+ if(action==='summary')text=evidence17(model)
  if(action==='skill'&&!text)text=model.rows[3].map(x=>x.note).filter(Boolean).join('\n')
  if(action==='summary'){
   text=text.slice(0,tailor?1400:2300)
@@ -25,7 +43,7 @@ function assist(i,key,tailor=false){
  const local=tailor?'':btn('Saran lokal · Gratis','d.close();localAssist('+i+',\''+key+'\')','')
  const online=auth&&cfg.ai
  show(tailor?'Sesuaikan profil dengan lowongan':action==='bullet'?'AI Bullet Enhancer':'Asisten CV',online?
- '<strong id="balance" aria-live="polite">'+balanceLabel()+'</strong><label>Teks yang akan dikirim ke AI<textarea id="aiInput" maxlength="2400" style="width:100%;height:150px">'+esc(text)+'</textarea></label>'+note('Hapus nama dan data pribadi. Hanya teks di atas yang dikirim ke AI. Hasil valid menggunakan 1 kredit meski tidak diterapkan.')+row(local+btn('Setuju dan kirim · 1 kredit','requestAI()')):
+ (tailor?note('Periksa total pengalaman, keahlian dan pencapaian. Hapus masa kerja yang tidak relevan dan pertahankan baris LOWONGAN. Sasaran 3 kalimat, 40–65 kata.'):'')+'<strong id="balance" aria-live="polite">'+balanceLabel()+'</strong><label>Teks yang akan dikirim ke AI<textarea id="aiInput" maxlength="2400" style="width:100%;height:150px">'+esc(text)+'</textarea></label>'+note('Hapus nama dan data pribadi. Hanya teks di atas yang dikirim ke AI. Hasil valid menggunakan 1 kredit meski tidak diterapkan.')+row(local+btn('Setuju dan kirim · 1 kredit','requestAI()')):
  note(!client?'Mode lokal. Saran dasar dibuat di perangkat tanpa mengirim data.':!auth?'Masuk untuk menggunakan kredit AI.':'Layanan AI belum diaktifkan.')+row(local+(client&&!auth?btn('Masuk',"d.close();login('profil')" ):'')))
  if(online)balance()
 }
@@ -34,6 +52,7 @@ async function requestAI(){
  const ctx=proposalContext,input=document.getElementById('aiInput'),text=input.value.trim()
  input.setCustomValidity(text.length<3||text.length>2400||/@|https?:|www\.|(?:\+?\d[ .()-]*){8,}/i.test(text)?'Gunakan 3–2.400 karakter tanpa kontak atau tautan.':'')
  if(!input.reportValidity())return
+ if(ctx.action==='summary'&&(!text.includes('\nLOWONGAN:')||!text.split('\nLOWONGAN:')[1]?.trim()))return alert('Pertahankan penanda LOWONGAN: dan isi deskripsi posisi.')
  const payload={context:ctx.tab===4?ctx.target.kind:undefined,action:ctx.action,id:crypto.randomUUID(),text,consent:true}
  inFlight=payload
  show('Menyiapkan saran',note('Draf Anda tetap utuh.')+btn('Batalkan','cancelAI()'))
@@ -54,7 +73,7 @@ async function requestAI(){
    window.applyBullet15=()=>{if(model===ctx.model&&ctx.target[ctx.key]===ctx.original){ctx.target[ctx.key]=$('#suggestion').value;sync();redraw()}d.close()}
    return
   }
-  if(inFlight===payload)e.message==='402'?emptyCredits():show('Saran belum tersedia',note(({SAME:'Hasil terlalu mirip dengan teks awal. Kredit dikembalikan.',FORMAT:'Format hasil tidak lengkap. Kredit dikembalikan.',NUMBERS:'Angka atau persentase berubah. Kredit dikembalikan.',PROVIDER:'Tidak ada hasil valid dari model yang disetujui. Kredit dikembalikan.',declined:'Pengiriman dibatalkan. Kredit tetap utuh.',402:'Kredit habis.',403:'Akses dibatasi.',424:'Respons gagal atau tidak valid. Kredit sudah dikembalikan.',422:'Periksa panjang teks dan hapus data kontak.',503:'Penyedia belum aktif.'})[e.message]||'Periksa saldo di Akun sebelum mencoba lagi.'))
+  if(inFlight===payload)e.message==='402'?emptyCredits():show('Saran belum tersedia',note(({LENGTH:'Profil terlalu pendek atau panjang. Target 3 kalimat, 40–65 kata. Kredit dikembalikan.',STYLE:'Profil masih memuat kata ganti atau klise. Kredit dikembalikan.',RELEVANCE:'Belum ditemukan kecocokan dengan bukti di CV. Periksa keahlian dan lowongan. Kredit dikembalikan.',SAME:'Hasil terlalu mirip dengan teks awal. Kredit dikembalikan.',FORMAT:'Format hasil tidak lengkap. Kredit dikembalikan.',NUMBERS:ctx.action==='summary'?'Ada angka atau satuan yang tidak cocok dengan bukti CV. Periksa durasi kerja dan angka sebelum LOWONGAN. Kredit dikembalikan.':'Angka atau persentase berubah. Kredit dikembalikan.',PROVIDER:'Tidak ada hasil valid dari model yang disetujui. Kredit dikembalikan.',declined:'Pengiriman dibatalkan. Kredit tetap utuh.',402:'Kredit habis.',403:'Akses dibatasi.',424:'Respons gagal atau tidak valid. Kredit sudah dikembalikan.',422:'Periksa panjang teks dan hapus data kontak.',503:'Penyedia belum aktif.'})[e.message]||'Periksa saldo di Akun sebelum mencoba lagi.'))
  }finally{if(inFlight===payload)inFlight=null;balance()}
 }
 async function cancelAI(){
