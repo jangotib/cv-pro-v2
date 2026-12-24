@@ -42,6 +42,7 @@ function write18(i,n,k,value){
  else delete r.en18[k]
  refresh()
 }
+function indonesia19(){lang=0;sync();renderPage()}
 function open18(){
  lang=1
  titles18.forEach((_,i)=>{if(!legacy18(i))activate18(i)})
@@ -61,7 +62,7 @@ function editor18(){
   }).join('')
   return '<details open class=item><summary><b>'+name+'</b></summary>'+fields+mini(old?'Replace saved text with translated fields':'Translate section','askTranslation('+i+')')+'</details>'
  }).join('')
- return split(panel('<h3>Edit English CV</h3>'+note('Edit shared details and dates in Indonesia. Manual edits are preserved. Clear a field to allow automatic translation again.')+row(btn('Retry pending lines','askTranslation()')+btn('Bahasa Indonesia','lang=0;sync();renderPage()',''))+controls+btn('Save draft',"login('akun')")),preview())
+ return split(panel('<h3>Edit English CV</h3>'+note('Edit shared details and dates in Indonesia. Manual edits are preserved. Clear a field to allow automatic translation again.')+row(btn('Retry pending lines','askTranslation()')+btn('Bahasa Indonesia','indonesia19()',''))+controls+btn('Save draft',"login('akun')")),preview())
 }
 function guard18(text,extras=[]){
  const part=protect14(text,extras)

@@ -202,7 +202,7 @@ function setEn(i,v,auto=false){
  }
  model.manual17??={};model.manual17[i]=!auto&&!!v.trim();model.english??={};model.english[i]=v;sync()}
 function downloadsFor(o){
- const labels={cv:'Unduh PDF',cv_id:'CV ID',cv_en:'CV EN',letter_id:'Surat ID',letter_en:'Surat EN'}
+ const labels={cv:'Unduh CV Indonesia (PDF)',cv_id:'Unduh CV Indonesia (PDF)',cv_en:'Unduh CV Inggris (PDF)',letter_id:'Unduh Surat Indonesia (PDF)',letter_en:'Unduh Surat Inggris (PDF)'}
  return btn('Buka paket & dokumen terbaru',"go('akun')")+note('Salinan awal hanya tersedia jika sudah diisi saat membeli.')+(['complete-v1','pejuang-v1'].includes(o.package_code)?['cv_id','cv_en','letter_id','letter_en']:['cv']).map(k=>btn(labels[k],"checkPayment('"+o.id+"','"+k+"')")).join('')
 }
 

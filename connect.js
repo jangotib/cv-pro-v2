@@ -117,7 +117,7 @@ function action11(){
  const p=right11()
  if(!p)return current11().length?note('Paket aktif terhubung ke CV lain. '+linkTo('akun','Buka CV dari Akun →')):''
  const i=codes.indexOf(p.code)
- const buttons=(i===1?[['cv','CV ID']]:i===2?[['cv','CV ID'],['letter_id','Surat ID']]:[['cv_id','CV ID'],['cv_en','CV EN'],['letter_id','Surat ID'],['letter_en','Surat EN']]).map(([k,t])=>btn(t,"export11('"+k+"')")).join('')
+ const buttons=(i===1?[['cv','Unduh CV Indonesia (PDF)']]:i===2?[['cv','Unduh CV Indonesia (PDF)'],['letter_id','Unduh Surat Indonesia (PDF)']]:[['cv_id','Unduh CV Indonesia (PDF)'],['cv_en','Unduh CV Inggris (PDF)'],['letter_id','Unduh Surat Indonesia (PDF)'],['letter_en','Unduh Surat Inggris (PDF)']]).map(([k,t])=>btn(t,"export11('"+k+"')")).join('')
  return '<div class="item"><b>'+plans[i]+' aktif · '+duration11(p)+'</b>'+note('Edit isi dan ganti template untuk CV ini. Unduh PDF menyimpan revisi tanpa bayar lagi. Terjemahan dan pratinjau Inggris tersedia. Unduh Inggris mulai Complete.')+row(buttons)+'</div>'
 }
 async function export11(kind){

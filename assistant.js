@@ -43,7 +43,7 @@ function assist(i,key,tailor=false){
  const local=tailor?'':btn('Saran lokal · Gratis','d.close();localAssist('+i+',\''+key+'\')','')
  const online=auth&&cfg.ai
  show(tailor?'Sesuaikan profil dengan lowongan':action==='bullet'?'AI Bullet Enhancer':'Asisten CV',online?
- (tailor?note('Periksa total pengalaman, keahlian dan pencapaian. Hapus masa kerja yang tidak relevan dan pertahankan baris LOWONGAN. Sasaran 3 kalimat, 40–65 kata.'):'')+'<strong id="balance" aria-live="polite">'+balanceLabel()+'</strong><label>Teks yang akan dikirim ke AI<textarea id="aiInput" maxlength="2400" style="width:100%;height:150px">'+esc(text)+'</textarea></label>'+note('Hapus nama dan data pribadi. Hanya teks di atas yang dikirim ke AI. Hasil valid menggunakan 1 kredit meski tidak diterapkan.')+row(local+btn('Setuju dan kirim · 1 kredit','requestAI()')):
+ (tailor?note('Jika angka tidak cocok, AI dapat mencoba ulang tanpa angka. Maksimal 1 kredit. Periksa pengalaman dan keahlian. Hapus masa kerja yang tidak relevan dan pertahankan baris LOWONGAN. Sasaran 3 kalimat, 40–65 kata.'):'')+'<strong id="balance" aria-live="polite">'+balanceLabel()+'</strong><label>Teks yang akan dikirim ke AI<textarea id="aiInput" maxlength="2400" style="width:100%;height:150px">'+esc(text)+'</textarea></label>'+note('Hapus nama dan data pribadi. Hanya teks di atas yang dikirim ke AI. Hasil valid menggunakan 1 kredit meski tidak diterapkan.')+row(local+btn('Setuju dan kirim · 1 kredit','requestAI()')):
  note(!client?'Mode lokal. Saran dasar dibuat di perangkat tanpa mengirim data.':!auth?'Masuk untuk menggunakan kredit AI.':'Layanan AI belum diaktifkan.')+row(local+(client&&!auth?btn('Masuk',"d.close();login('profil')" ):'')))
  if(online)balance()
 }
@@ -66,6 +66,7 @@ async function requestAI(){
    if(value){ctx.target[ctx.key]=value;d.close();sync();redraw()}
   }
  }catch(e){
+  if(inFlight===payload&&ctx.action==='summary'&&['NUMBERS','STYLE','LENGTH','RELEVANCE','SAME','FORMAT'].includes(e.message))return localProfile19(ctx)
   if(inFlight===payload&&ctx.action==='bullet'&&e.message==='SAME'){
    const items=text.replace(/\bberkoordinasi dengan (.+?) untuk penyelesaian ([^.,;\n]+)/gi,'menyelesaikan $2 bersama $1').replace(/\bmembuat dan menerapkan SOP\b/gi,'menyusun dan menerapkan SOP').replace(/(^|\n)([•* -]*)bertugas untuk (me\w+)/gi,(_,nl,p,v)=>nl+p+v[0].toUpperCase()+v.slice(1)).split(/\n+|(?<=\.)\s+(?=[A-Z])/).filter(x=>x.trim()).map(x=>'• '+x.replace(/^\s*[-•*]\s*/,'').trim()).join('\n')
    if(items.replace(/[^a-z0-9]/gi,'')===text.replace(/[^a-z0-9]/gi,''))return show('Belum ada perbaikan',note('Hasil AI mengulang teks awal. Kredit dikembalikan. Tambahkan cakupan, metode atau tujuan yang benar-benar Anda tangani.'))
@@ -138,4 +139,28 @@ function preview15(){
  const url=URL.createObjectURL(new Blob([Uint8Array.from(pdf,x=>x.charCodeAt(0))],{type:'application/pdf'}))
  show('Preview PDF surat','<iframe title="PDF" style="width:100%;height:60vh" src="'+url+'"></iframe><a target="_blank" rel="noopener" href="'+url+'">Buka PDF di tab baru</a>')
  d.addEventListener('close',()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true})
+}
+
+// Offline recovery uses only source CV details and the target role. Never copy qualifications.
+function localProfile19(ctx){
+ const m=ctx.model,job=(m.vacancy||'').trim(),lower=job.toLowerCase()
+ const target=job.match(/^(?:posisi|jabatan|job title)\s*[:–-]\s*([^\n.;]+)/im)?.[1]?.trim()||m.profile.roleidn?.trim()
+ const score=s=>(s.toLowerCase().match(/[\p{L}]{4,}/gu)||[]).filter(w=>lower.includes(w)).length
+ const rank=arr=>arr.filter(Boolean).sort((a,b)=>score(b)-score(a))
+ const skills=rank(m.rows[4].map(x=>x.skill?.trim())).slice(0,3)
+ const experience=rank(m.rows[3].map(x=>x.position?.trim()))[0]
+ const major=m.rows[2].find(x=>x.major)?.major
+ const examples=rank([...m.rows[3],...m.rows[5]].flatMap(r=>[r.result,r.note]).filter(Boolean).flatMap(s=>s.split(/\n+/)).map(s=>s.trim().replace(/^[-•*]\s*/,'').replace(/[.!?]+$/,'')).filter(s=>s.length<220&&!/\b(saya|aku|kami)\b/i.test(s)))
+ const proof=examples[0]
+ if(!proof&&!skills.length&&!major&&!experience)return show('Lengkapi bukti CV',note('Tambahkan satu keahlian, pengalaman atau jurusan untuk membuat draf di perangkat.'))
+ const list=new Intl.ListFormat('id',{type:'conjunction'}).format(skills)
+ const opener=(target?'Kandidat '+target:'Kandidat')+(experience?' dengan pengalaman sebagai '+experience:major?' berlatar pendidikan '+major:' dengan keahlian dalam '+list)
+ const closing=skills.length&&(experience||major)?'Siap memanfaatkan '+list+' untuk mendukung pelaksanaan tugas dan pencapaian target tim'+(target?' pada posisi '+target:''):'Siap menerapkan pengalaman tersebut untuk mendukung prioritas tim dan menjaga kualitas hasil kerja'
+ const draft=[opener,proof,closing].filter(Boolean).join('. ')+'.'
+ show('Draf lokal · Tanpa biaya',note('Hasil AI tidak lolos pemeriksaan. Kredit dikembalikan. Draf ini dirangkai di perangkat dari CV. Periksa jabatan, bukti dan kesesuaian dengan lowongan.')+'<textarea id=suggestion style="width:100%;height:230px">'+esc(draft)+'</textarea>'+row(btn('Abaikan','d.close()','')+btn('Terapkan draf','acceptAI()')))
+ window.acceptAI=()=>{
+  if(model!==m||m.summary!==ctx.original||tab!==ctx.tab)return show('Draf berubah',note('Buka kembali profil terbaru.'))
+  const text=$('#suggestion').value.trim()
+  if(text){m.summary=text;sync();d.close();redraw()}
+ }
 }

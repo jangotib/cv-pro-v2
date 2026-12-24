@@ -1,4 +1,4 @@
-<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>CV Pro • V2 · 018</title>
+<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>CV Pro • V2 · 019</title>
 <style>
 @font-face {
   font-family: J;
@@ -1568,7 +1568,7 @@ function paper(a=data,i=idx,p=plan,l=lang){
 if(l&&a===data&&!Object.values(model.english||{}).some(x=>x?.trim()))return note('Belum ada teks Inggris. Klik Translate CV atau isi bagian Inggris secara manual.')
 let m=JSON.parse(a[10]),f=[4,6,5,7,8,9].map(n=>a[n]),c={...m.profile,template:'T'+i,photo:m.photo,idn:f,en:f.map((_,k)=>m.english?.[k+1]||''),roleen:m.english?.[0]||'',seq:[[0,1,2,4,3,5],[0,2,3,1,5,4],[0,3,4,2,1,5]][m.k]}
 try{return CVP.layout(c,l?'en':'id').map(page=>'<div class=folio>'+sheetSVG(shade(page,m.colors?.[i]))+(!p?'<mark>jangotib.github.io/cv-pro-v2/</mark>':'')+'</div>').join('')}catch(e){return note(esc(e.message))}}
-function preview(){return '<div class="stage lane">'+row(btn('Indonesia','lang=0;sync();renderPage()',lang?'':'blue')+btn('English','open18()',lang?'blue':''))+action11()+row('<b>'+titles[idx]+'</b>'+linkTo('koleksi','Ganti template →'))+swatches(idx,1)+(lang&&model.pending18?.length?note('Pending · '+esc(model.pending18.join(', '))):'')+'<div id=live>'+paper()+'</div>'+row('<small>'+plans[plan]+' · '+(plan?'Tanpa cap air':'Dengan cap air')+'</small>'+mini(lang?'Bahasa Indonesia':'English · Edit & preview','lang?(lang=0,renderPage()):open18()'))+'</div>'}
+function preview(){return '<div class="stage lane">'+row(btn('Indonesia','indonesia19()',lang?'':'blue')+btn('English','open18()',lang?'blue':''))+action11()+row('<b>'+titles[idx]+'</b>'+linkTo('koleksi','Ganti template →'))+swatches(idx,1)+(lang&&model.pending18?.length?note('Pending · '+esc(model.pending18.join(', '))):'')+'<div id=live>'+paper()+'</div>'+row('<small>'+plans[plan]+' · '+(plan?'Tanpa cap air':'Dengan cap air')+'</small>'+mini(lang?'Bahasa Indonesia':'English · Edit & preview',lang?'indonesia19()':'open18()'))+'</div>'}
 function refresh(){sync();$('#live').innerHTML=paper()}
 function at(i){return tab===0?model.profile:tab===6?model:model.rows[tab+1][i]}
 function updateRecord(el,i,key){let r=at(i);r[key]=el.type==='checkbox'?el.checked:el.value;if(key==='category')r.level='';refresh();if(['category','current'].includes(key))redraw()}
