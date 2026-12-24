@@ -40,7 +40,7 @@ async function requestAI(){
    if(value){ctx.target[ctx.key]=value;d.close();sync();redraw()}
   }
  }catch(e){
-  if(inFlight===payload)show('Saran belum tersedia',note(({declined:'Pengiriman dibatalkan. Kredit tetap utuh.',402:'Kredit habis.',403:'Akses dibatasi.',424:'Respons gagal atau tidak valid. Kredit sudah dikembalikan.',422:'Periksa panjang teks dan hapus data kontak.',503:'Penyedia belum aktif.'})[e.message]||'Periksa saldo di Akun sebelum mencoba lagi.'))
+  if(inFlight===payload)e.message==='402'?emptyCredits():show('Saran belum tersedia',note(({declined:'Pengiriman dibatalkan. Kredit tetap utuh.',402:'Kredit habis.',403:'Akses dibatasi.',424:'Respons gagal atau tidak valid. Kredit sudah dikembalikan.',422:'Periksa panjang teks dan hapus data kontak.',503:'Penyedia belum aktif.'})[e.message]||'Periksa saldo di Akun sebelum mencoba lagi.'))
  }finally{if(inFlight===payload)inFlight=null;balance()}
 }
 async function cancelAI(){
@@ -61,7 +61,7 @@ function careerAI(action){
  if(!auth||!cfg.ai)return show('Asisten AI',note('Masuk dan aktifkan layanan AI terlebih dahulu.'))
  const title={ats:'Ulasan ATS',match:'Cocokkan lowongan',letter:'Surat lamaran',email:'Email lamaran'}[action]
  const context=['ats','match'].includes(action)?$('#keys').value:[role||data[1],org].filter(Boolean).join(' · ')
- const value=[context,data[4]].filter(Boolean).join('\n').replace(/\S+@\S+|(?:https?:\/\/|www\.)\S+|(?:\+?\d[ .()-]*){8,}/gi,'[disamarkan]')
+ const value=[context,data[4],...(['letter','email'].includes(action)?[data[5],data[6],data[7]]:[])].filter(Boolean).join('\n').slice(0,2300).replace(/\S+@\S+|(?:https?:\/\/|www\.)\S+|(?:\+?\d[ .()-]*){8,}/gi,'[disamarkan]')
  show(title,note('Tambahkan pengalaman relevan dan persyaratan lowongan. Hapus nama dan data kontak. Hanya isi kotak ini yang akan dikirim.')+'<textarea id="careerInput" style="height:220px;width:100%" maxlength="2400">'+esc(value)+'</textarea>'+btn('Pilih dan tinjau penyedia · 1 kredit',"runCareer('"+action+"')"))
 }
 async function runCareer(action){
@@ -73,7 +73,9 @@ async function runCareer(action){
  try{
   const r=await api('/ai',req)
   if(inFlight!==req)return
-  show('Tinjau hasil',note('1 kredit · '+esc(r.provider)+'. Periksa semua fakta sebelum menggunakan hasilnya.')+'<textarea id="careerOut" style="height:260px;width:100%">'+esc(r.text)+'</textarea>'+($('#letterText')?btn('Gunakan sebagai draf',"letter=$('#careerOut').value;$('#letterText').value=letter;d.close()"):btn('Tutup','d.close()')))
- }catch(e){if(inFlight===req)show('Permintaan dihentikan',note(e.message==='declined'?'Tidak ada teks yang dikirim ke penyedia.':'Periksa isian, penyedia dan saldo sebelum mengulang.'))}
+  show('Tinjau hasil',note('1 kredit · '+esc(r.provider)+'. Periksa semua fakta sebelum menggunakan hasilnya.')+'<textarea id="careerOut" style="height:260px;width:100%">'+esc(r.text)+'</textarea>'+($('#letterText')?btn('Gunakan sebagai draf',"compose("+(action==='email'?1:0)+",document.getElementById('careerOut').value);d.close()"):btn('Tutup','d.close()')))
+ }catch(e){if(inFlight===req)e.message==='402'?emptyCredits():show('Permintaan dihentikan',note(e.message==='declined'?'Tidak ada teks yang dikirim ke penyedia.':'Periksa isian, penyedia dan saldo sebelum mengulang.'))}
  finally{if(inFlight===req)inFlight=null;balance()}
 }
+
+function emptyCredits(){show('Kredit AI habis',note('Pilih paket yang mencakup kredit AI. Lihat harga dan hak paket sebelum melanjutkan. Tidak ada pembelian otomatis.')+row(btn('Tambah kredit',"d.close();go('paket')")+btn('Nanti','d.close()','')))}

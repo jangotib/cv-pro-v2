@@ -14,7 +14,7 @@ function catalogUpdate(c){
  ;['fresh','experienced','switch'].forEach((k,j)=>{sets[j]=sets[j].filter(x=>x!==i);if(t.enabled&&(t.audience.includes(k)||t.audience.includes('all')))sets[j].push(i)})
  }
  const site=c.site||{}
- for(const k of ['kontak','syarat','refund'])if(site[k])policy[k][1]=esc(site[k]).replaceAll('\n','<br>')
+ updateSite(site)
  const logo=document.querySelector('a.logo')
  if(logo&&site.name)logo.setAttribute('title',site.name)
  if(logo&&site.name){const img=logo.querySelector('img');logo.replaceChildren(...(img?[img]:[]),document.createTextNode(site.name))}
@@ -219,7 +219,7 @@ function draw(){
  if(tab===4)html=data.templates.sort((a,b)=>a.id-b.id).map(t=>t.id===1?'<p>01 · ATS Klasik · Gratis</p>':form('template',t.id,'<b>'+safe(t.title)+' · Premium</b>'+field('enabled','Aktif',t.enabled,'check')+'<label>Rekomendasi<select name="audience">'+Object.entries({fresh:'Lulusan baru',experienced:'Berpengalaman',switch:'Alih karier',all:'Semua',[t.audience.join(',')]:t.audience.join(' + ')}).map(([v,k])=>'<option value="'+safe(v)+'" '+(v===t.audience.join(',')?'selected':'')+'>'+safe(k)+'</option>').join('')+'</select></label>')).join('')
  if(tab===5){html=aiPanel();table=true;rows=(data.report?.history||[]).map(x=>({waktu:date(x.started),status:x.status,penyedia:x.provider,model:x.model,fitur:x.feature,paket:x.tier,ms:x.ms,masuk:x.input_tokens,keluar:x.output_tokens,estimasi_Rp:x.estimate_idr??'Tidak diketahui'}))}
  if(tab===6){html='<p>Potongan tetap dalam rupiah. Kuota terpakai saat pesanan dibuat, termasuk pesanan tertunda. Isi kuota 0 untuk menutup promo. Minimum akhir Rp1.000.</p>'+form('promo','',field('code','Kode baru atau yang akan diubah')+field('discount','Diskon Rp','','number')+field('quota','Kuota total','','number')+field('until','Berlaku sampai (WIB)','','date'));rows=data.settings.filter(x=>x.kind==='promo').map(x=>({kode:x.k,...x.v}));table=true}
- if(tab===8)html=form('site','main',Object.entries({name:'Nama bisnis',logo:'URL logo HTTPS',kontak:'Kontak usaha',syarat:'Syarat dan ketentuan',refund:'Pengembalian dana'}).map(([k,v])=>field(k,v,data.site?.[k],['name','logo'].includes(k)?'text':'area')).join(''))
+ if(tab===8)html=form('site','main',Object.entries({name:'Nama bisnis',logo:'URL logo HTTPS',kontak:'Kontak publik · WhatsApp 08… atau +628… dan email bisnis',syarat:'Syarat dan ketentuan',refund:'Pengembalian dana'}).map(([k,v])=>field(k,v,data.site?.[k],['name','logo'].includes(k)?'text':'area')).join(''))
  if(tab===9){table=true;rows=data.events.map(x=>({waktu:date(x.ts),admin:x.actor,aksi:x.kind,target:x.k,rincian:JSON.stringify(x.details)}))}
  if(tab===10)html=list('Cloudflare Worker','Merespons')+list('Supabase','Data terbaca')+list('Kunci AI',safe(data.configured?.join(', ')||'Belum diatur'))+list('Midtrans Sandbox',data.sandbox?'Terkonfigurasi':'Nonaktif')+opbtn('Perbarui','load()')
  const states=[...new Set(rows.map(x=>x.status).filter(Boolean))]

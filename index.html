@@ -950,7 +950,7 @@ if(t>=10){
   }
   // Serialize drawing primitives as searchable PDF text, never as a page screenshot.
   function pdf(c, l) {
-    const pages = layout(c,l).map(pg=>[...shade(pg,model.colors?.[0]),{s:"CV Pro | Gratis",x:480,y:827,z:10,b:true,color:"#66738A"}]),
+    const pages = layout(c,l).map(pg=>[...shade(pg,model.colors?.[0]),{s:"CV Pro | https://jangotib.github.io/cv-pro-v2/",x:365,y:827,z:9,b:true,color:"#66738A"}]),
       objs = [
         "<< /Type /Catalog /Pages 2 0 R >>",
         "",
@@ -1098,8 +1098,23 @@ if(t>=10){
     );
   }
 
+  function formalPages(content){
+    const pages=[[]]
+    let y=58
+    for(const [i,para] of content.trim().split(/\r?\n/).entries()){
+      if(!para.trim()){y+=6;continue}
+      const bold=para.startsWith('Perihal:')
+      for(const s of wrap(para,483,11,bold)){
+        if(y>784){pages.push([]);y=58}
+        pages.at(-1).push({s,x:i===0?539-measure(s,11,bold):56,y,z:11,b:bold,color:'#222832'})
+        y+=12.65
+      }
+      if(para==='Hormat saya,')y+=24
+    }
+    return pages
+  }
   return {
-    layout,
+    formalPages,layout,
     pdf,
     portraits,
     order,
@@ -1537,7 +1552,7 @@ return '<div class=steps>'+paths.map((t,i)=>'<button class="'+(i===k?'on':'')+'"
 function pick(i){if(off.has(i))return;idx=i;plan=i?(plan||1):plan;go('editor')}
 function paper(a=data,i=idx,p=plan,l=lang){
 let m=JSON.parse(a[10]),f=[4,6,5,7,8,9].map(n=>a[n]),c={...m.profile,template:'T'+i,photo:m.photo,idn:f,en:f,roleen:a[1],seq:[[0,1,2,4,3,5],[0,2,3,1,5,4],[0,3,4,2,1,5]][m.k]}
-try{return CVP.layout(c,l?'en':'id').map(page=>'<div class=folio>'+sheetSVG(shade(page,m.colors?.[i]))+(!p?'<mark>CV Pro</mark>':'')+'</div>').join('')}catch(e){return note(esc(e.message))}}
+try{return CVP.layout(c,l?'en':'id').map(page=>'<div class=folio>'+sheetSVG(shade(page,m.colors?.[i]))+(!p?'<mark>jangotib.github.io/cv-pro-v2/</mark>':'')+'</div>').join('')}catch(e){return note(esc(e.message))}}
 function preview(){return '<div class="stage lane">'+row('<b>'+titles[idx]+'</b>'+linkTo('koleksi','Ganti template →'))+swatches(idx,1)+'<div id=live>'+paper()+'</div>'+row('<small>'+plans[plan]+' · '+(plan?'Tanpa cap air':'Dengan cap air')+'</small>'+mini('Judul '+(lang?'EN':'ID')+' ⇄','lang=1-lang;renderPage()'))+'</div>'}
 function refresh(){sync();$('#live').innerHTML=paper()}
 function at(i){return tab===0?model.profile:tab===6?model:model.rows[tab+1][i]}
@@ -1586,10 +1601,44 @@ function summary(){return list('Template',titles[idx])+list('Warna',palette[mode
 
 function openOrder(i){selected=orders[i];go('dokumen')}
 function historyView(){return panel(orders.length?orders.map((o,i)=>'<div class=item>'+row('<div><b>'+o.id+' · '+plans[o.p]+'</b><br>'+esc(o.a[0])+' · Rp'+amount[o.p]+' · '+titles[o.i]+'</div><span class=tag>Siap</span>'+btn('Buka dokumen','openOrder('+i+')',''))+'</div>').join(''):'<h3>Belum ada dokumen</h3><p>Selesaikan simulasi unduhan gratis atau pembayaran untuk melihat riwayat.</p>'+linkTo('editor','Buat CV','btn blue'))}
-const policy={panduan:['Cara kerja','Isi profil atau impor CV. Pilih template dan periksa pratinjau. Pilih paket untuk mencoba alur unduhan.'],kontak:['Kontak bisnis','Kanal bantuan resmi akan dicantumkan sebelum peluncuran. Saat menghubungi bantuan, sertakan ID pesanan tanpa PIN, OTP atau kata sandi.'],syarat:['Syarat & Ketentuan','Draf simulasi. Gunakan data yang Anda miliki. Paket Gratis memakai ATS Klasik dengan cap air. Ketentuan komersial menunggu penetapan.'],refund:['Pengembalian Dana','Draf simulasi. Jika terjadi tagihan ganda atau berkas gagal diterima, ajukan pemeriksaan dengan ID pesanan. Batas waktu dan proses pengembalian belum ditetapkan.'],privasi:['Privasi','Impor berlangsung di perangkat. Saat Anda menyimpan draf, isi CV termasuk foto dikirim ke layanan CV Pro dan Supabase. Hasil cetak yang disimpan tetap ada di perangkat.']}
-let letter='',org='',role='',answer=''
-function letterView(){return split(panel('<h3>Tujuan lamaran</h3><label>Perusahaan<input value="'+esc(org)+'" oninput="org=this.value"></label><label>Posisi<input value="'+esc(role||data[1])+'" oninput="role=this.value"></label>'+row(btn('Surat lamaran','compose(0)')+btn('Email','compose(1)',''))+note('Dua tombol di atas memakai contoh lokal.')+row(btn('Surat dengan AI',"careerAI('letter')")+btn('Email dengan AI',"careerAI('email')",''))),panel('<h3>Draf lamaran</h3><textarea id=letterText style="height:330px" placeholder="Pilih Surat lamaran atau Email" oninput="letter=this.value">'+esc(letter)+'</textarea>'))}
-function compose(email){letter=(email?'Subjek: Lamaran '+(role||data[1])+'\n\n':'')+'Yth. Tim Rekrutmen '+org+',\n\nSaya '+data[0]+', ingin melamar posisi '+(role||data[1])+'. '+data[4]+'\n\nSaya lampirkan CV untuk pertimbangan Anda. Terima kasih atas kesempatan yang diberikan.\n\nHormat saya,\n'+data[0];$('#letterText').value=letter}
+const policy={panduan:['Cara kerja','Isi profil atau impor CV. Pilih template dan periksa pratinjau. Pilih paket untuk mencoba alur unduhan.'],kontak:['Kontak bisnis','Kanal bantuan belum diatur. Jangan melakukan pembayaran nyata.'],syarat:['Syarat & Ketentuan','CV Pro menyediakan pembuatan CV, surat lamaran dan bantuan AI. Gunakan data milik Anda atau yang penggunaannya diizinkan. Periksa kembali isi dokumen sebelum mengirim. CV Pro tidak menjamin kelulusan ATS atau penerimaan kerja.<br><br>Gratis mencakup PDF ATS Klasik dengan cap air. Periksa paket, jumlah kredit, masa akses, dukungan bahasa dan harga akhir dalam Rupiah sebelum menyetujui pesanan. Pembelian sekali bayar, tanpa perpanjangan otomatis. Sandbox hanya simulasi.<br><br>Dokumen digital tersedia di Riwayat setelah pembayaran diverifikasi dan status siap. Tidak ada pengiriman fisik. Jika status tertunda, periksa pesanan sebelum mengulang. Untuk masalah layanan, lihat <a href="#refund">pengembalian dana</a> dan <a href="#kontak">kontak</a>.'],refund:['Pengembalian Dana','Sandbox tidak memindahkan uang nyata. Untuk simulasi masalah tagihan ganda, nominal berbeda, atau berkas tidak tersedia setelah pembayaran sukses, hubungi <a href="#kontak">bantuan</a> dengan ID pesanan, waktu, nominal dan penjelasan. Jangan lampirkan OTP, PIN, CV atau informasi kartu.<br><br>Tim memeriksa status transaksi dan hak unduh, lalu menyampaikan hasil pemeriksaan, opsi pemulihan akses atau tindak lanjut pengembalian. Produk digital tidak memerlukan pengiriman balik. Batas pengajuan, metode dan waktu pengembalian dana nyata belum ditetapkan.'],privasi:['Privasi','Impor awal diproses di perangkat. Login menggunakan Google dan Supabase. Draf dan foto yang disimpan dikirim melalui Worker ke Supabase. Informasi transaksi diproses bersama Midtrans. AI menerima teks pilihan setelah persetujuan. Hapus informasi pribadi dari teks sebelum mengirim. Periksa hasil sebelum digunakan.<br><br>File yang diunduh tetap ada di perangkat. Untuk permintaan akses, koreksi atau penghapusan data, gunakan <a href="#kontak">Kontak</a>. Kebijakan retensi produksi belum ditetapkan.']}
+const originalPolicy=Object.fromEntries(Object.entries(policy).map(([k,v])=>[k,v[1]]))
+function updateSite(site){
+ for(const k of ['syarat','refund'])policy[k][1]=site[k]?.trim()?esc(site[k]).replaceAll('\n','<br>'):originalPolicy[k]
+ const raw=site.kontak||'',mail=raw.match(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/i)?.[0],wa=raw.match(/(?:\+?62|0)8(?:[ .-]?\d){8,11}\b/)?.[0]?.replace(/\D/g,'').replace(/^0/,'62')
+ policy.kontak[1]=(site.name?'<b>'+esc(site.name)+'</b><br>':'')+(raw.trim()?esc(raw).replaceAll('\n','<br>'):originalPolicy.kontak)+'<br><br>'+(wa?'<a class=btn href="https://wa.me/'+wa+'" target="_blank" rel="noopener noreferrer">WhatsApp</a> ':'')+(mail?'<a class=btn href="mailto:'+esc(mail)+'">Kirim email</a>':'')+'<br>Untuk bantuan, sertakan ID pesanan tanpa PIN atau OTP.'
+}
+let letter='',org='',role='',answer='',sourceJob='',recipient='',attach='CV',isMail=false,addr='',infoDate='',subjectLine='',birth='',durationJob='',homeAddr=''
+function letterView(){
+ const field=(label,key,value)=>'<label>'+label+'<input maxlength="110" value="'+esc(value)+'" oninput="'+key+'=this.value"></label>'
+ return split(panel('<h3>Tujuan lamaran</h3>'+field('Perusahaan','org',org)+field('Posisi','role',role||model.profile.roleidn||'')+field('Penerima (opsional)','recipient',recipient)+field('Sumber lowongan (opsional)','sourceJob',sourceJob)+field('Lampiran (pisahkan dengan koma)','attach',attach)+'<details><summary>Detail tambahan · opsional</summary>'+field('Alamat perusahaan','addr',addr)+field('Tanggal informasi lowongan','infoDate',infoDate)+field('Lama pengalaman relevan','durationJob',durationJob)+field('Domisili lengkap','homeAddr',homeAddr)+field('Tempat dan tanggal lahir (hanya jika diminta)','birth',birth)+field('Subjek khusus dari perusahaan','subjectLine',subjectLine)+'</details>'+note('Identitas dan pengalaman diambil dari CV. Lampirkan sendiri dokumen saat mengirim.')+row(btn('Surat lamaran','compose(0)')+btn('Email','compose(1)',''))+row(btn('Surat dengan AI',"careerAI('letter')")+btn('Email dengan AI',"careerAI('email')",''))),panel('<h3>Draf lamaran</h3><textarea id=letterText style="height:420px;width:100%" oninput="letter=this.value;pageHint()">'+esc(letter)+'</textarea>'+'<p id="pageCount"></p>'+row(btn('Salin teks','copyDraft()')+btn('Gunakan sebagai surat ID','saveLetter()',''))+note('Periksa fakta, lampiran dan panjang surat. Target satu halaman. Surat ID untuk paket dwibahasa.')))
+}
+async function copyDraft(){const el=$('#letterText');el.select();try{await navigator.clipboard.writeText(el.value)}catch{if(!document.execCommand('copy'))alert('Tekan Ctrl+C untuk menyalin.')}}
+function pageHint(){const count=CVP.formalPages(letter).length;$('#pageCount').textContent=isMail?'Salin subjek dan isi ke kolom terpisah. Periksa kembali lampiran.':count>1?'Surat melebihi satu halaman. Ringkas sebelum menyimpan.':'Perkiraan 1 halaman PDF.'}
+function saveLetter(){if(CVP.formalPages(letter).length>1)return alert('Ringkas surat hingga satu halaman.');if(isMail||letter.trim().length<20||letter.length>5000)return alert('Pilih surat lamaran 20–5.000 karakter.');model.letter_id=letter;sync();alert('Surat ID dimasukkan ke draf CV. Simpan draf agar perubahan tersedia kembali.')}
+function compose(email,body=''){
+ const p=model.profile,j=role.trim()||p.roleidn,n=p.nama,work=model.rows[3].find(r=>r.position),edu=model.rows[2].find(r=>r.major)
+ if(!n||!j||!org.trim())return alert('Lengkapi nama di editor, posisi dan perusahaan.')
+ const skill=model.rows[4].map(r=>r.skill).filter(Boolean).slice(0,3).join(', ')
+ const detail=[work?.result,work?.note].find(v=>v?.trim())?.split('\n')[0]||''
+ const strengths=skill?'Keahlian saya mencakup '+skill+'.':''
+ const date=[p.city,new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'})].filter(Boolean).join(', ')
+ const target='Yth. '+(recipient.trim()||'Bapak/Ibu HRD')+' '+org.trim()+(email||!addr.trim()?'':'\n'+addr.trim())
+ const intro=(sourceJob.trim()?'Berdasarkan informasi lowongan dari '+sourceJob.trim()+(infoDate?' pada '+infoDate:'')+', saya':'Saya')+' mengajukan lamaran untuk posisi '+j+' di '+org.trim()+'.'
+ const docs=attach.split(',').map(t=>t.trim()).filter(Boolean)
+ const education=[edu?.degree,edu?.major,edu?.school].filter(Boolean).join(' ')
+ const fresh=model.k===0||!work
+ const project=model.rows[5].find(r=>r.position&&r.project)
+ const highlight=detail&&detail.length<=170?detail.replace(/[.!?]*$/,'.'):''
+ const experience=work?'Saya berpengalaman '+(durationJob?'selama '+durationJob+' ':'')+'sebagai '+work.position+(work.company?' di '+work.company:'')+'.':''
+ const proof=[fresh&&project?'Saya berperan sebagai '+project.position+' dalam '+project.project+'.':experience,highlight?'Kontribusi utama saya: '+highlight:'',strengths].filter(Boolean).join(' ')
+ const bio=[['Nama',n],['Tempat, tanggal lahir',birth],['Pendidikan',education],['Domisili',homeAddr||p.city],['Telepon',p.hp],['Email',p.email]].filter(x=>x[1]).map(x=>x.join(': ')).join('\n')
+ const signature=['Hormat saya,',n,p.hp,p.link||p.web].filter(Boolean).join('\n')
+ isMail=!!email
+ letter=(email?['Subjek: '+(subjectLine.trim()||'Lamaran Kerja – '+j+' – '+n),target+',','Perkenalkan, saya '+n+(fresh&&education?', dengan latar pendidikan '+education:'')+'. '+intro,body||proof,(docs.length?'Saya lampirkan '+docs.join(', ')+' sebagai bahan pertimbangan. ':'')+'Saya berharap dapat berdiskusi lebih lanjut dalam wawancara. Terima kasih atas perhatian Bapak/Ibu.',signature]:[date,'Perihal: Lamaran Pekerjaan – '+j+(docs.length?'\nLampiran: '+docs.length+' berkas':''),target,'Dengan hormat,',intro,body||proof,'Data diri saya sebagai berikut.\n'+bio,docs.length?'Dokumen yang saya lampirkan:\n'+docs.map((x,i)=>(i+1)+'. '+x).join('\n'):'','Saya berharap mendapat kesempatan wawancara untuk membahas kontribusi saya bagi '+org.trim()+'. Terima kasih atas waktu dan perhatian Bapak/Ibu.','Hormat saya,\n'+n]).filter(Boolean).join('\n\n')
+ $('#letterText').value=letter
+ pageHint()
+}
 function page(r){switch(r){
 case 'editor':return editor()
 case 'impor':return importer()
