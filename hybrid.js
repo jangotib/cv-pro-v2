@@ -137,7 +137,7 @@ async function orderList(admin=false){
   if(admin){el.innerHTML='<h3>Ringkasan hingga 500 pesanan terakhir</h3>'+list('Pesanan',info.total)+list('Menunggu',info.pending)+list('Siap',info.ready)+list('Refund',info.refund)+list('Lunas dan siap','Rp'+info.amount.toLocaleString('id-ID'));return}
   el.innerHTML=(info.admin?linkTo('admin','Dasbor admin','btn'):'')+(info.orders.length?info.orders.map(o=>{
    const expired=o.expires_at&&Date.parse(o.expires_at)<=Date.now()
-   return '<div class=item style="overflow-wrap:anywhere"><b>'+esc(o.package_code)+' · Rp'+o.amount.toLocaleString('id-ID')+'</b><p>CV2-'+esc(o.id)+'</p>'+note(expired&&o.status==='ready'?'Masa unduh berakhir':esc(paymentNames[o.status]||o.status))+(o.expires_at?'<p>Batas unduh '+new Date(o.expires_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB</p>':'')+(['pending','paid','ready'].includes(o.status)?btn('Periksa status',"checkPayment('"+o.id+"')",''):'')+(o.status==='ready'&&!expired?downloadsFor(o):'')+'</div>'
+   return '<div class=item style="overflow-wrap:anywhere"><b>'+esc(o.package_code==='ai50-v1'?'Isi ulang 50 kredit AI':o.package_code)+' · Rp'+o.amount.toLocaleString('id-ID')+'</b><p>CV2-'+esc(o.id)+'</p>'+note(o.package_code==='ai50-v1'&&o.status==='ready'?'Kredit masuk':expired&&o.status==='ready'?'Masa unduh berakhir':esc(paymentNames[o.status]||o.status))+(o.expires_at?'<p>Batas unduh '+new Date(o.expires_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB</p>':'')+(['pending','paid','ready'].includes(o.status)?btn('Periksa status',"checkPayment('"+o.id+"')",''):'')+(o.package_code!=='ai50-v1'&&o.status==='ready'&&!expired?downloadsFor(o):'')+'</div>'
   }).join(''):note('Belum ada pesanan daring.'))
  }catch{el.textContent='Tidak dapat membuka data. Periksa akses akun.'}
 }
@@ -150,29 +150,67 @@ function bilingual(){
  const names=['Jabatan','Profil','Pendidikan','Pengalaman','Keahlian','Proyek','Pelatihan']
  const src=[1,4,6,5,7,8,9].map(i=>data[i]||'')
  return '<details open><summary>Dokumen dwibahasa</summary>'+note('Gunakan bahasa Indonesia di editor. Lengkapi bagian Inggris dan dua surat di sini. Periksa kembali setelah mengubah CV. Setiap permintaan terjemahan yang berhasil memakai 1 kredit.')+
+ btn('Terjemahkan semua bagian CV','askTranslation()')+note('Satu persetujuan untuk semua bagian CV yang terisi. Surat terpisah. Nama terstruktur dilindungi dengan kode sementara.')+
  src.map((s,i)=>!s?'':'<label>'+names[i]+' · EN<textarea style="min-height:100px;width:100%" id="en'+i+'" oninput="setEn('+i+',this.value)" placeholder="'+esc(s)+'">'+esc(model.english?.[i]||'')+'</textarea></label>'+mini('Lihat sumber dan terjemahkan','askTranslation('+i+')')).join('')+
  ['id','en'].map(k=>'<label>Surat lamaran · '+k.toUpperCase()+'<textarea style="min-height:150px;width:100%" oninput="model.letter_'+k+'=this.value">'+esc(model['letter_'+k]||'')+'</textarea></label>').join('')+'</details>'
 }
 function setEn(i,v){model.english??={};model.english[i]=v}
-function askTranslation(i){
- const source=data[[1,4,6,5,7,8,9][i]]
- show('Terjemahkan ke Inggris',note('Periksa dan hapus data pribadi sebelum mengirim ke AI. Maksimal 2.400 karakter per bagian. Anda juga bisa mengisi manual.')+'<textarea id=translation style="width:100%;min-height:210px">'+esc(source)+'</textarea>'+(cfg.ai&&auth?btn('Setuju dan kirim · 1 kredit','translateSection('+i+')'):note('Masuk dan aktifkan AI untuk menggunakan AI.')))
-}
-async function translateSection(i){
- if(inFlight)return
- const req={id:crypto.randomUUID(),action:'translate',text:$('#translation').value,consent:true}
- if(req.text.length>2400||req.text.length<3){$('#translation').setCustomValidity('Gunakan 3–2.400 karakter.');$('#translation').reportValidity();return}
- inFlight=req
- show('Menerjemahkan',btn('Batalkan','cancelAI()'))
- try{
-  const r=await api('/ai',req)
-  if(inFlight!==req)return
-  show('Periksa terjemahan','<textarea id=enProposal style="width:100%;min-height:220px">'+esc(r.text)+'</textarea>'+btn('Terapkan','useEnglish()'))
-  window.useEnglish=()=>{const v=$('#enProposal').value;setEn(i,v);if($('#en'+i))$('#en'+i).value=v;d.close()}
- }catch(e){if(inFlight===req)e.message==='402'?emptyCredits():show('Belum berhasil',note(e.message==='declined'?'Pengiriman dibatalkan. Kredit tetap utuh.':'Periksa koneksi, teks dan saldo akun.'))}
- finally{if(inFlight===req)inFlight=null;balance()}
-}
 function downloadsFor(o){
  const labels={cv:'Unduh PDF',cv_id:'CV ID',cv_en:'CV EN',letter_id:'Surat ID',letter_en:'Surat EN'}
  return (['complete-v1','pejuang-v1'].includes(o.package_code)?['cv_id','cv_en','letter_id','letter_en']:['cv']).map(k=>btn(labels[k],"checkPayment('"+o.id+"','"+k+"')")).join('')
+}
+
+function protect14(text){
+ const values=[],token=s=>'__CV'+(values.push(s)-1)+'__'
+ if(/__CV\d+__/i.test(text))throw Error('TOKEN')
+ const terms=[model.profile.nama,model.profile.city,...Object.values(model.rows).flat().flatMap(r=>[r.company,r.school,r.issuer,r.project,r.city]),'Google Workspace','Google Apps Script','Google Sheets','Microsoft Excel','VLOOKUP','PPh','PPN','BPJS']
+ const names=[...new Set(terms.filter(t=>typeof t==='string'&&t.trim().length>1).map(t=>t.trim()))].sort((a,b)=>b.length-a.length)
+ const degrees={S1:"Bachelor’s Degree",S2:"Master’s Degree",S3:"Doctoral Degree",D3:'Diploma III',D4:'Applied Bachelor’s Degree'}
+ const expr=names.map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')
+ const protectedText=text.replace(new RegExp('(?<![\\p{L}\\d])(?:'+expr+'|[SD]-?[1-4])(?![\\p{L}\\d])','gu'),m=>token(names.includes(m)?m:degrees[m.replace('-','')]||m))
+ return {values,text:protectedText}
+}
+async function askTranslation(index){
+ if(!auth||!cfg.ai)return show('Terjemahan',note('Masuk dan aktifkan layanan AI terlebih dahulu.'))
+ if(inFlight)return
+ sync()
+ const titles=['Jabatan','Profil','Pendidikan','Pengalaman','Keahlian','Proyek','Pelatihan']
+ const draft=model,parts=[]
+ try{
+ for(const [i,j] of [1,4,6,5,7,8,9].entries()){
+  if(index!==undefined&&index!==i||!data[j]?.trim())continue
+  const part=protect14(data[j])
+  parts.push({...part,i,title:titles[i]})
+ }
+ if(!parts.length)return alert('Isi CV dahulu.')
+ const {labels}=await api('/selection',{action:'translate'})
+ if(!labels?.length)return alert('Aktifkan model Terjemahan di Manajemen AI.')
+ show('Terjemahkan CV ke Inggris',note(esc(labels.join(' → '))+' · Maksimal '+parts.length+' kredit, 1 per bagian berhasil. Periksa teks, hapus data pribadi dan pertahankan kode __CV…__. Bagian yang terlalu panjang perlu diringkas.')+parts.map(p=>'<label>'+p.title+'<textarea id="tr'+p.i+'" style="width:100%;min-height:95px">'+esc(p.text)+'</textarea></label>').join('')+btn('Setuju dan terjemahkan','send14(this)')+'<p id=progress14></p>')
+ window.send14=async button=>{
+ if(inFlight||draft!==model)return
+ for(const p of parts){
+  const t=$('#tr'+p.i).value.trim()
+  if(t.length<3||t.length>2400||/@|https?:|www\.|(?:\+?\d[ .()-]*){8,}/i.test(t)||JSON.stringify(t.match(/__CV\d+__/g)||[])!==JSON.stringify(p.text.match(/__CV\d+__/g)||[]))return alert(p.title+': gunakan 3–2.400 karakter tanpa kontak. Pertahankan kode nama.')
+  p.source=t
+ }
+ button.disabled=true
+ let ok=[],failed=[]
+ for(const p of parts){
+ const req={action:'translate',text:p.source,id:crypto.randomUUID(),approved:labels,consent:true}
+ inFlight=req
+ $('#progress14').textContent='Memproses '+p.title+'…'
+ try{
+ const r=await api('/ai',req)
+ if(inFlight!==req)return
+ p.output=r.text.replace(/__CV(\d+)__/g,(_,i)=>p.values[i])
+ ok.push(p)
+ }catch(e){if(inFlight!==req)return;failed.push(p.title+' ('+e.message+')');if(e.message==='402'||!navigator.onLine)break}
+ finally{if(inFlight===req)inFlight=null}
+ }
+ balance()
+ const pending=parts.filter(p=>!ok.includes(p)).map(p=>p.title)
+ show('Periksa terjemahan',note(ok.length+' bagian berhasil. '+(pending.length?'Belum diterapkan: '+pending.join(', ')+'. '+esc(failed.join(', ')):'')+' Periksa kembali nama dan gelar sebelum menerapkan.')+ok.map(p=>'<label>'+p.title+'<textarea id="out'+p.i+'" style="width:100%;min-height:130px">'+esc(p.output)+'</textarea></label>').join('')+(ok.length?btn('Terapkan terjemahan','apply14()'):'')+(failed.some(t=>t.includes('402'))?btn('Tambah kredit','topup14()'):''))
+ window.apply14=()=>{if(model!==draft)return;for(const p of ok)setEn(p.i,$('#out'+p.i).value);sync();d.close();renderPage()}
+ }
+ }catch{show('Terjemahan belum siap',note('Periksa data CV, penyedia dan koneksi.'))}
 }

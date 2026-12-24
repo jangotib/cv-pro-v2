@@ -20,7 +20,7 @@ async function run(task){
  try{await task()}catch(e){show('Proses belum selesai',note(({'409':'Versi draf berubah. Salin perubahan sebelum membuka versi terbaru.','401':'Sesi habis. Keluar lalu masuk kembali.','413':'Ukuran draf terlalu besar.','422':'Periksa isian CV.','login':'Login gagal. Coba kembali di tab ini.'})[e.message]||'Periksa koneksi dan konfigurasi layanan.'))}finally{busy=false}
 }
 async function api(path,body){
- if(path==='/ai'&&body?.consent&&!body.cancel){
+ if(path==='/ai'&&body?.consent&&!body.cancel&&!body.approved){
   const {labels}=await api('/selection',{action:body.action})
   if(!labels?.length){alert('Tidak ada model aktif untuk fitur dan paket ini.');throw Error('503')}
   if(inFlight!==body||!confirm('Izinkan pengiriman teks terpilih ke penyedia berikut secara berurutan jika diperlukan?\n'+labels.join(' → ')+'\nMaksimal 1 kredit untuk hasil valid. Batalkan bila teks memuat data pribadi.'))throw Error('declined')
@@ -29,6 +29,7 @@ async function api(path,body){
  const {data:{session}}=await client.getSession()
  if(!session)throw Error('401')
  const res=await fetch(cfg.api+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,redirect:'error'})
+ if(path==='/ai'&&res.status===424)throw Error((await res.json()).reason||'424')
  if(!res.ok)throw Error(String(res.status))
  return res.json()
 }
@@ -53,7 +54,7 @@ async function afterLogin(next){
  }
  drafts=await api('/cvs');go(next==='profil'?'akun':next)
 }
-function account(){return panel(!auth?btn('Masuk dengan Google',"login('profil')"):linkTo('riwayat','Riwayat pesanan','btn')+'<h3>Akun saya</h3><p id="balance" aria-live="polite">'+balanceLabel()+'</p>'+'<div id=currentPasses>'+passList11()+'</div><h3>Draf saya</h3>'+drafts.map((v,i)=>row('<b>'+esc(v.title)+'</b>'+btn('Buka','readDraft('+i+')'))).join('')+btn('Keluar','logout()',''))}
+function account(){return panel(!auth?btn('Masuk dengan Google',"login('profil')"):linkTo('riwayat','Riwayat pesanan','btn')+btn('Tambah kredit AI','topup14()')+'<h3>Akun saya</h3><p id="balance" aria-live="polite">'+balanceLabel()+'</p>'+'<div id=currentPasses>'+passList11()+'</div><h3>Draf saya</h3>'+drafts.map((v,i)=>row('<b>'+esc(v.title)+'</b>'+btn('Buka','readDraft('+i+')'))).join('')+btn('Keluar','logout()',''))}
 function readDraft(i){if(confirm('Ganti isi editor dengan draf tersimpan?'))run(async()=>{
  const v=await api('/cvs/'+drafts[i].id)
  if(!v.body.rows||!Number.isInteger(v.body.k)||!paths[v.body.k]||v.body.photo&&!/^[A-Za-z0-9+/]+=*$/.test(v.body.photo))throw Error('422')
