@@ -294,14 +294,14 @@ function inspectImport(){
  if(!raw.value.trim())return
  if(raw.value.length>60000){el.textContent="Teks terlalu panjang. Maksimal 60.000 karakter.";return}
  try{
- const m=parseCV(raw.value.trim()),jobs=m.rows[3].filter(r=>r.position||r.company),count=n=>m.rows[n].filter(r=>Object.values(r).some(Boolean)).length
- const warnings=[]
+ const m=cleanG(parseCV(raw.value.trim())),jobs=m.rows[3].filter(r=>r.position||r.company),count=n=>m.rows[n].filter(r=>Object.values(r).some(Boolean)).length
+ const warnings=flagsG(m).filter(Boolean)
  if(!raw.value.startsWith('Nama: ')&&!structuredCV(raw.value.trim()))warnings.push('Pola dokumen belum dikenali sepenuhnya. Periksa setiap bagian sebelum melanjutkan.')
  if(!m.profile.email)warnings.push('Email belum terbaca.')
  if((!jobs.length&&m.k===1)||jobs.some(j=>!j.company||!j.position||!j.from))warnings.push('Jabatan, perusahaan atau periode belum lengkap.')
  if(!count(2))warnings.push('Pendidikan belum terdeteksi.')
  if(!m.summary||/\b(EXPERIENCE|COMPETENCIES|EDUCATION)\b/.test(m.summary))warnings.push('Periksa batas profil singkat.')
- el.innerHTML='<h3>Tinjau hasil impor</h3>'+note(esc(warnings.join(' ')||'Cocokkan dengan CV asli. Hasil otomatis bisa keliru.'))+'<p>'+esc([m.profile.nama,m.profile.roleidn].filter(Boolean).join(' · '))+'</p><b>'+jobs.length+' pekerjaan · '+count(2)+' pendidikan · '+count(4)+' keahlian · '+count(6)+' pelatihan</b><details><summary>Profil, pendidikan, keahlian dan pelatihan</summary><p>'+esc([m.profile.email,m.profile.hp,m.profile.city,m.summary].filter(Boolean).join(' · '))+'</p>'+[2,4,5,6].flatMap(n=>m.rows[n].map(r=>'<p>'+esc(Object.values(r).filter(Boolean).join(' · '))+'</p>')).join('')+'</details>'+jobs.map(r=>'<p>'+esc([r.position,r.company,r.from,r.current?'Sekarang':r.to].filter(Boolean).join(' · '))+'<br>'+((r.note||'').split('\n').filter(Boolean).length)+' butir tugas</p><details><summary>Lihat tugas</summary><p style="white-space:pre-wrap">'+esc(r.note||'Belum terisi')+'</p></details>').join('')+'<small>Bagian yang meragukan dikosongkan. Perbaiki teks di atas atau sesuaikan isian di editor. Draf lama tetap ada hingga Anda mengonfirmasi penggantian.</small>'
+ el.innerHTML='<h3>Tinjau hasil impor</h3>'+languageG(m,'localLangG')+note(esc(warnings.join(' ')||'Cocokkan dengan CV asli. Hasil otomatis bisa keliru.'))+'<p>'+esc([m.profile.nama,m.profile.roleidn].filter(Boolean).join(' · '))+'</p><b>'+jobs.length+' pekerjaan · '+count(2)+' pendidikan · '+count(4)+' keahlian · '+count(6)+' pelatihan</b><details><summary>Profil, pendidikan, keahlian dan pelatihan</summary><p>'+esc([m.profile.email,m.profile.hp,m.profile.city,m.summary].filter(Boolean).join(' · '))+'</p>'+[2,4,5,6].flatMap(n=>m.rows[n].map(r=>'<p>'+esc(Object.values(r).filter(Boolean).join(' · '))+'</p>')).join('')+'</details>'+jobs.map(r=>'<p>'+esc([r.position,r.company,r.from,r.current?'Sekarang':r.to].filter(Boolean).join(' · '))+'<br>'+((r.note||'').split('\n').filter(Boolean).length)+' butir tugas</p><details><summary>Lihat tugas</summary><p style="white-space:pre-wrap">'+esc(r.note||'Belum terisi')+'</p></details>').join('')+'<small>Bagian yang meragukan dikosongkan. Perbaiki teks di atas atau sesuaikan isian di editor. Draf lama tetap ada hingga Anda mengonfirmasi penggantian.</small>'
  }catch{el.textContent='Teks belum bisa dipetakan. Periksa pemisah antarbagian.'}
 }
 
@@ -407,7 +407,7 @@ function parseCV(input){
 }
 function parseSections20C(input){
  const lines=input.normalize('NFC').replace(/\r/g,'').replace(/CERTIFICATIONS &\s*\nAWARDS/gi,'CERTIFICATIONS & AWARDS').split('\n').map(s=>s.trim()).filter(Boolean)
- const headings={work:/^(work experience|experience|pengalaman( kerja)?|professional experience|employment history|riwayat pekerjaan)$/i,edu:/^(education|pendidikan)$/i,train:/^training$/i,award:/^(sertifikasi & prestasi|certifications & awards)$/i,projects:/^(organisasi & proyek|projects & volunteering)$/i,skills:/^(skills?|skill \(.+\)|keahlian)$/i,summary:/^(summary|ringkasan|profil singkat|professional summary)$/i}
+ const headings={work:/^(work experience|experience|pengalaman( kerja)?|professional experience|employment history|riwayat pekerjaan)$/i,edu:/^(education|pendidikan)$/i,train:/^training$/i,award:/^(sertifikasi & prestasi|certifications & awards)$/i,projects:/^(organisasi & proyek|projects & volunteering|organizations & projects)$/i,skills:/^(skills?|skill \(.+\)|keahlian)$/i,summary:/^(summary|ringkasan|profil singkat|professional summary)$/i}
  let section='intro',groups={intro:[]},out=[]
  const year=/^(?:19|20)\d{2}(?:\s*[-–—]\s*(?:\d{4}|present|sekarang))?$/i
  const period=/^((?:[a-z]{3,9}\.? )?\d{4})\s*[-–—]\s*((?:[a-z]{3,9}\.? )?\d{4}|present|sekarang)$/i
@@ -610,9 +610,22 @@ function resumeEditor21(input){
  if(!count&&!(m.profile.nama&&(m.summary||m.profile.email||m.profile.hp)))throw Error('shape')
  return m
 }
-function commitResume21(next){
+let reviewedG
+function commitResume21(next,english=document.getElementById('localLangG')?.value==='en'){
+ cleanG(next)
+ reviewedG=next
  const result=flatten(next)
  model=next;data=result;active=pending=null;tab=0;review=false;lang=0
+ if(english){
+  titles18.forEach((_,i)=>{
+   activate18(i)
+   for(const c of cells18(i))if(c.src){
+    c.r.en18??={}
+    c.r.en18[c.k]={lines:c.lines.map(t=>[t,t])}
+   }
+  })
+  lang=1;sync()
+ }
  go('editor')
 }
 function resumeError21(status,error){
@@ -667,15 +680,17 @@ async function prepareResume21(){
     if(!raw.isConnected)return
     const response=await api('/parse-resume',req)
     if(!raw.isConnected||inFlight!==busy||raw.value.trim()!==text)return
-    const next=resumeEditor21(response.model)
+    const next=cleanG(resumeEditor21(response.model))
     const counts=[2,3,4,5,6].map(g=>recordTitle(g)+' · '+next.rows[g].filter(r=>Object.keys(r).length).length)
     status.textContent='Hasil siap diperiksa. '+cost+' kredit digunakan.'
-    const apply=()=>{if(raw.isConnected&&picker.files[0]===file&&raw.value.trim()===text)commitResume21(next)}
+    const apply=english=>{if(raw.isConnected&&picker.files[0]===file&&raw.value.trim()===text)commitResume21(next,english)}
     const filled=active||model.photo||model.summary||model.vacancy||Object.values(model.profile).some(Boolean)||Object.values(model.rows).flat().some(row=>Object.values(row).some(Boolean))
-    if(!filled)return apply()
-    show('Ganti isi editor?',note(esc(next.profile.nama||'Nama belum terbaca')+' · '+counts.join(' · '))+
-     '<p>Perubahan yang belum disimpan akan hilang. Draf tersimpan tetap ada.</p>'+row(btn('Pertahankan draf','d.close()','')+'<button class="btn blue" id="applyResume21">Ganti dan tinjau</button>'))
-    $('#applyResume21').onclick=()=>{d.close();apply()}
+    const sections=[2,3,4,5,6].map((g,i)=>'<details><summary>'+counts[i]+'</summary>'+next.rows[g].map(r=>'<p style="white-space:pre-line">'+esc(Object.values(r).filter(x=>typeof x==='string'&&x).join(' · ')||'Tidak ditemukan')+'</p>').join('')+'</details>').join('')
+    show('Tinjau hasil ekstraksi',note(esc(next.profile.nama||'Nama belum terbaca')+' · '+cost+' kredit digunakan.')+
+     languageG(next,'reviewLangG')+'<div class="reviewG">'+flagsG(next).filter(Boolean).map(t=>note('⚠ '+t)).join('')+
+     '<p>'+esc(Object.values(next.profile).filter(Boolean).join(' · '))+'</p>'+sections+'<details><summary>Profil singkat</summary>'+esc(next.summary||'Tidak ditemukan')+'</details></div>'+
+     (filled?'<p>Jika dilanjutkan, perubahan draf yang belum disimpan akan hilang.</p>':'')+row(btn('Batal','d.close()','')+'<button class="btn blue" id="applyResume21">'+(filled?'Ganti dan tinjau':'Lanjutkan ke editor')+'</button>'))
+    $('#applyResume21').onclick=()=>{const english=$('#reviewLangG').value==='en';d.close();apply(english)}
    }catch(e){if(status.isConnected)resumeError21(status,e)}
    finally{
     if(inFlight===busy)inFlight=null
@@ -688,4 +703,36 @@ async function prepareResume21(){
   if(usable)$('#sendText21').onclick=()=>sendSource(false)
  }catch(e){if(status.isConnected)resumeError21(status,e)}
  finally{button.disabled=false}
+}
+
+function cleanG(m){
+ const title=t=>t&&t===t.toUpperCase()?t.replace(/[A-Z]+/g,w=>/^(AI|UI|UX|IT|HRD?|SEO|SEM|SQL|CEO|CFO|CTO|COO|VP|QA|QC|PR|ERP|SAP|R|BI|B2B|PPC|IOS|PHP|API|CRM|K3|PT|CV)$/.test(w)?w:w[0]+w.slice(1).toLowerCase()):t
+ const city=s=>s?.trim().replace(/\s*,\s*/g,', ').replace(/\s+\d{5}(?:-\d{4})?$/,'')
+ const p=m.profile
+ if(p.roleidn)p.roleidn=title(p.roleidn)
+ if(p.city)p.city=city(p.city)
+ for(const g of [2,3,5,6]){
+  for(const r of m.rows[g]){
+   if(r.position)r.position=title(r.position)
+   if(r.city)r.city=city(r.city)
+   if(g===2&&r.school&&/^(?:bachelor|master|doctor) (?:of|in) |^(?:sarjana|S[123])\s/i.test(r.school)&&!/(university|universitas|college|institut)/i.test(r.school)){
+    if(!r.major)r.major=r.school.replace(/^.*?\bin\s+|^(sarjana|S[123])\s+/i,'')
+    r.school=''
+   }
+  }
+  const date=r=>r.current?'9999':(g===6?r.from||r.to:r.to||r.from)||''
+  m.rows[g].sort((a,b)=>date(b).localeCompare(date(a))||(b.from||'').localeCompare(a.from||''))
+ }
+ return m
+}
+function flagsG(m){
+ return [!m.profile.nama||!m.profile.email?'Periksa nama dan email.':'',
+ m.rows[2].some(r=>(r.major||r.degree||r.from)&&!r.school)?'Nama institusi belum ditemukan. Isi jika tersedia.':'',
+ m.rows[3].some(r=>(r.company||r.position)&&(!r.company||!r.position||!r.from))?'Periksa jabatan, perusahaan dan periode.':'']
+}
+function languageG(m,id){
+ const s=[m.summary,m.profile.roleidn,...m.rows[3].flatMap(r=>[r.note,r.result,r.position]),...m.rows[4].map(r=>r.skill)].join(' ')
+ const en=(s.match(/\b(the|and|with|for|of|as|in|at|to|designed|created|managed|developed|experience|drawing|editing|graphic|designer)\b/gi)||[]).length
+ const indo=(s.match(/\b(dan|di|yang|untuk|dari|sebagai|dengan|mengelola|membuat|menyusun|pengalaman|berpengalaman)\b/gi)||[]).length
+ return '<label>Bahasa isi CV · periksa hasil deteksi<select id="'+id+'"><option value="id">Indonesia / campuran</option><option value="en" '+(en>=2&&en>indo*2?'selected':'')+'>English</option></select></label><small>English memakai isi asli tanpa biaya terjemahan. Pilihan Indonesia tidak menerjemahkan isi.</small>'
 }

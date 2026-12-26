@@ -1,5 +1,5 @@
 // English entries travel with the source row, including when rows move.
-const titles18=['Job title','Professional summary','Education','Work experience','Skills','Projects & organizations','Certifications']
+const titles18=['Job title','Professional summary','Education','Work experience','Skills','Organizations & Projects','Certifications']
 const keys18=[['roleidn'],['summary'],['major','note'],['position','team','note','result'],['skill'],['position','note'],['cert']]
 const names18={roleidn:'Job title',summary:'Professional summary',major:'Field of study',position:'Position',team:'Department',skill:'Skill',cert:'Certificate',result:'Achievements',note:'Description'}
 function rows18(i){return i===0?[model.profile]:i===1?[model]:model.rows[i]}
@@ -60,7 +60,7 @@ function editor18(){
     return '<label style="display:block;margin:12px 0">'+names18[k]+(c.changed?' · Source changed':c.unresolved?.length?' · Pending':r.en18?.[k]?.manual?' · Manual':'')+'<small style="display:block;white-space:pre-line">'+esc(c.src)+'</small><textarea style="width:100%;min-height:65px" oninput="write18('+i+','+n+',\''+k+'\',this.value)">'+esc(c.text)+'</textarea></label>'
    }).join('')
   }).join('')
-  return '<details open class=item><summary><b>'+name+'</b></summary>'+fields+mini(old?'Replace saved text with translated fields':'Translate section','askTranslation('+i+')')+'</details>'
+  return '<details open class=item><summary><b>'+name+(model===reviewedG&&i===2&&flagsG(model)[1]?' ⚠ Institution missing':'')+'</b></summary>'+fields+mini(old?'Replace saved text with translated fields':'Translate section','askTranslation('+i+')')+'</details>'
  }).join('')
  return split(panel('<h3>Edit English CV</h3>'+note('Edit shared details and dates in Indonesia. Manual edits are preserved. Clear a field to allow automatic translation again.')+row(btn('Retry pending lines','askTranslation()')+btn('Bahasa Indonesia','indonesia19()',''))+controls+btn('Save draft',"login('akun')")),preview())
 }
