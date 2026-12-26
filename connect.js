@@ -19,11 +19,14 @@ async function run(task){
  busy=true
  try{await task()}catch(e){show('Proses belum selesai',note(({'409':'Versi draf berubah. Salin perubahan sebelum membuka versi terbaru.','401':'Sesi habis. Keluar lalu masuk kembali.','413':'Ukuran draf terlalu besar.','422':'Periksa isian CV.','login':'Login gagal. Coba kembali di tab ini.'})[e.message]||'Periksa koneksi dan konfigurasi layanan.'))}finally{busy=false}
 }
+function quoteF({cost,balance,unlimited}){
+ return unlimited?'Admin · 0 kredit · saldo tanpa batas':cost+' kredit untuk hasil valid meski diabaikan. Saldo '+balance+' → '+(balance>=cost?balance-cost:'tidak cukup')
+}
 async function api(path,body){
  if(path==='/ai'&&body?.consent&&!body.cancel&&!body.approved){
-  const {labels,unlimited}=await api('/selection',{action:body.action})
+  const quote=await api('/selection',{action:body.action,context:body.context}),{labels}=quote;body.cost=quote.cost;if(!quote.unlimited&&quote.balance<quote.cost)throw Error('402')
   if(!labels?.length){alert('Tidak ada model aktif untuk fitur dan paket ini.');throw Error('503')}
-  if(inFlight!==body||!confirm('Izinkan pengiriman teks terpilih ke penyedia berikut secara berurutan jika diperlukan?\n'+labels.join(' → ')+'\n'+(unlimited?'Admin · 0 kredit internal.':'Maksimal 1 kredit untuk hasil valid.')+(labels.length===1?' Tidak ada model cadangan.':'')+' Batalkan bila teks memuat data pribadi.'))throw Error('declined')
+  if(inFlight!==body||!confirm('Izinkan pengiriman teks terpilih ke penyedia berikut secara berurutan jika diperlukan?\n'+labels.join(' → ')+'\n'+quoteF(quote)+(labels.length===1?' Tidak ada model cadangan.':'')+' Batalkan bila teks memuat data pribadi.'))throw Error('declined')
   body.approved=labels
  }
  const {data:{session}}=await client.getSession()

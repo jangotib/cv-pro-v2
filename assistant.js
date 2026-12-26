@@ -43,7 +43,7 @@ function assist(i,key,tailor=false){
  const local=tailor?'':btn('Saran lokal · Gratis','d.close();localAssist('+i+',\''+key+'\')','')
  const online=auth&&cfg.ai
  show(tailor?'Sesuaikan profil dengan lowongan':action==='bullet'?'Perbaiki Tanggung Jawab':'Asisten CV',online?
- (tailor?note('Jika angka tidak cocok, AI dapat mencoba ulang tanpa angka. Tarif reguler maksimal 1 kredit. Periksa pengalaman dan keahlian. Hapus masa kerja yang tidak relevan dan pertahankan baris LOWONGAN. Sasaran 3 kalimat, 40–65 kata.'):'')+'<strong id="balance" aria-live="polite">'+balanceLabel()+'</strong><label>Teks yang akan dikirim ke AI<textarea id="aiInput" maxlength="2400" style="width:100%;height:150px">'+esc(text)+'</textarea></label>'+note('Hapus nama dan data pribadi. Hanya teks di atas yang dikirim ke AI. Tarif reguler 1 kredit per hasil valid meski tidak diterapkan. Admin tanpa batas memakai 0 kredit.')+row(local+btn('Setuju dan kirim · cek tarif','requestAI()')):
+ (tailor?note('Jika angka tidak cocok, AI dapat mencoba ulang tanpa angka. Tarif ditampilkan sebelum pengiriman. Periksa pengalaman dan keahlian. Hapus masa kerja yang tidak relevan dan pertahankan baris LOWONGAN. Sasaran 3 kalimat, 40–65 kata.'):'')+'<strong id="balance" aria-live="polite">'+balanceLabel()+'</strong><label>Teks yang akan dikirim ke AI<textarea id="aiInput" maxlength="2400" style="width:100%;height:150px">'+esc(text)+'</textarea></label>'+note('Hapus nama dan data pribadi. Hanya teks di atas yang dikirim ke AI. Kredit sesuai tarif per hasil valid meski tidak diterapkan. Admin tanpa batas memakai 0 kredit.')+row(local+btn('Setuju dan kirim · cek tarif','requestAI()')):
  note(!client?'Mode lokal. Saran dasar dibuat di perangkat tanpa mengirim data.':!auth?'Masuk untuk menggunakan kredit AI.':'Layanan AI belum diaktifkan.')+row(local+(client&&!auth?btn('Masuk',"d.close();login('profil')" ):'')))
  if(online)balance()
 }
@@ -112,7 +112,7 @@ async function runCareer(action){
  finally{if(inFlight===req)inFlight=null;balance()}
 }
 
-function emptyCredits(){show('Kredit AI habis',note('50 kredit AI · Rp5.000. Paket CV dan masa aktif tetap.')+row(btn('Tambah kredit','topup14()')+btn('Nanti','d.close()','')))}
+function emptyCredits(){show('Kredit AI tidak cukup',note('50 kredit AI · Rp5.000. Paket CV dan masa aktif tetap.')+row(btn('Tambah kredit','topup14()')+btn('Nanti','d.close()','')))}
 function topup14(){
  if(!auth){d.close();return login('profil')}
  show('Isi ulang 50 kredit AI',note('Rp5.000 · Sekali bayar. Tidak membeli CV, menambah masa aktif atau mengganti paket. QRIS Sandbox untuk simulasi saja.')+linkTo('syarat','Ketentuan')+'<label class=tick><input type=checkbox id=agree14>Saya menyetujui ketentuan uji.</label>'+btn('Buat QRIS · Rp5.000','buy14(this)')+'<div id=pay14></div>')

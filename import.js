@@ -1,12 +1,32 @@
 let direct20B=null
-function importer(){return split(panel('<h3>Impor CV</h3><input type=file id=uploadCV accept=".pdf,.docx,.jpg,.jpeg,.png" onchange="extractCV(this.files[0])"><p id=msg>PDF, DOCX, JPG atau PNG hingga 5 MB. Untuk hasil pindai gunakan OCR lokal.</p><button class="btn" id=scan onclick="scanCV()">Baca dengan OCR · Gratis</button>'+resumeTools()),panel('<details open id=source20><summary>Tempel atau koreksi sumber CV</summary><label>Teks sumber<textarea style="min-height:88px" id=raw oninput="inspectImport()"></textarea></label></details><div id=importReview aria-live=polite></div>'+row(btn('Isi editor dari teks · Gratis','applyText()')+btn('Kenali bagian dengan AI · 1 kredit','prepareImportAI()','')+btn('Perbaiki manual',"document.getElementById('source20').open=true;document.getElementById('raw').focus()",''))+note('Periksa nama, tanggal, dan pembagian entri di editor. Format dua kolom dapat terbaca tidak berurutan.')))}
+function importer(){return split(panel('<h3>Impor CV</h3><input type=file id=uploadCV accept=".pdf,.docx,.jpg,.jpeg,.png" onchange="extractCV(this.files[0])"><p id=msg>PDF, DOCX, JPG atau PNG hingga 5 MB. Untuk hasil pindai gunakan OCR lokal.</p><button class="btn" id=scan onclick="scanCV()">Baca dengan OCR · Gratis</button>'+resumeTools()),panel('<details open id=source20><summary>Tempel atau koreksi sumber CV</summary><label>Teks sumber<textarea style="min-height:88px" id=raw oninput="inspectImport()"></textarea></label></details><div id=importReview aria-live=polite></div>'+row(btn('Isi editor dari teks · Gratis','applyText()')+btn('Kenali bagian dengan AI · cek tarif','prepareImportAI()','')+btn('Perbaiki manual',"document.getElementById('source20').open=true;document.getElementById('raw').focus()",''))+note('Periksa nama, tanggal, dan pembagian entri di editor. Format dua kolom dapat terbaca tidak berurutan.')))}
 async function extractCV(file){
  if(!file)return
  direct20B=null
  const msg=$('#msg'),raw=$('#raw')
- $('#uploadCV').validPDF=null;$('#resumeStatus').textContent=''
+ $('#uploadCV').validPDF=null;$('#uploadCV').photoCV=null;$('#resumeStatus').textContent=''
  $('#scan').disabled=false
- if(/\.(jpe?g|png)$/i.test(file.name)){$('#scan').disabled=false;raw.value='';inspectImport();msg.textContent='Klik Baca dengan OCR.';return}
+ if(/\.(jpe?g|png)$/i.test(file.name)){
+  const picker=$('#uploadCV'),scan=$('#scan')
+  raw.value='';inspectImport();picker.disabled=scan.disabled=true
+  msg.textContent='Menyiapkan gambar…'
+  let image
+  try{
+   if(file.size>5000000)throw Error()
+   image=await createImageBitmap(file,{imageOrientation:'from-image'})
+   const c=document.createElement('canvas'),scale=Math.min(1,2600/Math.max(image.width,image.height))
+   c.width=Math.round(image.width*scale);c.height=Math.round(image.height*scale)
+   const ctx=c.getContext('2d')
+   ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height)
+   ctx.drawImage(image,0,0,c.width,c.height)
+   const blob=await new Promise(resolve=>c.toBlob(resolve,'image/jpeg',0.93))
+   if(!blob||blob.size>5000000||blob.type!=='image/jpeg')throw Error()
+   picker.photoCV={file,blob}
+   msg.textContent='Gambar siap. Klik “Pilih sumber untuk AI” agar tata letak terbaca langsung, atau coba OCR gratis.'
+  }catch{msg.textContent='Tidak dapat menyiapkan gambar. Gunakan JPG atau PNG yang jelas hingga 5 MB.'}
+  finally{image?.close();picker.disabled=scan.disabled=false}
+  return
+ }
  const picker=$('#uploadCV'),scanner=$('#scan')
  picker.disabled=scanner.disabled=true
  msg.textContent='Membaca…';raw.value='';inspectImport()
@@ -100,7 +120,7 @@ function applyText(){
 function useImport(){
  try{
   const next=parseCV($('#raw').value.trim())
-  if(!next.profile.nama&&!next.profile.email&&!next.profile.hp&&!next.summary&&!Object.values(next.rows).flat().some(row=>Object.keys(row).length))return show('Teks belum dikenali',note('Tambahkan nama dan informasi CV, lalu coba lagi.'))
+  if(!next.profile.nama&&!next.profile.email&&!next.profile.hp&&!next.summary&&!Object.values(next.rows).flat().some(row=>Object.keys(row).length))return show('Teks belum dikenali',note($('#uploadCV')?.photoCV?'OCR belum mengenali isi CV. Pilih sumber untuk AI lalu kirim gambar langsung.':'Tambahkan nama dan informasi CV, lalu coba lagi.'))
   commitResume21(next)
  }catch{show('Impor belum selesai',note('Periksa baris teks dan coba kembali.'))}
 }
@@ -556,7 +576,7 @@ function datedSections(lines,period,date){
 
 // 020D: only send the source selected in the consent dialog. Never auto-upload.
 function resumeTools(){
- return '<hr><h3>Ekstrak isi CV dengan AI</h3><p>Untuk PDF dua kolom atau hasil pindai, pilih PDF asli. Untuk DOCX, gunakan teks yang sudah diperiksa.</p>'+
+ return '<hr><h3>Ekstrak isi CV dengan AI</h3><p>Untuk JPG, PNG atau PDF, pilih gambar atau PDF langsung tanpa OCR. Untuk DOCX, gunakan teks yang sudah diperiksa.</p>'+
  '<div id="resumeActions">'+row(btn('Pilih sumber untuk AI','prepareResume21()'))+'</div>'+
  '<div id="resumeStatus" role="status" aria-live="polite"></div><p>Impor lokal tetap gratis. AI memerlukan login dan persetujuan pengiriman.</p>'
 }
@@ -614,17 +634,20 @@ async function prepareResume21(){
  const raw=$('#raw'),picker=$('#uploadCV'),status=$('#resumeStatus'),button=$('#resumeActions button')
  if(inFlight||button.disabled||picker.disabled)return
  const file=picker.files[0],text=raw.value.trim()
- const pdf=file&&picker.validPDF===file
+ const pdf=file&&picker.validPDF===file,photo=file&&picker.photoCV?.file===file?picker.photoCV.blob:null
  const usable=text.length>=10&&text.length<=60000
- if(!pdf&&!usable){status.textContent='Pilih PDF yang dapat dibuka (maks. 20 halaman, 5 MB) atau siapkan teks 10–60.000 karakter. Gunakan OCR lokal untuk foto.';return}
+ if(!pdf&&!photo&&!usable){status.textContent='Pilih JPG/PNG hingga 5 MB, PDF yang dapat dibuka (maks. 20 halaman, 5 MB) atau siapkan teks 10–60.000 karakter. ';return}
  if(!auth||!cfg.ai){status.textContent='Masuk dan aktifkan AI untuk memakai ekstraksi lengkap. Simpan salinan teks sebelum berpindah halaman.';return}
  button.disabled=true;status.textContent='Memeriksa model dan biaya…'
  try{
-  const {label,cost}=await api('/parse-resume')
+  const quote=await api('/parse-resume')
   if(!raw.isConnected||file!==picker.files[0]||text!==raw.value.trim())return
   status.textContent=''
-  if(typeof label!=='string'||![0,1].includes(cost))throw Error('503')
-  show('Pilih data yang dikirim',note('CV Pro akan meneruskan sumber pilihan Anda melalui Worker ke '+esc(label)+'. Data pribadi dapat diproses sesuai kebijakan Google. Gunakan hanya dokumen yang Anda berhak bagikan. '+cost+' kredit untuk hasil valid meski tidak diterapkan.')+
+  const {label,cost}=quote
+  if(!quote.unlimited&&quote.balance<cost)throw Error('402')
+  if(typeof label!=='string'||!Number.isInteger(cost))throw Error('503')
+  show('Pilih data yang dikirim',note('CV Pro akan meneruskan sumber pilihan Anda melalui Worker ke '+esc(label)+'. Data pribadi dapat diproses sesuai kebijakan Google. Gunakan hanya dokumen yang Anda berhak bagikan. '+quoteF(quote))+
+   (photo?'<p>Seluruh gambar CV termasuk foto dan kontak akan dikirim sebagai JPEG. Koreksi teks OCR tidak mengubah gambar.</p><button class="btn blue" id="sendImage">Setuju dan kirim gambar</button>':'')+
    (pdf?'<p><b>PDF asli</b> mencakup semua halaman, foto dan kontak. Koreksi di kotak teks tidak mengubah PDF.</p><button type="button" class="btn blue" id="sendPdf21">Setuju dan kirim PDF asli</button>':'')+
    (usable?'<p><b>Teks saja</b> mengirim isi di bawah tanpa berkas. Kembali untuk menghapus informasi sensitif.</p><textarea readonly style="width:100%;min-height:120px">'+esc(text)+'</textarea><button type="button" class="btn blue" id="sendText21">Setuju dan kirim teks</button>':'')+
    row(btn('Kembali tanpa mengirim','d.close()','')))
@@ -636,10 +659,10 @@ async function prepareResume21(){
    status.innerHTML='<progress aria-label="Memproses CV"></progress><p>AI sedang membaca CV. Biasanya 5–12 detik, dokumen panjang bisa lebih lama. Tetap di halaman ini.</p>'
    try{
     if(asPDF){
-     const bytes=new Uint8Array(await file.arrayBuffer())
+     const bytes=new Uint8Array(await (photo||file).arrayBuffer())
      let data=''
      for(let i=0;i<bytes.length;i+=24576)data+=btoa(String.fromCharCode(...bytes.subarray(i,i+24576)))
-     req.pdf=data
+     req[photo?'jpeg':'pdf']=data
     }else req.text=text
     if(!raw.isConnected)return
     const response=await api('/parse-resume',req)
@@ -660,6 +683,7 @@ async function prepareResume21(){
     balance()
    }
   }
+  if(photo)$('#sendImage').onclick=()=>sendSource(true)
   if(pdf)$('#sendPdf21').onclick=()=>sendSource(true)
   if(usable)$('#sendText21').onclick=()=>sendSource(false)
  }catch(e){if(status.isConnected)resumeError21(status,e)}

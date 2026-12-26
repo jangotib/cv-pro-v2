@@ -125,8 +125,9 @@ function hub(r,features,daily){
  const n=new Set(candidates.map(m=>m.provider)).size
  return '<p style="color:'+(n<2?'#924400':'#16644b')+'">'+(n===0?'Tidak ada rute aktif':n===1?'Tanpa cadangan lintas penyedia':n+' penyedia terkonfigurasi')+' · periksa batas harian</p>'
  }
+ const prices='<div class="aBox"><h4>Tarif kredit AI</h4><p>1–250 kredit per hasil valid. Admin unlimited tetap 0. Terjemahan CV dihitung sekali per proses.</p>'+Object.entries(r.prices||{}).map(([k,n])=>'<label>'+safe(({resume:'Ekstraksi lengkap PDF, DOCX atau gambar',cv18:'Terjemahan CV',translate:'Terjemahan surat dan email',sections:'Kenali judul bagian'}[k]||features[k]||k))+'<input type="number" required min="1" max="250" step="1" name="price_'+safe(k)+'" value="'+Number(n)+'"></label>').join('')+'</div>'
  const rules=Object.entries(features).map(([k,v])=>tips(v,['free','paid'].map(t=>'<label>'+(t==='free'?'Paket gratis':'Paket aktif')+'<input type="hidden" name="'+k+t+'" value="'+safe(r.rules[k][t])+'"></label><div id="seq'+k+t+'"></div>'+readiness(k,t)).join('')+field(k+'prompt','Petunjuk tambahan untuk fitur ini',r.rules[k].prompt,'area'))).join('')
- return css+form('ai','main',general+cards+'<div class="aBox"><h4>Urutan per fitur</h4><p>Pilihan teratas dicoba dahulu. Maksimal tiga model. Pengguna menyetujui tujuan pengiriman terlebih dahulu. Kosongkan untuk menonaktifkan.</p><p><b>Ekstraksi isi CV</b> membutuhkan ENABLE_RESUME_AI=yes di Worker dan model Gemini Flash dengan dukungan PDF serta JSON Schema. Tambahkan ke urutan Impor CV untuk setiap paket yang diizinkan. Hanya Gemini pertama yang memenuhi syarat menerima sumber setelah persetujuan. Gemma dan Groq tetap dapat dipakai untuk judul saja. Periksa ketentuan privasi akun Google sebelum mengaktifkan.</p>'+rules+tips('Petunjuk umum',field('prompt','Gaya penulisan untuk semua fitur teks',settings('ai').prompt||'','area'))+'</div><p>Tombol di bawah menyimpan semua pengaturan. Perubahan model aktif diuji dengan teks fiktif dan memakai kuota penyedia.</p>')+'<h4>200 percobaan terakhir</h4>'
+ return css+form('ai','main',prices+general+cards+'<div class="aBox"><h4>Urutan per fitur</h4><p>Pilihan teratas dicoba dahulu. Maksimal tiga model. Pengguna menyetujui tujuan pengiriman terlebih dahulu. Kosongkan untuk menonaktifkan.</p><p><b>Ekstraksi isi CV</b> membutuhkan ENABLE_RESUME_AI=yes di Worker dan model Gemini Flash dengan dukungan PDF serta JSON Schema. Tambahkan ke urutan Impor CV untuk setiap paket yang diizinkan. Hanya Gemini pertama yang memenuhi syarat menerima sumber setelah persetujuan. Gemma dan Groq tetap dapat dipakai untuk judul saja. Periksa ketentuan privasi akun Google sebelum mengaktifkan.</p>'+rules+tips('Petunjuk umum',field('prompt','Gaya penulisan untuk semua fitur teks',settings('ai').prompt||'','area'))+'</div><p>Tombol di bawah menyimpan semua pengaturan. Perubahan model aktif diuji dengan teks fiktif dan memakai kuota penyedia.</p>')+'<h4>200 percobaan terakhir</h4>'
 }
 function sequences(){
  if(!aiForm())return
@@ -217,6 +218,7 @@ function readRouting(f){
  for(const k of ['limit','ri','ro','allocated'])m[k]=get(k+i)===''&&['ri','ro'].includes(k)?null:Number(get(k+i))
  })
  for(const [k,v] of Object.entries(r.rules))for(const key of ['free','paid','prompt'])v[key]=get(k+key)
+ for(const k of Object.keys(r.prices||{}))r.prices[k]=Number(get("price_"+k))
  return {routing:r,prompt:get('prompt')}
 }
 function draw(){

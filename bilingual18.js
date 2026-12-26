@@ -92,10 +92,11 @@ async function askTranslation(index){
  }
  if(!parts.length)return show('Terjemahan',note('Tidak ada baris otomatis yang tertunda. Gunakan Translate section untuk versi lama atau kosongkan kolom Inggris yang ingin diterjemahkan kembali.'))
  if(index!==undefined&&legacy18(index)&&!confirm('Ganti teks Inggris lama untuk bagian ini setelah semua baris berhasil?'))return
- const {labels,unlimited}=await api('/selection',{action:'translate'})
+ const quote=await api('/selection',{action:'translate',context:'cv18'}),{labels}=quote
+ if(!quote.unlimited&&quote.balance<quote.cost)return emptyCredits()
  if(!labels?.length)throw Error('503')
  if(model!==draft||inFlight)return
- show('Terjemahkan CV',note(esc(labels.join(' → '))+(unlimited?' · Admin 0 kredit.':' · Maksimal '+parts.filter(p=>p.text.length>=3).length+' kredit. Satu kredit per bagian berhasil.')+' Pengulangan internal tanpa biaya kredit tambahan. Periksa data sensitif. Pertahankan kode dan urutan baris.')+parts.map(p=>p.unique.length?'<label>'+titles18[p.i]+'<textarea style="width:100%;min-height:95px" id=tr'+p.i+'>'+esc(p.text)+'</textarea></label>':'').join('')+btn('Setuju dan terjemahkan','send14(this)')+'<p id=progress14 aria-live=polite></p>')
+ show('Terjemahkan CV',note(esc(labels.join(' → '))+' · '+quoteF(quote)+' Pengulangan internal tanpa biaya kredit tambahan. Periksa data sensitif. Pertahankan kode dan urutan baris.')+parts.map(p=>p.unique.length?'<label>'+titles18[p.i]+'<textarea style="width:100%;min-height:95px" id=tr'+p.i+'>'+esc(p.text)+'</textarea></label>':'').join('')+btn('Setuju dan terjemahkan','send14(this)')+'<p id=progress14 aria-live=polite></p>')
  window.send14=async button=>{
   if(inFlight||draft!==model||button.disabled)return
   for(const p of parts){
@@ -108,21 +109,22 @@ async function askTranslation(index){
   progress.setAttribute('role','status')
   progress.scrollIntoView({block:'center'})
   const failed=[];let cost=0
-  for(const [n,p] of parts.entries()){
-   if(!d.open||model!==draft||!$('#progress14'))return
-   $('#progress14').textContent=(n+1)+' / '+parts.length+' · '+titles18[p.i]
-   if(!p.unique.length)continue
-   const req={action:'translate',context:'cv18',text:p.source,id:crypto.randomUUID(),approved:labels,consent:true}
-   inFlight=req
-   try{
-    const res=p.source.length<3?{text:p.source,cost:0}:await api('/ai',req)
-    if(inFlight!==req)return
-    const answers=res.partial||res.text.split('\n')
-    cost+=res.cost??1
-    answers.forEach((a,j)=>{if(a)cache.set(p.unique[j],restore18(a,p))})
-   }catch(e){failed.push(titles18[p.i]+' · '+e.message);if(e.message==='402')break}
-   finally{if(inFlight===req)inFlight=null}
-  }
+  const batch=parts.filter(p=>p.unique.length)
+  const req={action:'translate',context:'cv18',text:batch.map(p=>p.source).join('\n'),id:crypto.randomUUID(),approved:labels,consent:true,cost:quote.cost}
+  inFlight=req
+  progress.textContent='Menerjemahkan CV…'
+  try{
+   const res=req.text.length<3?{text:req.text,cost:0}:await api('/ai',req)
+   if(inFlight!==req)return
+   const answers=res.partial||res.text.split('\n')
+   cost=res.cost
+   let n=0
+   for(const p of batch)for(const line of p.unique){
+    const a=answers[n++]
+    if(a)cache.set(line,restore18(a,p))
+   }
+  }catch(e){failed.push('CV · '+e.message)}
+  finally{if(inFlight===req)inFlight=null}
   balance()
   if(!d.open||!$('#progress14'))return
   const ok=parts.filter(p=>p.fields.some(c=>c.lines.some(s=>cache.has(s))))
@@ -181,7 +183,7 @@ function translateLetter15(){
  const prior=model.retry18?.[key],done=prior?.src===original?prior.lines.slice():raw.map(()=>null)
  const positions=raw.map((s,i)=>s.trim()&&!done[i]?i:-1).filter(i=>i>=0)
  const part=guard18(positions.map(i=>raw[i].trim()).join('\n'),[org,recipient,addr,homeAddr,birth,p.hp,p.link,p.email,p.web,subjectLine])
- show('Terjemahkan '+(mail?'email':'surat'),note('Draf Indonesia tetap tersimpan. Pertahankan urutan baris dan kode. Hapus data sensitif. Maksimal 2.400 karakter. '+(before?'Versi Inggris baru menggantikan versi lama hanya jika Anda setujui.':''))+'<textarea id=trans15 style="width:100%;height:240px">'+esc(part.text)+'</textarea>'+btn('Tinjau penyedia · 1 kredit','sendLetter15()'))
+ show('Terjemahkan '+(mail?'email':'surat'),note('Draf Indonesia tetap tersimpan. Pertahankan urutan baris dan kode. Hapus data sensitif. Maksimal 2.400 karakter. '+(before?'Versi Inggris baru menggantikan versi lama hanya jika Anda setujui.':''))+'<textarea id=trans15 style="width:100%;height:240px">'+esc(part.text)+'</textarea>'+btn('Tinjau penyedia · cek tarif','sendLetter15()'))
  window.sendLetter15=async()=>{
   const text=$('#trans15').value.trim()
   if(inFlight)return
