@@ -55,7 +55,7 @@ function stats(){
 function aiPanel(){
  const r=data.routing
  if(!r)return '<p>Perbarui Worker ke 007.</p>'
- const features={ats:'Ulasan ATS',match:'Kecocokan lowongan',letter:'Surat lamaran',email:'Email lamaran',sections:'Judul bagian CV',bullet:'Butir pengalaman',summary:'Profil singkat',result:'Pencapaian',skill:'Keahlian',translate:'Terjemahan',rewrite:'Penyuntingan'}
+ const features={ats:'Ulasan ATS',match:'Kecocokan lowongan',letter:'Surat lamaran',email:'Email lamaran',sections:'Impor CV · judul dan isi (Gemini)',bullet:'Butir pengalaman',summary:'Profil singkat',result:'Pencapaian',skill:'Keahlian',translate:'Terjemahan',rewrite:'Penyuntingan'}
  const daily=(data.report.daily||[]).map(x=>list(safe(x.provider),x.calls+' panggilan · '+(x.input??'—')+' / '+(x.output??'—')+' token · '+(x.estimated==null?'—':money(x.estimated))+' · '+x.unknown_cost+' biaya tak diketahui')).join('')
  return hub(r,features,daily)
 }
@@ -67,7 +67,7 @@ const vendors={
  OpenRouter:['OpenRouter','https://openrouter.ai/settings/keys','https://openrouter.ai/activity','https://openrouter.ai/openrouter/free']
 }
 // Rekomendasi teks ditinjau 23 Desember 2026. Katalog akun diperiksa langsung melalui Worker.
-const presets=[['openai/gpt-oss-20b','openai/gpt-oss-120b'],['gemma-4-31b-it','gemini-3.1-flash-lite'],['glm-4.7-flash'],['mistral-small-latest'],['openai/gpt-oss-120b','openai/gpt-oss-20b'],['gemini-3.1-flash-lite','gemini-2.5-flash-lite'],['openrouter/free']]
+const presets=[['openai/gpt-oss-20b','openai/gpt-oss-120b'],['gemma-4-31b-it','gemini-3.1-flash-lite'],['glm-4.7-flash'],['mistral-small-latest'],['openai/gpt-oss-120b','openai/gpt-oss-20b'],['gemini-3.1-flash-lite','gemini-2.5-flash-lite','gemini-2.5-flash'],['openrouter/free']]
 const aiForm=()=>document.querySelector('.ops form[data-op=ai]')
 const control=k=>aiForm().elements.namedItem(k)
 const tips=(title,body)=>'<details class="aHelp"><summary>'+safe(title)+'</summary>'+body+'</details>'
@@ -117,11 +117,16 @@ function hub(r,features,daily){
  }).join('')
  function readiness(k,t){
  const candidates=r.rules[k][t].split(',').map(x=>r.models[+x-1]).filter(m=>m?.enabled&&m.provider!=='OpenRouter'&&data.configured?.includes(m.provider)&&!data.paused?.[m.provider]&&!data.modelPaused?.[m.provider+'/'+m.model]&&(m.free||data.paidSwitch&&r.budget>0&&r.mode!=='Gratis'&&(t==='paid'||r.mode==='Premium')))
+ if(k==='sections'){
+  const m=candidates.find(m=>m.provider==='Gemini'&&/^(?:models\/)?gemini-\d[\w.-]*$/.test(m.model))
+  const state=!data.resumeEnabled?'Belum aktif di Worker':m?'Model terpilih setelah simpan · '+safe(m.model):'Tidak ada Gemini aktif yang memenuhi syarat'
+  return '<p>Ekstraksi isi CV · '+state+'</p><p>Uji model di atas hanya menguji teks. Periksa PDF di menu Unggah CV setelah menyimpan.</p>'
+ }
  const n=new Set(candidates.map(m=>m.provider)).size
  return '<p style="color:'+(n<2?'#924400':'#16644b')+'">'+(n===0?'Tidak ada rute aktif':n===1?'Tanpa cadangan lintas penyedia':n+' penyedia terkonfigurasi')+' · periksa batas harian</p>'
  }
  const rules=Object.entries(features).map(([k,v])=>tips(v,['free','paid'].map(t=>'<label>'+(t==='free'?'Paket gratis':'Paket aktif')+'<input type="hidden" name="'+k+t+'" value="'+safe(r.rules[k][t])+'"></label><div id="seq'+k+t+'"></div>'+readiness(k,t)).join('')+field(k+'prompt','Petunjuk tambahan untuk fitur ini',r.rules[k].prompt,'area'))).join('')
- return css+form('ai','main',general+cards+'<div class="aBox"><h4>Urutan per fitur</h4><p>Pilihan teratas dicoba dahulu. Maksimal tiga model. Pengguna menyetujui tujuan pengiriman terlebih dahulu. Kosongkan untuk menonaktifkan.</p>'+rules+tips('Petunjuk umum',field('prompt','Gaya penulisan untuk semua fitur teks',settings('ai').prompt||'','area'))+'</div><p>Tombol di bawah menyimpan semua pengaturan. Perubahan model aktif diuji dengan teks fiktif dan memakai kuota penyedia.</p>')+'<h4>200 percobaan terakhir</h4>'
+ return css+form('ai','main',general+cards+'<div class="aBox"><h4>Urutan per fitur</h4><p>Pilihan teratas dicoba dahulu. Maksimal tiga model. Pengguna menyetujui tujuan pengiriman terlebih dahulu. Kosongkan untuk menonaktifkan.</p><p><b>Ekstraksi isi CV</b> membutuhkan ENABLE_RESUME_AI=yes di Worker dan model Gemini Flash dengan dukungan PDF serta JSON Schema. Tambahkan ke urutan Impor CV untuk setiap paket yang diizinkan. Hanya Gemini pertama yang memenuhi syarat menerima sumber setelah persetujuan. Gemma dan Groq tetap dapat dipakai untuk judul saja. Periksa ketentuan privasi akun Google sebelum mengaktifkan.</p>'+rules+tips('Petunjuk umum',field('prompt','Gaya penulisan untuk semua fitur teks',settings('ai').prompt||'','area'))+'</div><p>Tombol di bawah menyimpan semua pengaturan. Perubahan model aktif diuji dengan teks fiktif dan memakai kuota penyedia.</p>')+'<h4>200 percobaan terakhir</h4>'
 }
 function sequences(){
  if(!aiForm())return

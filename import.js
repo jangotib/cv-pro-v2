@@ -1,9 +1,10 @@
 let direct20B=null
-function importer(){return split(panel('<h3>Impor CV</h3><input type=file id=uploadCV accept=".pdf,.docx,.jpg,.jpeg,.png" onchange="extractCV(this.files[0])"><p id=msg>PDF, DOCX, JPG atau PNG hingga 5 MB. Untuk hasil pindai gunakan OCR lokal.</p><button class="btn" id=scan onclick="scanCV()">Baca dengan OCR · Gratis</button>'),panel('<details open id=source20><summary>Tempel atau koreksi sumber CV</summary><label>Teks sumber<textarea style="min-height:88px" id=raw oninput="inspectImport()"></textarea></label></details><div id=importReview aria-live=polite></div>'+row(btn('Isi editor dari teks · Gratis','applyText()')+btn('Kenali bagian dengan AI · 1 kredit','prepareImportAI()','')+btn('Perbaiki manual',"document.getElementById('source20').open=true;document.getElementById('raw').focus()",''))+note('Periksa nama, tanggal, dan pembagian entri di editor. Format dua kolom dapat terbaca tidak berurutan.')))}
+function importer(){return split(panel('<h3>Impor CV</h3><input type=file id=uploadCV accept=".pdf,.docx,.jpg,.jpeg,.png" onchange="extractCV(this.files[0])"><p id=msg>PDF, DOCX, JPG atau PNG hingga 5 MB. Untuk hasil pindai gunakan OCR lokal.</p><button class="btn" id=scan onclick="scanCV()">Baca dengan OCR · Gratis</button>'+resumeTools()),panel('<details open id=source20><summary>Tempel atau koreksi sumber CV</summary><label>Teks sumber<textarea style="min-height:88px" id=raw oninput="inspectImport()"></textarea></label></details><div id=importReview aria-live=polite></div>'+row(btn('Isi editor dari teks · Gratis','applyText()')+btn('Kenali bagian dengan AI · 1 kredit','prepareImportAI()','')+btn('Perbaiki manual',"document.getElementById('source20').open=true;document.getElementById('raw').focus()",''))+note('Periksa nama, tanggal, dan pembagian entri di editor. Format dua kolom dapat terbaca tidak berurutan.')))}
 async function extractCV(file){
  if(!file)return
  direct20B=null
  const msg=$('#msg'),raw=$('#raw')
+ $('#uploadCV').validPDF=null;$('#resumeStatus').textContent=''
  $('#scan').disabled=false
  if(/\.(jpe?g|png)$/i.test(file.name)){$('#scan').disabled=false;raw.value='';inspectImport();msg.textContent='Klik Baca dengan OCR.';return}
  const picker=$('#uploadCV'),scanner=$('#scan')
@@ -13,14 +14,28 @@ async function extractCV(file){
  if(file.size>5000000)throw Error()
  const bytes=new Uint8Array(await file.arrayBuffer())
  if(/\.docx$/i.test(file.name)){
- const z=unpack(bytes,{filter:e=>e.name==='word/document.xml'&&e.originalSize<5000000})
+ let size=0,files=0
+ const z=unpack(bytes,{filter:e=>{
+  size+=e.originalSize
+  if(++files>1200||size>25000000||e.name==='word/document.xml'&&e.originalSize>5000000)throw Error()
+  return e.name==='word/document.xml'
+ }})
  if(!z['word/document.xml'])throw Error()
- const xml=new DOMParser().parseFromString(new TextDecoder().decode(z['word/document.xml']),'application/xml')
- raw.value=[...xml.getElementsByTagNameNS('*','p')].map(p=>[...p.getElementsByTagNameNS('*','t')].map(t=>t.textContent).join('')).join('\n')
+ try{
+  await import('./mammoth.browser.min.js')
+  const result=await window.mammoth.extractRawText({arrayBuffer:bytes.buffer})
+  raw.value=result.value.replace(/\t+/g,' ').replace(/\n{2,}/g,'\n').trim()
+  if(!raw.value)throw Error()
+ }catch{
+  // Compatibility for incomplete DOCX archives or a missing local library.
+  const xml=new DOMParser().parseFromString(new TextDecoder().decode(z['word/document.xml']),'application/xml')
+  raw.value=[...xml.getElementsByTagNameNS('*','p')].map(p=>[...p.querySelectorAll('*')].map(t=>t.localName==='t'?t.textContent:t.localName==='tab'?' ':t.localName==='br'?'\n':'').join('')).join('\n')
+ }
  }else{
  const lib=await import('./pdf.min.mjs');lib.GlobalWorkerOptions.workerSrc='./pdf.worker.min.mjs'
  const pdf=await lib.getDocument({data:bytes,isEvalSupported:false,disableFontFace:true}).promise
  try{if(pdf.numPages>20)throw Error()
+ picker.validPDF=file
  const pages=[];for(let i=1;i<=pdf.numPages;i++){
  const {items}=await (await pdf.getPage(i)).getTextContent()
  pages.push(unique20B(items))
@@ -28,6 +43,7 @@ async function extractCV(file){
  raw.value=((pages.length===1&&columnText(pages[0]))||pages20B(pages)).replace(/\uf0b7/g,'•').replace(/^.{1,65}[-–—]\s*Resume\s*$/gim,'').trim()
  }finally{await pdf.destroy()}
  }
+ if(!raw.value.trim()&&picker.validPDF){msg.textContent='PDF tanpa teks. Pilih OCR lokal atau kirim PDF asli dengan persetujuan.';return}
  if(!raw.value.trim())throw Error()
  if(/\.pdf$/i.test(file.name)&&raw.value.match(/\p{L}/gu)?.length>=100)direct20B=file
  inspectImport();$('#source20').open=false;msg.textContent=direct20B?'Teks PDF terbaca langsung. OCR tidak diperlukan. Periksa hasil sebelum mengisi editor.':'Teks tersedia. Periksa email, jabatan, alamat dan periode sebelum lanjut.'
@@ -74,6 +90,7 @@ function parseSource20A(text){
  m.k=parts[3].length?1:0;return m
 }
 function applyText(){
+ if(inFlight)return
  const text=$('#raw').value.trim()
  if(!text||text.length>60000)return show('Periksa teks',note('Gunakan 1–60.000 karakter.'))
  const filled=active||model.photo||model.summary||model.vacancy||Object.values(model.profile).some(Boolean)||Object.values(model.rows).flat().some(row=>Object.values(row).some(Boolean))
@@ -84,8 +101,7 @@ function useImport(){
  try{
   const next=parseCV($('#raw').value.trim())
   if(!next.profile.nama&&!next.profile.email&&!next.profile.hp&&!next.summary&&!Object.values(next.rows).flat().some(row=>Object.keys(row).length))return show('Teks belum dikenali',note('Tambahkan nama dan informasi CV, lalu coba lagi.'))
-  const result=flatten(next)
-  model=next;data=result;active=pending=null;tab=0;review=false;go('editor')
+  commitResume21(next)
  }catch{show('Impor belum selesai',note('Periksa baris teks dan coba kembali.'))}
 }
 function columnText(items){
@@ -490,7 +506,7 @@ function datedSections(lines,period,date){
   if(/^[\p{L} .]+, [\p{L} .]+$/u.test(s)&&s.length<65)profile.city=s
  }
  const timing=d=>date(d[1])&&(/^(sekarang|present)$/i.test(d[2])?{from:date(d[1]),current:true}:date(d[2])>=date(d[1])&&{from:date(d[1]),to:date(d[2])})
- const inline=/^(.+? — .+?)\s*((?:[A-Z][a-z]{2,8} )?\d{4} – (?:Sekarang|Present|(?:[A-Z][a-z]{2,8} )?\d{4}))$/
+ const inline=/^(.+? — .+?)\s*((?:(?:Jan|Feb|Mar|Apr|May|Mei|Jun|Jul|Aug|Agu|Sep|Oct|Okt|Nov|Dec|Des)[a-z]* )?\d{4} – (?:Sekarang|Present|(?:(?:Jan|Feb|Mar|Apr|May|Mei|Jun|Jul|Aug|Agu|Sep|Oct|Okt|Nov|Dec|Des)[a-z]* )?\d{4}))$/
  for(const [kind,block] of Object.entries({work,org,project})){
   let row
   for(let i=0;i<block.length;i++){
@@ -536,4 +552,116 @@ function datedSections(lines,period,date){
  const k=rows[3].length?1:0
  for(const list of Object.values(rows))if(!list.length)list.push({})
  return {profile,summary:summary.join(' '),rows,k,vacancy:'',photo:''}
+}
+
+// 020D: only send the source selected in the consent dialog. Never auto-upload.
+function resumeTools(){
+ return '<hr><h3>Ekstrak isi CV dengan AI</h3><p>Untuk PDF dua kolom atau hasil pindai, pilih PDF asli. Untuk DOCX, gunakan teks yang sudah diperiksa.</p>'+
+ '<div id="resumeActions">'+row(btn('Pilih sumber untuk AI','prepareResume21()'))+'</div>'+
+ '<div id="resumeStatus" role="status" aria-live="polite"></div><p>Impor lokal tetap gratis. AI memerlukan login dan persetujuan pengiriman.</p>'
+}
+function resumeEditor21(input){
+ if(!input?.profile||!input.rows||typeof input.profile!=='object'||Array.isArray(input.profile))throw Error('shape')
+ const m=createModel(input.k===1?1:0,false)
+ const clean=s=>typeof s==='string'?s.trim():''
+ for(const [key] of profileFields())m.profile[key]=clean(input.profile[key])
+ m.summary=clean(input.summary)
+ let count=0
+ for(const g of [2,3,4,5,6]){
+  const keys=schema(g).map(f=>f[0])
+  if(g===5)keys.push('kind')
+  const list=input.rows[g]??[]
+  if(!Array.isArray(list)||list.length>250)throw Error('shape')
+  const rows=[]
+  for(const entry of list){
+   if(!entry||typeof entry!=='object'||Array.isArray(entry))continue
+   const item=Object.fromEntries(keys.map(k=>[k,clean(entry[k])]))
+   if([2,3,5].includes(g)){
+    item.current=entry.current===true
+    if(item.current)item.to=''
+   }
+   for(const k of ['from','to'])if(item[k]&&!/^(?:19|20)\d\d(?:-(?:0[1-9]|1[0-2]))?$/.test(item[k]))throw Error('shape')
+   if([item.school,item.major,item.company,item.position,item.skill,item.project,item.cert].some(Boolean)){
+    rows.push(item);count++
+   }
+  }
+  m.rows[g]=rows.length?rows:[{}]
+ }
+ if(!count&&!(m.profile.nama&&(m.summary||m.profile.email||m.profile.hp)))throw Error('shape')
+ return m
+}
+function commitResume21(next){
+ const result=flatten(next)
+ model=next;data=result;active=pending=null;tab=0;review=false;lang=0
+ go('editor')
+}
+function resumeError21(status,error){
+ const messages={
+  401:'Masuk kembali untuk memakai AI.',403:'Akses akun dibatasi.',409:'Permintaan sudah diproses. Periksa saldo.',
+  413:'Berkas terlalu besar.',422:'Periksa sumber atau pilih kembali model yang tersedia.',
+  503:'Impor AI belum aktif atau model Gemini tidak tersedia. Periksa pengaturan Worker dan urutan Impor CV di admin.',
+  404:'Worker belum mendukung impor AI.',shape:'Hasil belum bisa dimasukkan. Periksa saldo.',
+  QUOTA:'Kuota Gemini habis. Kredit dikembalikan.',LIMIT:'Batas harian tercapai. Kredit dikembalikan.',
+  FORMAT:'Jawaban tidak lengkap atau tidak valid. Kredit dikembalikan.',
+  SCHEMA:'Model menolak dokumen atau skema. Kredit dikembalikan.',
+  KEY:'Periksa akses kunci Gemini. Kredit dikembalikan.',MODEL:'Model tidak ditemukan. Kredit dikembalikan.',
+  PROVIDER:'Penyedia tidak merespons dengan baik. Kredit dikembalikan.'
+ }
+ status.textContent=(messages[error.message]||'Koneksi terganggu. Periksa saldo sebelum mencoba lagi.')+' Sumber tetap tersedia untuk impor lokal.'
+ if(error.message==='402'){status.textContent='Kredit habis. Impor lokal tetap tersedia.';emptyCredits()}
+}
+async function prepareResume21(){
+ const raw=$('#raw'),picker=$('#uploadCV'),status=$('#resumeStatus'),button=$('#resumeActions button')
+ if(inFlight||button.disabled||picker.disabled)return
+ const file=picker.files[0],text=raw.value.trim()
+ const pdf=file&&picker.validPDF===file
+ const usable=text.length>=10&&text.length<=60000
+ if(!pdf&&!usable){status.textContent='Pilih PDF yang dapat dibuka (maks. 20 halaman, 5 MB) atau siapkan teks 10–60.000 karakter. Gunakan OCR lokal untuk foto.';return}
+ if(!auth||!cfg.ai){status.textContent='Masuk dan aktifkan AI untuk memakai ekstraksi lengkap. Simpan salinan teks sebelum berpindah halaman.';return}
+ button.disabled=true;status.textContent='Memeriksa model dan biaya…'
+ try{
+  const {label,cost}=await api('/parse-resume')
+  if(!raw.isConnected||file!==picker.files[0]||text!==raw.value.trim())return
+  status.textContent=''
+  if(typeof label!=='string'||![0,1].includes(cost))throw Error('503')
+  show('Pilih data yang dikirim',note('CV Pro akan meneruskan sumber pilihan Anda melalui Worker ke '+esc(label)+'. Data pribadi dapat diproses sesuai kebijakan Google. Gunakan hanya dokumen yang Anda berhak bagikan. '+cost+' kredit untuk hasil valid meski tidak diterapkan.')+
+   (pdf?'<p><b>PDF asli</b> mencakup semua halaman, foto dan kontak. Koreksi di kotak teks tidak mengubah PDF.</p><button type="button" class="btn blue" id="sendPdf21">Setuju dan kirim PDF asli</button>':'')+
+   (usable?'<p><b>Teks saja</b> mengirim isi di bawah tanpa berkas. Kembali untuk menghapus informasi sensitif.</p><textarea readonly style="width:100%;min-height:120px">'+esc(text)+'</textarea><button type="button" class="btn blue" id="sendText21">Setuju dan kirim teks</button>':'')+
+   row(btn('Kembali tanpa mengirim','d.close()','')))
+  async function sendSource(asPDF){
+   if(inFlight||!raw.isConnected||file!==picker.files[0]||text!==raw.value.trim())return
+   const req={id:crypto.randomUUID(),consent:true,approved:label,cost}
+   const busy={resume21:true};inFlight=busy;d.close()
+   picker.disabled=button.disabled=$('#scan').disabled=raw.disabled=true
+   status.innerHTML='<progress aria-label="Memproses CV"></progress><p>AI sedang membaca CV. Biasanya 5–12 detik, dokumen panjang bisa lebih lama. Tetap di halaman ini.</p>'
+   try{
+    if(asPDF){
+     const bytes=new Uint8Array(await file.arrayBuffer())
+     let data=''
+     for(let i=0;i<bytes.length;i+=24576)data+=btoa(String.fromCharCode(...bytes.subarray(i,i+24576)))
+     req.pdf=data
+    }else req.text=text
+    if(!raw.isConnected)return
+    const response=await api('/parse-resume',req)
+    if(!raw.isConnected||inFlight!==busy||raw.value.trim()!==text)return
+    const next=resumeEditor21(response.model)
+    const counts=[2,3,4,5,6].map(g=>recordTitle(g)+' · '+next.rows[g].filter(r=>Object.keys(r).length).length)
+    status.textContent='Hasil siap diperiksa. '+cost+' kredit digunakan.'
+    const apply=()=>{if(raw.isConnected&&picker.files[0]===file&&raw.value.trim()===text)commitResume21(next)}
+    const filled=active||model.photo||model.summary||model.vacancy||Object.values(model.profile).some(Boolean)||Object.values(model.rows).flat().some(row=>Object.values(row).some(Boolean))
+    if(!filled)return apply()
+    show('Ganti isi editor?',note(esc(next.profile.nama||'Nama belum terbaca')+' · '+counts.join(' · '))+
+     '<p>Perubahan yang belum disimpan akan hilang. Draf tersimpan tetap ada.</p>'+row(btn('Pertahankan draf','d.close()','')+'<button class="btn blue" id="applyResume21">Ganti dan tinjau</button>'))
+    $('#applyResume21').onclick=()=>{d.close();apply()}
+   }catch(e){if(status.isConnected)resumeError21(status,e)}
+   finally{
+    if(inFlight===busy)inFlight=null
+    if(raw.isConnected)picker.disabled=button.disabled=$('#scan').disabled=raw.disabled=false
+    balance()
+   }
+  }
+  if(pdf)$('#sendPdf21').onclick=()=>sendSource(true)
+  if(usable)$('#sendText21').onclick=()=>sendSource(false)
+ }catch(e){if(status.isConnected)resumeError21(status,e)}
+ finally{button.disabled=false}
 }

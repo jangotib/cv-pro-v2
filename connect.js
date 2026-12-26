@@ -29,7 +29,7 @@ async function api(path,body){
  const {data:{session}}=await client.getSession()
  if(!session)throw Error('401')
  const res=await fetch(cfg.api+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,redirect:'error'})
- if(path==='/ai'&&res.status===424)throw Error((await res.json()).reason||'424')
+ if((path==='/ai'||path==='/parse-resume')&&res.status===424)throw Error((await res.json()).reason||'424')
  if(!res.ok)throw Error(String(res.status))
  return res.json()
 }
