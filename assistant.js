@@ -23,7 +23,7 @@ async function balance(){
  const el=document.getElementById('balance')
  if(el)el.textContent=balanceLabel()
 }
-function balanceLabel(){return wallet?(wallet.blocked?'Saldo dalam peninjauan':wallet.balance+' kredit AI tersedia'):'Saldo belum tersedia'}
+function balanceLabel(){return wallet?(wallet.blocked?'Saldo dalam peninjauan':wallet.unlimited?'∞ Kredit AI admin · kuota penyedia tetap berlaku':wallet.balance+' kredit AI tersedia'):'Saldo belum tersedia'}
 function assist(i,key,tailor=false){
  if(tailor&&!model.vacancy?.trim())return alert('Isi lowongan tujuan terlebih dahulu.')
  if(inFlight)return
@@ -42,8 +42,8 @@ function assist(i,key,tailor=false){
  proposalContext={target,original,key,action,i,tab,model}
  const local=tailor?'':btn('Saran lokal · Gratis','d.close();localAssist('+i+',\''+key+'\')','')
  const online=auth&&cfg.ai
- show(tailor?'Sesuaikan profil dengan lowongan':action==='bullet'?'AI Bullet Enhancer':'Asisten CV',online?
- (tailor?note('Jika angka tidak cocok, AI dapat mencoba ulang tanpa angka. Maksimal 1 kredit. Periksa pengalaman dan keahlian. Hapus masa kerja yang tidak relevan dan pertahankan baris LOWONGAN. Sasaran 3 kalimat, 40–65 kata.'):'')+'<strong id="balance" aria-live="polite">'+balanceLabel()+'</strong><label>Teks yang akan dikirim ke AI<textarea id="aiInput" maxlength="2400" style="width:100%;height:150px">'+esc(text)+'</textarea></label>'+note('Hapus nama dan data pribadi. Hanya teks di atas yang dikirim ke AI. Hasil valid menggunakan 1 kredit meski tidak diterapkan.')+row(local+btn('Setuju dan kirim · 1 kredit','requestAI()')):
+ show(tailor?'Sesuaikan profil dengan lowongan':action==='bullet'?'Perbaiki Tanggung Jawab':'Asisten CV',online?
+ (tailor?note('Jika angka tidak cocok, AI dapat mencoba ulang tanpa angka. Tarif reguler maksimal 1 kredit. Periksa pengalaman dan keahlian. Hapus masa kerja yang tidak relevan dan pertahankan baris LOWONGAN. Sasaran 3 kalimat, 40–65 kata.'):'')+'<strong id="balance" aria-live="polite">'+balanceLabel()+'</strong><label>Teks yang akan dikirim ke AI<textarea id="aiInput" maxlength="2400" style="width:100%;height:150px">'+esc(text)+'</textarea></label>'+note('Hapus nama dan data pribadi. Hanya teks di atas yang dikirim ke AI. Tarif reguler 1 kredit per hasil valid meski tidak diterapkan. Admin tanpa batas memakai 0 kredit.')+row(local+btn('Setuju dan kirim · cek tarif','requestAI()')):
  note(!client?'Mode lokal. Saran dasar dibuat di perangkat tanpa mengirim data.':!auth?'Masuk untuk menggunakan kredit AI.':'Layanan AI belum diaktifkan.')+row(local+(client&&!auth?btn('Masuk',"d.close();login('profil')" ):'')))
  if(online)balance()
 }
@@ -59,7 +59,7 @@ async function requestAI(){
  try{
   const res=await api('/ai',payload)
   if(inFlight!==payload)return
-  show('Tinjau saran',note('1 kredit digunakan. Pastikan jabatan, angka, dan fakta sesuai.')+'<p style="white-space:pre-wrap">'+esc(text)+'</p><label>Saran AI<textarea id="suggestion" style="width:100%;height:170px">'+esc(res.text)+'</textarea></label>'+row(btn('Abaikan','d.close()','')+btn('Terapkan','acceptAI()')))
+  show('Tinjau saran',note((res.cost??1)+' kredit digunakan. Pastikan jabatan, angka, dan fakta sesuai.')+'<p style="white-space:pre-wrap">'+esc(text)+'</p><label>Saran AI<textarea id="suggestion" style="width:100%;height:170px">'+esc(res.text)+'</textarea></label>'+row(btn('Abaikan','d.close()','')+btn('Terapkan','acceptAI()')))
   window.acceptAI=()=>{
    if(model!==ctx.model||tab!==ctx.tab||at(ctx.i)!==ctx.target||(ctx.target[ctx.key]||'')!==ctx.original)return show('Draf berubah',note('Ulangi permintaan dari isian terbaru.'))
    const value=document.getElementById('suggestion').value.trim()
@@ -85,7 +85,7 @@ async function cancelAI(){
  let msg='Periksa saldo di Akun. Kredit yang masih tertahan dipulihkan saat saldo diperiksa setelah 10 menit.'
  try{
   const v=await api('/ai',{id:req.id,action:req.action,cancel:true})
-  msg=v.state==='released'?'Kredit dikembalikan.':'Hasil sudah diproses. Satu kredit digunakan.'
+  msg=v.state==='released'?'Kredit dikembalikan.':'Hasil sudah diproses. Periksa saldo.'
  }catch{}
  if(d.open&&d.textContent.includes('Membatalkan'))show('Permintaan dihentikan',note(msg))
  balance()
@@ -96,7 +96,7 @@ function careerAI(action){
  const title={ats:'Ulasan ATS',match:'Cocokkan lowongan',letter:'Surat lamaran',email:'Email lamaran'}[action]
  const context=['ats','match'].includes(action)?$('#keys').value:[role||data[1],org].filter(Boolean).join(' · ')
  const value=[context,data[4],...(['letter','email'].includes(action)?[data[5],data[6],data[7]]:[])].filter(Boolean).join('\n').slice(0,2300).replace(/\S+@\S+|(?:https?:\/\/|www\.)\S+|(?:\+?\d[ .()-]*){8,}/gi,'[disamarkan]')
- show(title,note('Tambahkan pengalaman relevan dan persyaratan lowongan. Hapus nama dan data kontak. Hanya isi kotak ini yang akan dikirim.')+'<textarea id="careerInput" style="height:220px;width:100%" maxlength="2400">'+esc(value)+'</textarea>'+btn('Pilih dan tinjau penyedia · 1 kredit',"runCareer('"+action+"')"))
+ show(title,note('Tambahkan pengalaman relevan dan persyaratan lowongan. Hapus nama dan data kontak. Hanya isi kotak ini yang akan dikirim.')+'<textarea id="careerInput" style="height:220px;width:100%" maxlength="2400">'+esc(value)+'</textarea>'+btn('Pilih dan tinjau penyedia',"runCareer('"+action+"')"))
 }
 async function runCareer(action){
  const text=$('#careerInput').value.trim()
@@ -107,7 +107,7 @@ async function runCareer(action){
  try{
   const r=await api('/ai',req)
   if(inFlight!==req)return
-  show('Tinjau hasil',note('1 kredit · '+esc(r.provider)+'. Periksa semua fakta sebelum menggunakan hasilnya.')+'<textarea id="careerOut" style="height:260px;width:100%">'+esc(r.text)+'</textarea>'+($('#letterText')?btn('Gunakan sebagai draf',"compose("+(action==='email'?1:0)+",document.getElementById('careerOut').value);d.close()"):btn('Tutup','d.close()')))
+  show('Tinjau hasil',note((r.cost??1)+' kredit · '+esc(r.provider)+'. Periksa semua fakta sebelum menggunakan hasilnya.')+'<textarea id="careerOut" style="height:260px;width:100%">'+esc(r.text)+'</textarea>'+($('#letterText')?btn('Gunakan sebagai draf',"compose("+(action==='email'?1:0)+",document.getElementById('careerOut').value);d.close()"):btn('Tutup','d.close()')))
  }catch(e){if(inFlight===req)e.message==='402'?emptyCredits():show('Permintaan dihentikan',note(aiMessage15(e.message))+(['letter','email'].includes(action)?btn('Buat draf lokal gratis','d.close();compose('+(action==='email'?1:0)+')') :''))}
  finally{if(inFlight===req)inFlight=null;balance()}
 }

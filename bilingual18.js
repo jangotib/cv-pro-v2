@@ -92,10 +92,10 @@ async function askTranslation(index){
  }
  if(!parts.length)return show('Terjemahan',note('Tidak ada baris otomatis yang tertunda. Gunakan Translate section untuk versi lama atau kosongkan kolom Inggris yang ingin diterjemahkan kembali.'))
  if(index!==undefined&&legacy18(index)&&!confirm('Ganti teks Inggris lama untuk bagian ini setelah semua baris berhasil?'))return
- const {labels}=await api('/selection',{action:'translate'})
+ const {labels,unlimited}=await api('/selection',{action:'translate'})
  if(!labels?.length)throw Error('503')
  if(model!==draft||inFlight)return
- show('Terjemahkan CV',note(esc(labels.join(' → '))+' · Maksimal '+parts.filter(p=>p.text.length>=3).length+' kredit. Satu kredit per bagian berhasil. Pengulangan internal tanpa biaya kredit tambahan. Periksa data sensitif. Pertahankan kode dan urutan baris.')+parts.map(p=>p.unique.length?'<label>'+titles18[p.i]+'<textarea style="width:100%;min-height:95px" id=tr'+p.i+'>'+esc(p.text)+'</textarea></label>':'').join('')+btn('Setuju dan terjemahkan','send14(this)')+'<p id=progress14 aria-live=polite></p>')
+ show('Terjemahkan CV',note(esc(labels.join(' → '))+(unlimited?' · Admin 0 kredit.':' · Maksimal '+parts.filter(p=>p.text.length>=3).length+' kredit. Satu kredit per bagian berhasil.')+' Pengulangan internal tanpa biaya kredit tambahan. Periksa data sensitif. Pertahankan kode dan urutan baris.')+parts.map(p=>p.unique.length?'<label>'+titles18[p.i]+'<textarea style="width:100%;min-height:95px" id=tr'+p.i+'>'+esc(p.text)+'</textarea></label>':'').join('')+btn('Setuju dan terjemahkan','send14(this)')+'<p id=progress14 aria-live=polite></p>')
  window.send14=async button=>{
   if(inFlight||draft!==model||button.disabled)return
   for(const p of parts){

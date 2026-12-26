@@ -21,9 +21,9 @@ async function run(task){
 }
 async function api(path,body){
  if(path==='/ai'&&body?.consent&&!body.cancel&&!body.approved){
-  const {labels}=await api('/selection',{action:body.action})
+  const {labels,unlimited}=await api('/selection',{action:body.action})
   if(!labels?.length){alert('Tidak ada model aktif untuk fitur dan paket ini.');throw Error('503')}
-  if(inFlight!==body||!confirm('Izinkan pengiriman teks terpilih ke penyedia berikut secara berurutan jika diperlukan?\n'+labels.join(' → ')+'\nMaksimal 1 kredit untuk hasil valid. Batalkan bila teks memuat data pribadi.'))throw Error('declined')
+  if(inFlight!==body||!confirm('Izinkan pengiriman teks terpilih ke penyedia berikut secara berurutan jika diperlukan?\n'+labels.join(' → ')+'\n'+(unlimited?'Admin · 0 kredit internal.':'Maksimal 1 kredit untuk hasil valid.')+(labels.length===1?' Tidak ada model cadangan.':'')+' Batalkan bila teks memuat data pribadi.'))throw Error('declined')
   body.approved=labels
  }
  const {data:{session}}=await client.getSession()

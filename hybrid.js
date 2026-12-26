@@ -78,7 +78,7 @@ async function scanCV(){
   }
   if(!results.join('').trim())throw Error()
   raw.value=results.join('\n');inspectImport()
-  msg.textContent='OCR selesai. Periksa kembali nama, nomor, tahun, dan urutan kolom.'
+  $('#source20').open=false;msg.textContent='OCR selesai. Periksa kembali nama, nomor, tahun, dan urutan kolom.'
  }catch{msg.textContent='OCR belum berhasil. Gunakan gambar jelas atau PDF maksimal 6 halaman. Teks sebelumnya tetap tersedia.'}
  finally{scan.disabled=input.disabled=false;worker?.terminate();pdf?.destroy()}
 }
@@ -111,7 +111,7 @@ async function classifyCV(){
   const res=await api('/ai',req)
   if(inFlight!==req)return
   const labels=JSON.parse(res.text)
-  show('Tinjau judul bagian',note('1 kredit digunakan. Judul membantu pemetaan di perangkat. Isi CV tetap menggunakan teks asli.')+
+  show('Tinjau judul bagian',note((res.cost??1)+' kredit digunakan. Judul membantu pemetaan di perangkat. Isi CV tetap menggunakan teks asli.')+
    labels.map(([i,k])=>'<label class="tick"><input type=checkbox checked data-map="'+i+'">'+esc(ctx.lines[i])+' → '+esc(k)+'</label>').join('')+
    row(btn('Abaikan','d.close()','')+btn('Tinjau hasil impor','acceptHeadings()')))
   window.acceptHeadings=()=>{

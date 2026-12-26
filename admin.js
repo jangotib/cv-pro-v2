@@ -115,7 +115,12 @@ function hub(r,features,daily){
  '<button type="button" class="aMain" onclick="Ops.tryModel('+i+',this)">Uji & simpan model</button><output aria-live="polite" id="bench'+i+'"></output></div>'
  }).join('')+'</div>'
  }).join('')
- const rules=Object.entries(features).map(([k,v])=>tips(v,['free','paid'].map(t=>'<label>'+(t==='free'?'Paket gratis':'Paket aktif')+'<input type="hidden" name="'+k+t+'" value="'+safe(r.rules[k][t])+'"></label><div id="seq'+k+t+'"></div>').join('')+field(k+'prompt','Petunjuk tambahan untuk fitur ini',r.rules[k].prompt,'area'))).join('')
+ function readiness(k,t){
+ const candidates=r.rules[k][t].split(',').map(x=>r.models[+x-1]).filter(m=>m?.enabled&&m.provider!=='OpenRouter'&&data.configured?.includes(m.provider)&&!data.paused?.[m.provider]&&!data.modelPaused?.[m.provider+'/'+m.model]&&(m.free||data.paidSwitch&&r.budget>0&&r.mode!=='Gratis'&&(t==='paid'||r.mode==='Premium')))
+ const n=new Set(candidates.map(m=>m.provider)).size
+ return '<p style="color:'+(n<2?'#924400':'#16644b')+'">'+(n===0?'Tidak ada rute aktif':n===1?'Tanpa cadangan lintas penyedia':n+' penyedia terkonfigurasi')+' · periksa batas harian</p>'
+ }
+ const rules=Object.entries(features).map(([k,v])=>tips(v,['free','paid'].map(t=>'<label>'+(t==='free'?'Paket gratis':'Paket aktif')+'<input type="hidden" name="'+k+t+'" value="'+safe(r.rules[k][t])+'"></label><div id="seq'+k+t+'"></div>'+readiness(k,t)).join('')+field(k+'prompt','Petunjuk tambahan untuk fitur ini',r.rules[k].prompt,'area'))).join('')
  return css+form('ai','main',general+cards+'<div class="aBox"><h4>Urutan per fitur</h4><p>Pilihan teratas dicoba dahulu. Maksimal tiga model. Pengguna menyetujui tujuan pengiriman terlebih dahulu. Kosongkan untuk menonaktifkan.</p>'+rules+tips('Petunjuk umum',field('prompt','Gaya penulisan untuk semua fitur teks',settings('ai').prompt||'','area'))+'</div><p>Tombol di bawah menyimpan semua pengaturan. Perubahan model aktif diuji dengan teks fiktif dan memakai kuota penyedia.</p>')+'<h4>200 percobaan terakhir</h4>'
 }
 function sequences(){
