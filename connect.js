@@ -79,10 +79,10 @@ function resumeSession(){if(client)run(async()=>{
 function freePDF(){
  sync()
  if(!data[0]?.trim())return show('Isi nama terlebih dahulu',linkTo('editor','Buka editor'))
- const m=model,c={...m.profile,template:'T0',photo:'',idn:[4,6,5,7,8,9].map(n=>data[n]),seq:[[0,1,2,4,3,5],[0,2,3,1,5,4],[0,3,4,2,1,5]][m.k]}
+ const m=model,c={...m.profile,template:'T0',photo:'',idn:[4,6,5,7,8,9].map(n=>data[n]),pref21:m.pref21,seq:[[0,1,2,4,3,5],[0,2,3,1,5,4],[0,3,4,2,1,5]][m.k]}
  try{
  const pdf=CVP.pdf(c,'id'),a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob([Uint8Array.from(pdf,x=>x.charCodeAt(0))],{type:'application/pdf'}));a.download='CV-ATS-Klasik.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ a.href=URL.createObjectURL(new Blob([Uint8Array.from(pdf,x=>x.charCodeAt(0))],{type:'application/pdf'}));a.download=file21(m,'cv');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  }catch(e){show('PDF belum siap',note(esc(e.message)))}
 }
 
@@ -140,7 +140,7 @@ async function export11(kind){
  const r=await api('/document',args);if(!p.lockedName){await loadPasses11();renderPage()}
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(r.pdf),x=>x.charCodeAt(0))],{type:'application/pdf'}))
- a.download='CV-Pro-'+kind+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ a.download=r.filename||file21(model,kind);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  }catch(e){alert(({403:'Periksa masa akses dan CV asal di Akun.',409:'Versi atau status berubah. Buka kembali draf dari Akun.',422:'Periksa isian CV, bahasa, surat dan template.'})[e.message]||'Unduhan tertunda. Cek koneksi dan Riwayat. Jangan bayar lagi.')}
  finally{busy=paying=false}
 }
@@ -179,4 +179,9 @@ async function correctName13(){
  alert('Nama dikoreksi. Sesuaikan nama pada teks surat dan profil bila perlu, lalu unduh ulang dari editor.')
  }catch(e){alert(e.message==='422'?'Gunakan nama berbeda, 2–120 karakter, tanpa angka.':'Koreksi belum dikonfirmasi. Muat ulang Akun sebelum mencoba lagi.')}
  finally{busy=false}
+}
+
+function file21(m,kind){
+ if(!kind.startsWith('cv'))return 'CV-Pro-'+kind+'.pdf'
+ return 'CV_'+[m.profile.nama||'Nama',kind==='cv_en'&&m.english?.[0]||m.profile.roleidn||'Posisi'].map(x=>String(x).replace(/[^\p{L}\p{N}]+/gu,'_').slice(0,70)).join('_')+'.pdf'
 }

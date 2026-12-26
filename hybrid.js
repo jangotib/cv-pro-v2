@@ -173,7 +173,7 @@ async function checkPayment(id,download=false){
   if(download){
    const a=document.createElement('a')
    a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(res.pdf),x=>x.charCodeAt(0))],{type:'application/pdf'}))
-   a.download='CV-Pro-'+download+'-'+id+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000)
+   a.download=res.filename||'CV-Pro-'+download+'-'+id+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000)
   }else if(res.status==='ready'){await loadPasses11();go('riwayat');balance()}
   else if(res.status==='pending'&&res.qr){show('QRIS Sandbox',note('CV2-'+esc(id)+' · Simulator saja'));content.append(qrImage(res.qr))}
   else show('Status pesanan',note(esc(paymentNames[res.status]||'Belum dikonfirmasi')))

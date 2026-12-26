@@ -81,7 +81,7 @@ function show(t,s){content.innerHTML='<h2>'+t+'</h2>'+s;d.showModal();d.scrollTo
 @media(max-width:950px){.lane{position:static;max-height:none}.folio mark{font-size:10vw}.steps button{font-size:12px;padding:8px}.tile{padding:6px}}
 @media(max-width:640px){.recommend,.fields{grid-template-columns:1fr}.steps{display:grid;grid-template-columns:1fr 1fr}.steps button{text-align:left}.panel .mini{padding:7px}.panel input,.panel textarea,.panel select{font-size:16px}}
 @media print{.stage>.folio{display:block!important;break-after:page;margin:0;box-shadow:none}.folio:last-child{break-after:auto}.folio mark{print-color-adjust:exact;font-size:25mm}@page{size:A4;margin:0}}
-<style>@media print{body>*{display:none!important}body:before{content:"Gunakan tombol Unduh PDF di menu Paket."}}#raw{width:100%}#importReview,#resumeStatus,#resumeActions,.reviewG{overflow-wrap:anywhere}.reviewG{max-height:45vh;overflow:auto}.reviewG details{padding:10px 0;border-bottom:1px solid #dde3ff}.reviewG summary{cursor:pointer;font-weight:600}@media(max-width:600px){#resumeActions button,#uploadCV,#importReview select,.reviewG select{width:100%;min-width:0}#importReview{font-size:15px}}input[type=file]{max-width:100%}</style>
+<style>@media print{body>*{display:none!important}body:before{content:"Gunakan tombol Unduh PDF di menu Paket."}}.folio{overflow:hidden}#raw{width:100%}#importReview,#resumeStatus,#resumeActions,.reviewG{overflow-wrap:anywhere}.reviewG{max-height:45vh;overflow:auto}.reviewG details{padding:10px 0;border-bottom:1px solid #dde3ff}.reviewG summary{cursor:pointer;font-weight:600}@media(max-width:600px){#resumeActions button,#uploadCV,#importReview select,.reviewG select{width:100%;min-width:0}#importReview{font-size:15px}}input[type=file]{max-width:100%}</style>
 </style>
 <section id=workspace hidden></section>
 <script src="config.js"></script><script src="auth.js"></script><script src="unpack.js"></script><script src="assistant.js"></script><script src="connect.js"></script><script src="ocr/tesseract.min.js"></script><style>
@@ -501,6 +501,48 @@ var CVP = (() => {
           ? c.photo
           : "",
       pages = [];
+const pref=c.pref21||{},baseContacts=contacts.length
+if(pref.show===true){
+ const value=typeof pref.value==='string'?pref.value.trim().slice(0,64):''
+ const tag=({age:eng?'Age':'Usia',year:eng?'Birth year':'Tahun lahir',birth:eng?'Place and date of birth':'Tempat dan tanggal lahir'})[pref.type]
+ if(value&&typeof tag==='string')contacts.push(tag+': '+value)
+ if(typeof pref.status==='string'&&pref.status.trim())contacts.push('Status: '+pref.status.trim().slice(0,35))
+}
+if(pref.goal){
+ if(pref.manager)c.seq=[0,2,5,3,1,4]
+ if(['BUMN','CPNS'].includes(pref.goal))c.seq=[1,2,5,3,4,0]
+ else if(pref.goal==='Email'&&pref.industry==='Kreatif')c.seq=[0,4,3,2,1,5]
+ else if(pref.goal==='Cetak'&&!pref.manager)c.seq=[0,2,1,3,4,5]
+ else if(pref.goal==='Portal'&&pref.industry==='TI')c.seq=[0,3,2,4,1,5]
+}
+if([0,6,10,11,12].includes(t)){
+ const margin=t===6?68:60,width=595-2*margin,accent=({0:'#151515',6:'#7154aa',10:'#115753',11:'#192645',12:'#633975'})[t]
+ let y=margin,q=[]
+ const line=(s,z,b=false,center=false,color=ink)=>{
+  if(y+z>842-margin){y=margin;q=[]}
+  if(!q.length)pages.push(q)
+  q.push({x:center?(595-measure(s,z,b))/2:margin,y:y+z,s,z,b,color})
+  y+=z*1.35
+ }
+ const block=(s,z,b,center,color)=>wrap(s,width*.96,z,b).forEach(a=>line(a,z,b,center,color))
+ block(name,t===6?17:20,true,t===0,accent)
+ block(role,12,true,t===0)
+ block(contacts.join(' | '),10,false,t===0)
+ for(const j of c.seq||[0,2,1,3,4,5]){
+  if(!String(f[j]||'').trim())continue
+  y+=11
+  if(y+41>842-margin){q=[];y=margin}
+  const title=labels[+eng][j]
+  line([0,11].includes(t)?title.toUpperCase():title,t===10?14:12,true,false,accent)
+  if([0,12].includes(t))q.push({r:[margin,y,width,0.65],color:accent})
+  y+=4
+  for(const s of f[j].split('\n')){
+   if(!s.trim()){y+=5;continue}
+   block(s,t===6?10:11,t===11&&s.includes(' | '))
+  }
+ }
+ return pages
+}
 if(t>=10){
  const j=t-10,primary=['#115753','#192645','#633975','#663834','#174268','#164d65','#1c5046','#772544','#202c42','#3b3673'][j],pop=['#149989','#3874ca','#be5577','#bc7951','#ed8523','#10adc0','#cc9862','#ed8466','#8a9db1','#8262d4'][j],soft=['#e5f4f0','#ebf1fa','#f5eafa','#faf3e8','#ecf2f8','#e2f6f7','#eff5ec','#fcefeb','#eef2f6','#f0edff'][j]
  const side=[4,5,6,9].includes(j),left=j===5||j===9,serif=[3,6,8].includes(j),solid=[1,5,7].includes(j),centre=j===3,white='#ffffff',fg=solid?white:primary
@@ -664,6 +706,7 @@ if(t>=10){
         [eng ? "Phone" : "Telepon", c.hp],
         ["LinkedIn", c.link],
         [eng ? "Website" : "Portofolio", c.web],
+        ...contacts.slice(baseContacts).map(v=>[eng?"Extra":"Tambahan",v]),
       ]) {
         if (!v) continue;
         text(0, x, y + 11, label, 11, true);
@@ -1494,7 +1537,7 @@ function sync(){sync18();data=flatten(model)}
 function restore(){model=JSON.parse(data[10]);review=false;tab=0}
 function profiles(){return '<p>Pilih fokus CV untuk mengurutkan rekomendasi. Anda bisa mengubahnya kapan saja.</p><div class=recommend>'+paths.map((t,k)=>'<div class=panel><span class=kicker>0'+(k+1)+' · '+['Awal karier','Karier profesional','Alih bidang'][k]+'</span><h3>'+t+'</h3><p>'+['Dahulukan pendidikan, magang dan kegiatan organisasi.','Dahulukan pengalaman, hasil kerja dan keahlian.','Tampilkan keahlian dan proyek yang relevan dengan bidang baru.'][k]+'</p>'+row(btn('Lihat rekomendasi →','choose('+k+')')+mini('Coba contoh','tryExample('+k+')'))+'</div>').join('')+panel('<h3>Sudah punya CV?</h3><p>Buka impor untuk memeriksa hasil pembacaan dokumen.</p>'+linkTo('impor','Unggah CV lama →'))+'</div>'+note('Mengubah profil mempertahankan semua isian. Gunakan Kosongkan di editor untuk mulai dari nol.')}
 function tryExample(k){show('Gunakan data contoh?',note('Contoh ini akan mengganti isi editor. Draf yang disimpan tetap tersedia.')+btn('Gunakan contoh','d.close();loadExample('+k+');review=false;tab=0;choose('+k+')'))}
-function choose(k){filtering=2;model.k=k;sync();go('koleksi')}
+function choose(k){filtering=2;model.k=k;if(model.pref21)model.pref21.manager=false;sync();go('koleksi')}
 const two=i=>[2,4,7,14,15,16,19].includes(i),hasPhoto=i=>CVP.portraits.includes(i)
 const tips=['Alur sederhana untuk beragam posisi.','Pendidikan dan kegiatan kampus.','Kontak dan riwayat mudah dipindai.','Proyek dan keahlian teknis.','Ringkasan dan rekam kepemimpinan.','Target penjualan dan pencapaian tim.','Teks ringkas dengan ruang putih.','Proyek pribadi dan tautan karya.','Riwayat jabatan tingkat senior.','Pengalaman audit dan pelaporan.','Magang, proyek kampus dan pendidikan.','Riwayat jabatan dengan hasil terukur.','Keahlian lintas bidang dan proyek relevan.','Tampilan formal dengan identitas di tengah.','Sertifikasi dan kompetensi di sisi kanan.','Perangkat teknis dipisahkan dari proyek.','Untuk layanan tamu dan hubungan pelanggan.','Riwayat kerja dengan penanda bagian.','Judul sederhana untuk lamaran lintas negara.','Keterampilan dan proyek di panel tersendiri.']
 function specimen(i){
@@ -1556,18 +1599,51 @@ function reportUsage(){
 
 let filtering=0
 const options=['Semua','Baru','Rekomendasi','Satu kolom','Dua kolom','Foto opsional','Tanpa foto','Gratis','Premium','Terpopuler']
+const ats21=i=>[0,6,10,11,12].includes(i)
+const sectors21=['Lainnya','Keuangan','TI','Pemasaran','Kreatif','Manufaktur','HR','Perbankan','Pemerintahan','Kesehatan']
+let category21='Semua'
+function prefChange21(k,v){
+ const p=model.pref21??={goal:'Portal',industry:'Lainnya'}
+ if(k==='level'){p.manager=v==='3';model.k=p.manager?1:+v}
+ else p[k]=v
+ if(k==='show'&&!v){delete p.value;delete p.status}
+ if(k==='type')delete p.value
+ sync();renderPage()
+}
+function select21(k,label,items,value){
+ return '<label>'+label+'<select onchange="prefChange21(\''+k+'\',this.value)">'+items.map((x,i)=>'<option value="'+(k==='level'?i:x)+'" '+(x===value?'selected':'')+'>'+x+'</option>').join('')+'</select></label>'
+}
+function preferences21(){
+ const p=model.pref21||{}
+ return panel('<h3>Pilih sesuai lowongan</h3><div class="fields">'+select21('industry','Industri',sectors21,p.industry)+select21('level','Pengalaman',[...paths,'Manajerial'],p.manager?'Manajerial':paths[model.k])+select21('goal','Tujuan',['Portal','Email','Cetak','BUMN','CPNS'],p.goal)+'</div>'+note(['BUMN','CPNS'].includes(p.goal)?'Ikuti format resmi instansi terlebih dahulu. Gunakan CV ini hanya jika diperbolehkan.':'Portal otomatis lebih mudah membaca satu kolom. Ikuti permintaan lowongan. Rekomendasi lokal gratis.')+row(['Semua','ATS Friendly','Kreatif'].map(x=>btn(x,"category21='"+x+"';filtering=0;renderPage()",category21===x?'blue':'')).join('')))
+}
+function recommended21(i){
+ const p=model.pref21||{},goal=p.goal||'Portal'
+ const map=[19,9,15,5,7,14,1,13,13,16]
+ const sector=map[sectors21.indexOf(p.industry)]??19
+ const list=[0,p.manager?11:[10,11,12][model.k],['BUMN','CPNS'].includes(goal)?13:sector]
+ if(p.manager)list.push(4,8)
+ if(goal==='Cetak')list.push(1)
+ if(goal==='Portal')list.push(6)
+ return list.includes(i)
+}
+function extra21(){
+ const p=model.pref21||{}
+ return '<details '+(p.show?'open':'')+'><summary>Data tambahan jika diminta</summary><label><input type="checkbox" '+(p.show?'checked':'')+' onchange="prefChange21(\'show\',this.checked)"> Tampilkan di CV dan PDF</label>'+(p.show?'<p>Isi hanya sesuai permintaan. Menonaktifkan akan menghapus isian tambahan pada draf ini.</p><select onchange="prefChange21(\'type\',this.value)">'+['Tanpa data lahir','Usia saja','Tahun lahir','Tempat dan tanggal lahir'].map((s,i)=>{const k=['','age','year','birth'][i];return '<option value="'+k+'" '+(k===p.type?'selected':'')+'>'+s+'</option>'}).join('')+'</select>'+(p.type?'<label>Isian<input maxlength="64" value="'+esc(p.value||'')+'" oninput="model.pref21.value=this.value;refresh()"></label>':'')+'<label>Status (opsional)<input maxlength="35" value="'+esc(p.status||'')+'" oninput="model.pref21.status=this.value;refresh()"></label>':'')+'</details>'
+}
 function tile(i){if(off.has(i))return '';
-let recommended=sets[model.k].includes(i)
-return '<article class=design><button class=look onclick="inspectCV('+i+')" aria-label="Perbesar '+titles[i]+'">'+paper(specimen(i),i,i?1:0,0).split('</div>')[0]+'</div></button><div class=caption><span class=kicker>'+String(i+1).padStart(2,'0')+' · '+(i?'Premium':'Gratis')+(recommended?' · ★ Pilihan':'')+'</span><h3>'+titles[i]+'</h3><small>'+(two(i)?'2':'1')+' kolom · '+(hasPhoto(i)?'Foto opsional':'Tanpa foto')+'</small>'+swatches(i,0)+'<small class=stat>'+count(i)+' kali · Demo sesi'+(topDesign(i)?' · Terpopuler':'')+(i>=10?' · Baru':'')+'</small><p>'+tips[i]+'</p>'+row(mini('Perbesar','inspectCV('+i+')')+btn('Gunakan','pick('+i+')'))+'</div></article>'}
+let recommended=recommended21(i)
+return '<article class=design><button class=look onclick="inspectCV('+i+')" aria-label="Perbesar '+titles[i]+'">'+paper(location.hash==='#koleksi'&&model.profile.nama?data:specimen(i),i,i?1:0,0).split('</div>')[0]+'</div></button><div class=caption><span class=kicker>'+String(i+1).padStart(2,'0')+' · '+(ats21(i)?'CV ATS Friendly':'CV Kreatif')+' · '+(i?'Premium':'Gratis')+(recommended?' · ★ Pilihan':'')+'</span><h3>'+titles[i]+'</h3><small>'+(two(i)?'2':'1')+' kolom · '+(hasPhoto(i)?'Foto opsional':'Tanpa foto')+'</small>'+swatches(i,0)+'<small class=stat>'+count(i)+' kali · Demo sesi'+(topDesign(i)?' · Terpopuler':'')+(i>=10?' · Baru':'')+'</small><p>'+tips[i]+'</p>'+row(mini('Perbesar','inspectCV('+i+')')+btn('Gunakan','pick('+i+')'))+'</div></article>'}
 function inspectCV(i){
  d.classList.add('big');d.onclose=()=>d.classList.remove('big')
- show(titles[i],swatches(i,2)+'<p>'+tips[i]+'</p>'+row(mini('← Sebelumnya','inspectCV('+((i+19)%20)+')')+btn('Gunakan','d.close();pick('+i+')')+mini('Berikutnya →','inspectCV('+((i+1)%20)+')'))+paper(specimen(i),i,i?1:0,0))}
-function collection(){let k=model.k,ls=titles.map((t,i)=>i).filter(i=>[true,i>=10,sets[k].includes(i),!two(i),two(i),hasPhoto(i),!hasPhoto(i),!i,i>0,topDesign(i)][filtering])
-return '<div class=steps>'+paths.map((t,i)=>'<button class="'+(i===k?'on':'')+'" onclick="choose('+i+')">'+t+'</button>').join('')+'</div>'+note(['Prioritas pendidikan, magang dan kegiatan kampus.','Prioritas pengalaman kerja dan keahlian.','Prioritas keahlian dan proyek lintas bidang.'][k]+' Urutan menyesuaikan struktur kolom. Rekomendasi gratis.')+row('<label>Filter koleksi<select onchange="filtering=+this.value;renderPage()">'+options.map((t,i)=>'<option value="'+i+'" '+(filtering===i?'selected':'')+'>'+t+'</option>').join('')+'</select></label><b>'+ls.length+' dari 20 desain</b>')+(ls.length?'':note('Belum ada dokumen siap dalam sesi ini.'))+'<p>Perbesar untuk melihat contoh. Gunakan untuk mencoba dengan isi CV sendiri. Pilihan Premium membuka simulasi paket berbayar. Nama ATS menunjukkan gaya tata letak, tanpa jaminan lolos seleksi.</p><div class=catalog>'+ls.map(tile).join('')+'</div>'}
+ show(titles[i],swatches(i,2)+'<p>'+tips[i]+'</p>'+row(mini('← Sebelumnya','inspectCV('+((i+19)%20)+')')+btn('Gunakan','d.close();pick('+i+')')+mini('Berikutnya →','inspectCV('+((i+1)%20)+')'))+paper(location.hash==='#koleksi'&&model.profile.nama?data:specimen(i),i,i?1:0,0))}
+function collection(){let k=model.k,ls=titles.map((t,i)=>i).filter(i=>[true,i>=10,recommended21(i),!two(i),two(i),hasPhoto(i),!hasPhoto(i),!i,i>0,topDesign(i)][filtering])
+ls=ls.filter(i=>category21==='Semua'||ats21(i)===(category21==='ATS Friendly')).sort((a,b)=>Number(recommended21(b))-Number(recommended21(a)))
+return preferences21()+'<div hidden>'+paths.map((t,i)=>'<button class="'+(i===k?'on':'')+'" onclick="choose('+i+')">'+t+'</button>').join('')+'</div>'+note(['Prioritas pendidikan, magang dan kegiatan kampus.','Prioritas pengalaman kerja dan keahlian.','Prioritas keahlian dan proyek lintas bidang.'][k]+' Urutan menyesuaikan struktur kolom. Rekomendasi gratis.')+row('<label>Filter koleksi<select onchange="filtering=+this.value;renderPage()">'+options.map((t,i)=>'<option value="'+i+'" '+(filtering===i?'selected':'')+'>'+t+'</option>').join('')+'</select></label><b>'+ls.length+' dari 20 desain</b>')+(ls.length?'':note('Belum ada dokumen siap dalam sesi ini.'))+'<p>Perbesar untuk melihat CV atau contoh jika nama belum diisi. Gunakan untuk mencoba dengan isi CV sendiri. Pilihan Premium membuka simulasi paket berbayar. Nama ATS menunjukkan gaya tata letak, tanpa jaminan lolos seleksi.</p><div class=catalog>'+ls.map(tile).join('')+'</div>'}
 function pick(i){if(off.has(i))return;idx=i;plan=right11()?codes.indexOf(right11().code):i?(plan||1):plan;go('editor')}
 function paper(a=data,i=idx,p=plan,l=lang){
 if(l&&a===data&&!Object.values(model.english||{}).some(x=>x?.trim()))return note('Belum ada teks Inggris. Klik Translate CV atau isi bagian Inggris secara manual.')
-let m=JSON.parse(a[10]),f=[4,6,5,7,8,9].map(n=>a[n]),c={...m.profile,template:'T'+i,photo:m.photo,idn:f,en:f.map((_,k)=>m.english?.[k+1]||''),roleen:m.english?.[0]||'',seq:[[0,1,2,4,3,5],[0,2,3,1,5,4],[0,3,4,2,1,5]][m.k]}
+let m=JSON.parse(a[10]),f=[4,6,5,7,8,9].map(n=>a[n]),c={...m.profile,template:'T'+i,photo:m.photo,idn:f,en:f.map((_,k)=>m.english?.[k+1]||''),roleen:m.english?.[0]||'',pref21:m.pref21,seq:[[0,1,2,4,3,5],[0,2,3,1,5,4],[0,3,4,2,1,5]][m.k]}
 try{return CVP.layout(c,l?'en':'id').map(page=>'<div class=folio>'+sheetSVG(shade(page,m.colors?.[i]))+(!p?'<mark>CV Pro</mark>':'')+'</div>').join('')}catch(e){return note(esc(e.message))}}
 function preview(){return '<div class="stage lane">'+row(btn('Indonesia','indonesia19()',lang?'':'blue')+btn('English','open18()',lang?'blue':''))+action11()+row('<b>'+titles[idx]+'</b>'+linkTo('koleksi','Ganti template →'))+swatches(idx,1)+(lang&&model.pending18?.length?note('Pending · '+esc(model.pending18.join(', '))):'')+'<div id=live>'+paper()+'</div>'+row('<small>'+plans[plan]+' · '+(plan?'Tanpa cap air':'Dengan cap air')+'</small>'+mini(lang?'Bahasa Indonesia':'English · Edit & preview',lang?'indonesia19()':'open18()'))+'</div>'}
 function refresh(){sync();$('#live').innerHTML=paper()}
@@ -1609,7 +1685,7 @@ function editor(){
 if(lang)return editor18()
 
 let body=''
-if(!tab)body='<div class=fields>'+profileFields().map(f=>control(f)).join('')+'</div>'+(CVP.portraits.includes(idx)?'<div class=portraitBox><label>Foto opsional · Potong tengah otomatis<input type=file accept="image/png,image/jpeg,image/webp" onchange="photo(this)"></label>'+(model.photo?'<img src="data:image/jpeg;base64,'+model.photo+'">'+mini('Hapus foto',"model.photo='';sync();redraw()"):'')+'</div>':'<p class=hint>Template ini tanpa foto. Pilih Fresh Graduate Formal untuk memakai foto.</p>')+mini('Kosongkan','blank()')
+if(!tab)body=extra21()+'<div class=fields>'+profileFields().map(f=>control(f)).join('')+'</div>'+(CVP.portraits.includes(idx)?'<div class=portraitBox><label>Foto opsional · Potong tengah otomatis<input type=file accept="image/png,image/jpeg,image/webp" onchange="photo(this)"></label>'+(model.photo?'<img src="data:image/jpeg;base64,'+model.photo+'">'+mini('Hapus foto',"model.photo='';sync();redraw()"):'')+'</div>':'<p class=hint>Template ini tanpa foto. Pilih Fresh Graduate Formal untuk memakai foto.</p>')+mini('Kosongkan','blank()')
 else if(tab<=5)body=(review&&tab===2?note('Impor simulasi · Periksa nama perusahaan dan periode kerja.'):'')+model.rows[tab+1].map(entry).join('')+mini('+ Tambah '+recordTitle(tab+1),'changeRow(0,2)')
 else if(tab===6)body=note('Ringkasan disusun setelah riwayat lengkap. Tampil di bagian atas CV.')+control(['vacancy','Lowongan tujuan · wajib untuk AI','Tempel deskripsi lowongan','area'])+control(['summary','Profil singkat','Tuliskan ringkasan Anda','area'])+ai('Sesuaikan CV dengan Lowongan',"assist(0,'summary',true)")
 else body=list('Template',titles[idx])+list('Profil',paths[model.k])+list('Paket',plans[plan])+note('Periksa isi dan semua halaman sebelum memilih paket.')+row(ai('Terjemahkan CV',"open18()")+linkTo('ats','Cek skor ATS')+linkTo('surat','Surat & Email'))
