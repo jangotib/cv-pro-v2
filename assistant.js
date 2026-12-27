@@ -225,7 +225,7 @@ async function buy14(b){
  const id=crypto.randomUUID(),r=await api('/checkout',{id,code:'ai50-v1',terms:'sandbox-1',amount:5000})
  area.innerHTML=note('CV2-'+esc(r.id||id)+' · '+esc(r.issue||'QRIS Sandbox'))+btn('Periksa status',"d.close();checkPayment('"+(r.id||id)+"')")
  if(r.qr)area.prepend(qrImage(r.qr))
- if(location.hash==='#tes'&&area.isConnected)watchEnglishPayment(area,r.id||id)
+ if(['#tes','#gaji'].includes(location.hash)&&area.isConnected)watchEnglishPayment(area,r.id||id)
  }catch{area.textContent='Status belum pasti. Periksa Riwayat sebelum memesan kembali.'}finally{paying=false}
 }
 let english15=false,source15=''
@@ -292,7 +292,7 @@ function watchEnglishPayment(area,id){
  message.setAttribute('role','status')
  area.append(message)
  let timer,attempt=0,running=false
- const active=()=>area.isConnected&&location.hash==='#tes'&&auth
+ const active=()=>area.isConnected&&['#tes','#gaji'].includes(location.hash)&&auth
  async function poll(){
   if(!active()||running)return
   clearTimeout(timer)
@@ -303,7 +303,7 @@ function watchEnglishPayment(area,id){
    if(!active())return
    if(res.status==='ready'){
     if(d.open)d.close()
-    await english26.init()
+    await (location.hash==='#gaji'?career26:english26).init()
     return
    }
    if(['expired','cancelled','canceled','failed','refund','deny'].includes(res.status)){
