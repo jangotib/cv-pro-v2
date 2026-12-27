@@ -46,7 +46,10 @@ async function home(){
  note('Hasil berupa perkiraan untuk CV. Tes tidak mengukur speaking dan tidak menghasilkan sertifikat. Soal dapat berulang pada tes berikutnya.')+
  '<p>Saldo '+(q.unlimited?'∞':q.balance)+' kredit</p>'+
  (s?.retry?note('Jawaban tersimpan di tab ini. Reservasi sebelumnya dilepas. Coba evaluasi kembali tanpa mengulang soal.'):'')+
- (q.labels.length&&q.balance>=q.cost||q.unlimited&&q.labels.length?button((s?.retry?'Evaluasi ulang':'Mulai Tes')+' · '+fee,'start()'):note(q.labels.length?'Kredit tidak cukup.':'Model AI belum tersedia.'))+
+ (!q.unlimited&&q.balance<q.cost
+   ? note('Tes membutuhkan '+q.cost+' kredit. Saldo Anda kurang '+(q.cost-q.balance)+' kredit.')+
+     btn('Beli Kredit AI','topup14()')
+   : q.labels.length?button((s?.retry?'Evaluasi ulang':'Mulai Tes')+' · '+fee,'start()'):note('Model AI belum tersedia.'))+
  (s?.retry?button('Hapus jawaban','cancel()'):'')+
  '<h3>Riwayat hasil</h3>'+ (history.map((r,i)=>button(new Date(r.date).toLocaleString('id-ID')+' · '+(r.level||'Belum lengkap'),'result('+i+')')).join(' ')||'Belum ada hasil.'))
 }
@@ -61,7 +64,7 @@ async function start(){
  await req('begin',{id,cost,labels,consent:true})
  s={id,cost,labels,end:Date.now()+1800000,i:0,answers:retry?s.answers:Array(42).fill('')}
  save()
- }catch{alert('Tes belum dimulai. Periksa saldo dan tarif terbaru.');return}
+ }catch(e){if(e.message==='402'||e.message==='409')return home();alert('Tes belum dimulai. Periksa saldo dan tarif terbaru.');return}
  finally{busy26=false}
  retry?finish(true):question()
 }
