@@ -95,7 +95,7 @@ function reviewIdeas23A(ctx,res){
   if(!k||seen.has(k))return false
   seen.add(k);return true
  })
- const title='<div class="writing23a"><b>'+ctx.section+'</b> · '+Number(res.cost??1)+' kredit digunakan.'
+ const title=res.local?'<div class="writing23a"><b>Referensi lokal · Gratis</b><p>'+esc(res.local)+'</p>':'<div class="writing23a"><b>'+ctx.section+'</b> · '+Number(res.cost??1)+' kredit digunakan.'
  if(!items.length)return show(ctx.heading,title+note('Semua ide sudah tercantum. Isi lama tetap dipertahankan.')+'</div>')
  const intro=skills?'Setiap pilihan menjadi satu entri keahlian. Periksa dan isi tingkat penguasaan sendiri.':'Poin terpilih ditambahkan setelah isi lama.'
  show(ctx.heading,title+'<p>Ketuk + untuk memilih ide yang benar-benar Anda lakukan. '+intro+'</p>'+
@@ -157,6 +157,11 @@ async function requestAI(){
   else reviewRewrite23A(ctx,res)
  }catch(e){
   if(inFlight===payload&&!validTarget23A(ctx))return changed23A()
+  if(inFlight===payload&&ctx.ideas&&ctx.context==='tech'&&/^(?:HTTP_\d{3}|UPSTREAM|RATE|LIMIT|NETWORK|PARAM|MODEL|PROVIDER|IDEAS|FORMAT|503)$/.test(e.message)){
+   const options=localSkills23B(focus,text)
+   const message='AI belum tersedia ('+e.message+'). '+(e.message==='503'?'Tidak ada kredit terpakai.':'Kredit dikembalikan.') 
+   if(options.length)return reviewIdeas23A(ctx,{local:message+' Pilihan berikut berasal dari daftar lokal. Pilih hanya yang Anda kuasai.',text:options.join('\n')})
+  }
   if(inFlight===payload&&ctx.tailor&&['NUMBERS','STYLE','LENGTH','RELEVANCE','SAME','FORMAT'].includes(e.message))return localProfile19(ctx)
   if(inFlight===payload&&!ctx.ideas&&ctx.action==='bullet'&&e.message==='SAME'){
    const items=text.replace(/\bberkoordinasi dengan (.+?) untuk penyelesaian ([^.,;\n]+)/gi,'menyelesaikan $2 bersama $1').replace(/\bmembuat dan menerapkan SOP\b/gi,'menyusun dan menerapkan SOP').replace(/(^|\n)([•* -]*)bertugas untuk (me\w+)/gi,(_,nl,p,v)=>nl+p+v[0].toUpperCase()+v.slice(1)).split(/\n+|(?<=\.)\s+(?=[A-Z])/).filter(x=>x.trim()).map(x=>'• '+x.replace(/^\s*[-•*]\s*/,'').trim()).join('\n')
@@ -219,6 +224,7 @@ async function buy14(b){
 }
 let english15=false,source15=''
 function aiMessage15(code){
+ if(/^HTTP_\d{3}$/.test(code))return 'Penyedia mengembalikan '+code.replace('_',' ')+'. Kredit dikembalikan.'
  const cause20={KEY:'Akses penyedia ditolak. Periksa kunci dan izin model.',RATE:'Penyedia membatasi permintaan. Tunggu atau pilih cadangan.',LIMIT:'Batas alokasi atau kuota aplikasi tercapai. Periksa Manajemen AI.',MODEL:'Model atau alamat API tidak ditemukan.',NETWORK:'Penyedia tidak terjangkau atau melewati batas waktu.',PARAM:'Penyedia menolak parameter permintaan.',UPSTREAM:'Penyedia mengembalikan kesalahan layanan.',TRUNCATED:'Jawaban terpotong. Ringkas teks.',FIELDS:'Jumlah baris, angka, bahasa atau kode pelindung tidak sesuai.',FORMAT:'Format jawaban tidak terbaca.'}
  if(Object.hasOwn(cause20,code))return cause20[code]+' Kredit dikembalikan. ('+code+')'
 
@@ -257,4 +263,19 @@ function localProfile19(ctx){
   const text=$('#suggestion').value.trim()
   if(text){m.summary=text;sync();d.close();redraw()}
  }
+}
+
+function localSkills23B(focus,text){
+ const groups=[
+ [/finance|accounting|akuntan|keuangan|pajak|tax|audit/i,['Cash Flow Management','Budgeting','SAP FI/CO','e-Faktur','Ortax','Financial Modeling','Variance Analysis','Treasury Management','Coretax DJP','SAP S/4HANA']],
+ [/data analyst|analis data|business intelligence/i,['SQL','Power BI','Tableau','Python','Data Cleaning']],
+ [/developer|programmer|software engineer/i,['Git','JavaScript','SQL','REST API','Unit Testing']],
+ [/marketing|pemasaran/i,['Google Analytics','SEO','Google Ads','Meta Ads Manager']],
+ [/desain|designer/i,['Figma','Adobe Illustrator','Adobe Photoshop','Typography']],
+ [/human resources|rekrutmen|hrd/i,['HRIS','Payroll','Talent Acquisition','Workforce Planning']]
+ ]
+ const role=focus.split('\n')[0]
+ const pool=(groups.find(([re])=>re.test(role))||groups.find(([re])=>re.test(focus)))?.[1]||[]
+ const known=new Set([text,...model.rows[4].map(r=>r.skill||'')].flatMap(x=>x.split(/\n|[;•()]|\s+&\s+/)).map(skillKey23A))
+ return pool.filter(x=>!known.has(skillKey23A(x))).slice(0,6)
 }
