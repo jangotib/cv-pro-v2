@@ -3,6 +3,7 @@ function importer(){return split(panel('<h3>Impor CV</h3><input type=file id=upl
 async function extractCV(file){
  if(!file)return
  direct20B=null
+ $('#uploadCV').origin24=null
  const msg=$('#msg'),raw=$('#raw')
  $('#uploadCV').validPDF=null;$('#uploadCV').photoCV=null;$('#resumeStatus').textContent=''
  $('#scan').disabled=false
@@ -56,11 +57,14 @@ async function extractCV(file){
  const pdf=await lib.getDocument({data:bytes,isEvalSupported:false,disableFontFace:true}).promise
  try{if(pdf.numPages>20)throw Error()
  picker.validPDF=file
+ picker.links24={}
  const pages=[];for(let i=1;i<=pdf.numPages;i++){
  const {items}=await (await pdf.getPage(i)).getTextContent()
+ if(i===1)try{picker.links24=await headerLinks24(await pdf.getPage(1),items)}catch{}
  pages.push(unique20B(items))
  }
  raw.value=((pages.length===1&&columnText(pages[0]))||pages20B(pages)).replace(/\uf0b7/g,'•').replace(/^.{1,65}[-–—]\s*Resume\s*$/gim,'').trim()
+ picker.origin24=raw.value.trim()
  }finally{await pdf.destroy()}
  }
  if(!raw.value.trim()&&picker.validPDF){msg.textContent='PDF tanpa teks. Pilih OCR lokal atau kirim PDF asli dengan persetujuan.';return}
@@ -105,7 +109,7 @@ function parseSource20A(text){
  return {position,company,note:rest.join('\n')}
  })
  }
- const skills=parts[4].join(',').split(/[,;•|]/).map(x=>x.trim()).filter(Boolean)
+ const skills=sourceGroups24(parts[4]).map(x=>x.trim()).filter(Boolean)
  if(skills.length)m.rows[4]=skills.map(skill=>({skill,category:'tech'}))
  m.k=parts[3].length?1:0;return m
 }
@@ -343,6 +347,7 @@ function filtered20B(input){
    for(const k of Object.keys(r)){
     if(k==='note'){r.note=[...new Set(r.note.split('\n').map(x=>x.trim()).filter(x=>prose(x)&&!heading.test(x)&&!company.test(x)&&!school.test(x)))].join('\n');if(!r.note)delete r.note}
     else if(k==='from'||k==='to'){if(!/^(19|20)\d\d(-(?:0[1-9]|1[0-2]))?$/.test(r[k]))delete r[k]}
+    else if(k==='skill'&&valid(r[k],500)&&!/@|https?:/i.test(r[k]))continue
     else if(!['category','current'].includes(k)&&!clean(r[k]))delete r[k]
    }
    if(r.from&&r.to&&r.from.slice(0,Math.min(r.from.length,r.to.length))>r.to){delete r.from;delete r.to}
@@ -357,7 +362,7 @@ function filtered20B(input){
     if(!school.test(r.school||'')&&school.test(r.major||''))[r.major,r.school]=[r.school,r.major]
     if(!school.test(r.school||''))continue
    }
-   if(n===4&&(!r.skill||r.skill.length>70||school.test(r.skill)||company.test(r.skill)))continue
+   if(n===4&&(!r.skill||r.skill.length>500||school.test(r.skill)||company.test(r.skill)))continue
    if(n===5&&!r.project||n===6&&!r.cert)continue
    const key=normal(JSON.stringify(r))
    if(!seen.has(key)){seen.add(key);out.push(r)}
@@ -401,7 +406,7 @@ function pages20B(pages){
 
 // Recognise section boundaries before the legacy fallback. Preserve year-only dates.
 function parseCV(input){
- const result=parseSections20C(input)
+ const result=restoreGroups24(parseSections20C(input),input)
  if(/^(ringkasan profil|professional summary|your name|nama lengkap|tentang saya|pengalaman kerja|pendidikan)$/i.test(result.profile.nama||''))delete result.profile.nama
  return result
 }
@@ -494,7 +499,7 @@ function parseSections20C(input){
    if(/^•/.test(s)&&(!skills.length||! /\([^)]*$/.test(skills.at(-1))))skills.push(s.slice(1).trim())
    else if(skills.length)skills[skills.length-1]+=s.replace(/^•\s*/,', ').replace(/^(?!,)/,' ')
   }
-  const valid=[...new Set(skills)].filter(s=>safe(s)&&s.length<110).map(s=>{const [skill,level]=s.split(' · ');return {skill,level:level||'',category:/english|bahasa/i.test(skill)?'language':'tech'}})
+  const valid=[...new Set(skills)].filter(s=>safe(s)&&s.length<=500).map(s=>{const [skill,level]=s.split(' · ');return {skill,level:level||'',category:/english|bahasa/i.test(skill)?'language':'tech'}})
   if(valid.length)m.rows[4]=valid
  }
  return m
@@ -554,13 +559,14 @@ function datedSections(lines,period,date){
   const program=course.split(/ — | \| /)[0]
   rows[2].push({school:institution.split(/ — | \| /)[0],degree:/^(S1|Sarjana|Bachelor)/i.test(program)?'S1':'',major:program.replace(/^(?:S1|Sarjana(?: \(S1\))?|Bachelor of Science in) /i,''),grade:grade?.[1].replace(',','.')||'',...timing(d)})
  }
- const add=(skill,category)=>{if(skill&&skill.length<110)rows[4].push({skill,category})}
+ const add=(skill,category)=>{if(skill&&skill.length<=500)rows[4].push({skill,category})}
  for(const [list,cat] of [[skills,'tech'],[lang,'language']]){
   const text=list.join(' ')
   if(text.includes('▪'))text.split('▪').forEach(s=>add(s.trim(),cat))
   else for(const part of text.split(/(?=(?:Keterampilan (?:Teknis|Nonteknis)|Keahlian (?:Teknis & Akuntansi|Nonteknis)|Perangkat Lunak & Alat|Technical Skills|Soft Skills|Languages|Bahasa):)/i)){
    const [label,body]=part.split(': ')
-   if(body)body.replace(/\.$/,'').split(/,\s*(?![^()]*\))/).forEach(s=>add(s,/bahasa|languages/i.test(label)?'language':/nonteknis|soft/i.test(label)?'soft':cat))
+   if(body&&!/bahasa|languages/i.test(label))add(part.trim(),/nonteknis|soft/i.test(label)?'soft':cat)
+   else if(body)body.replace(/\.$/,'').split(/,\s*(?![^()]*\))/).forEach(s=>add(s,/bahasa|languages/i.test(label)?'language':/nonteknis|soft/i.test(label)?'soft':cat))
   }
  }
  for(const s of [...cert,...mix.filter(l=>/certificate|sertifikat/i.test(l))]){
@@ -680,7 +686,7 @@ async function prepareResume21(){
     if(!raw.isConnected)return
     const response=await api('/parse-resume',req)
     if(!raw.isConnected||inFlight!==busy||raw.value.trim()!==text)return
-    const next=cleanG(resumeEditor21(response.model))
+    const next=cleanG(restoreGroups24(resumeEditor21(response.model),asPDF&&!photo?picker.origin24||'':text))
     const counts=[2,3,4,5,6].map(g=>recordTitle(g)+' · '+next.rows[g].filter(r=>Object.keys(r).length).length)
     status.textContent='Hasil siap diperiksa. '+cost+' kredit digunakan.'
     const apply=english=>{if(raw.isConnected&&picker.files[0]===file&&raw.value.trim()===text)commitResume21(next,english)}
@@ -735,4 +741,175 @@ function languageG(m,id){
  const en=(s.match(/\b(the|and|with|for|of|as|in|at|to|designed|created|managed|developed|experience|drawing|editing|graphic|designer)\b/gi)||[]).length
  const indo=(s.match(/\b(dan|di|yang|untuk|dari|sebagai|dengan|mengelola|membuat|menyusun|pengalaman|berpengalaman)\b/gi)||[]).length
  return '<label>Bahasa isi CV · periksa hasil deteksi<select id="'+id+'"><option value="id">Indonesia / campuran</option><option value="en" '+(en>=2&&en>indo*2?'selected':'')+'>English</option></select></label><small>English memakai isi asli tanpa biaya terjemahan. Pilihan Indonesia tidak menerjemahkan isi.</small>'
+}
+// Only reconstruct a group when all its contents match a source line in order.
+function sourceGroups24(lines){
+ const groups=[]
+ for(const raw of lines){
+  for(const part of raw.split(/[•▪●‣]/)){
+   const s=part.trim()
+   if(!s)continue
+   if(groups.length&&(/,$/.test(groups.at(-1))||/\([^)]*$/.test(groups.at(-1)))&&!/^[^:]{1,65}:/.test(s)&&!raw.trim().startsWith('•'))groups[groups.length-1]+=' '+s
+   else groups.push(s)
+  }
+ }
+ return groups
+}
+function restoreGroups24(m,text){
+ const norm=s=>s.toLowerCase().replace(/\s*,\s*/g,',').replace(/\s+/g,' ').trim()
+ const rows=m.rows[4]
+ const lines=sourceGroups24(text.split(/\r?\n/))
+ // A PDF can wrap even in the middle of a multiword skill.
+ const wrapped=[]
+ for(let i=0;i<lines.length;i++){
+  if(!lines[i].includes(',')&&!lines[i].includes(':'))continue
+  let combined=lines[i]
+  for(let j=i+1;j<Math.min(i+6,lines.length)&&combined.length<500;j++){
+   if(lines[j].includes(':'))break
+   combined+=' '+lines[j]
+   wrapped.unshift(combined)
+  }
+ }
+ lines.unshift(...wrapped)
+ for(const line of lines){
+  if(!line.includes(',')||line.length>500||/[@<>]|https?:/i.test(line))continue
+  const label=line.match(/^([^:]{1,65}):\s*(.+)$/)
+  const target=norm(label?label[2]:line).replace(/\.$/,'')
+  if(!target.includes(','))continue
+  for(let i=0;i<rows.length;i++){
+   const first=rows[i]
+   if(!first.skill||first.category==='language'||first.level)continue
+   let joined=''
+   for(let j=i;j<rows.length;j++){
+    const r=rows[j]
+    if(!r.skill||r.category!==first.category||r.level)break
+    joined+=(joined?',':'')+norm(r.skill)
+    if(joined.replace(/\.$/,'')===target||joined===norm(line)){
+     rows.splice(i,j-i+1,{...first,skill:line})
+     break
+    }
+    if(!target.startsWith(joined+',')&&!norm(line).startsWith(joined+','))break
+   }
+  }
+ }
+ // Restore bullet boundaries only when the entire paragraph matches the source.
+ const bullets=text.split(/\s*[•▪●‣]\s*/).slice(1).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean)
+ for(const r of [...m.rows[3],...m.rows[5]])for(const key of ['note','result']){
+  const s=r[key]
+  if(!s||s.includes('\n'))continue
+  let rest=s,found=[]
+  for(const b of bullets)if(rest.startsWith(b+' ')){found.push(b);rest=rest.slice(b.length).trimStart()}
+  if(found.length&&bullets.some(b=>b===rest||b.startsWith(rest+' ')))r[key]=[...found,rest].join('\n')
+ }
+ return structuredGroups24(m,text)
+}
+
+// Read only labeled, visible header links. Never follow a PDF action.
+async function headerLinks24(page,items){
+ const result={}
+ for(const a of await page.getAnnotations()){
+  if(a.subtype!=='Link'||!a.url||a.url.length>300||!a.rect)continue
+  let url
+  try{url=new URL(a.url)}catch{continue}
+  if(!/^https?:$/.test(url.protocol)||url.username||url.password)continue
+  const [x,y,x2,y2]=a.rect
+  const label=items.filter(t=>t.transform[4]<x2&&t.transform[4]+t.width>x&&t.transform[5]>=y-4&&t.transform[5]<=y2+4).map(t=>t.str).join('').replace(/\s/g,'')
+  if(/linkedin/i.test(label)&&/(^|\.)linkedin\.com$/i.test(url.hostname))result.link=a.url
+  else if(/port[o]?folio|website/i.test(label))result.web=a.url
+ }
+ return result
+}
+function structuredGroups24(m,source){
+ const text=source.replace(/\r/g,'').replace(/(\p{L}-)\n(?=\p{Ll})/gu,'$1').replace(/,\s*\n(?=[^•\n|]+\n[^|\n]+\|)/g,', ')
+ const section=/^(keahlian(?: utama)?|keterampilan|(?:technical )?skills|pengalaman (?:magang|kerja|organisasi|proyek)|pengalaman|work experience|internships?|experience|pendidikan|education|sertifikasi(?: & prestasi)?|certifications?|bahasa|languages|proyek|organisasi(?: & proyek)?|projects|awards|pelatihan|kontak|referensi|minat|profil singkat|ringkasan|summary)\s*:?\s*$/gim
+ const heads=[...text.matchAll(section)]
+ const normal=s=>s.replace(/\s+/g,' ').replace(/\s+,/g,',').trim()
+ const key=s=>normal(s||'').toLowerCase().replace(/[^\p{L}\d+#]/gu,'')
+ const date=s=>{
+  const g=s.trim().match(/^(?:([a-z]+)\.?\s+)?((?:19|20)\d\d)$/i)
+  if(!g)return ''
+  if(!g[1])return g[2]
+  const n='jan feb mar apr may jun jul aug sep oct nov dec'.split(' ').indexOf(g[1].slice(0,3).toLowerCase().replace(/mei|agu|ags|okt|des/,q=>({mei:'may',agu:'aug',ags:'aug',okt:'oct',des:'dec'})[q]))
+  return n<0?'':g[2]+'-'+String(n+1).padStart(2,'0')
+ }
+ const picker=typeof document==='undefined'?null:document.querySelector('#uploadCV')
+ if(picker&&picker.origin24===source.trim())Object.assign(m.profile,picker.links24)
+ const intro=text.slice(0,heads[0]?.index||0).trim().split('\n')
+ const contact=intro[2]?.split('|').map(normal)
+ if(/^(keahlian|keterampilan|skills)$/i.test(heads[0]?.[1])&&contact?.length>=4&&contact[0].includes('@')&&/^[+\d -]{8,20}$/.test(contact[1])&&/linkedin/i.test(contact[2])){
+  if(!m.profile.nama&&/^[\p{L} .'-]{3,80}$/u.test(intro[0]))m.profile.nama=intro[0]
+  if(!m.profile.roleidn&&intro[1].length<100)m.profile.roleidn=intro[1]
+  m.profile.hp=contact[1];m.profile.email=contact[0]
+  if(contact[3].includes(','))m.profile.city=contact[3]
+  if(intro.length>3&&intro.length<25&&!intro.slice(3).some(l=>/[•|@]/.test(l)))m.summary=normal(intro.slice(3).join(' '))
+ }
+ for(const [i,h] of heads.entries()){
+  const label=h[1].toLowerCase(),body=text.slice(h.index+h[0].length,heads[i+1]?.index).trim()
+  const bullets=body.split(/^\s*[•▪●‣]\s*/m).map(normal).filter(Boolean)
+  if(/^(keahlian|keterampilan|(?:technical )?skills)/.test(label)&&/^[•▪●‣]/.test(body)&&bullets.length&&bullets.every(s=>/^[^:]{2,70}:\s*\S/.test(s)&&s.length<=500&&!/[|@]/.test(s))){
+   const groups=bullets.map(skill=>({skill,category:/soft skill|interpersonal|nonteknis/i.test(skill.split(':')[0])?'soft':'tech'}))
+   const all=key(body),outside=key(text.slice(heads[i+1]?.index??text.length))
+   if(!bullets.some(s=>/^(bahasa(?! pemrograman)|languages?)\s*:/i.test(s)))m.rows[4]=groups.concat(m.rows[4].filter(r=>r.skill&&!all.includes(key(r.skill))&&(r.category==='language'||(outside.includes(key(r.skill))&&!/^(?:pengalaman|education|pendidikan|sertifikasi|work experience)/i.test(r.skill)&&!/[|@]|(?:19|20)\d{2}/.test(r.skill)&&r.skill.length<65&&r.level))))
+  }
+  if(/^(pendidikan|education)$/.test(label)){
+   const entries=[],lines=body.split('\n')
+   for(let j=1;j<lines.length;j++){
+    const head=lines[j-1].split('|').map(normal)
+    if(head.length!==2||!head[0]||!head[1])continue
+    const grade=lines[j].match(/^([SD][1-4])\s+([^|]+)\|\s*(?:IPK|GPA)\s*([\d.,/ ]+)\s*\|\s*([^|]+?)\s+[–—-]\s+(Sekarang|Present)(?:\s*\(([^)]+)\))?$/i)
+    const grad=lines[j].match(/^([^|]+)\|\s*(?:Lulus Tahun|Graduated)\s+(\d{4})$/i)
+    if(!grade&&!grad)continue
+    const old=m.rows[2].find(r=>key(r.school)===key(head[0]))
+    const item={...old,school:head[0],city:head[1]}
+    if(grade&&date(grade[4]))Object.assign(item,{degree:grade[1].toUpperCase(),major:normal(grade[2]),grade:grade[3].trim(),from:date(grade[4]),to:'',current:true,note:grade[6]||old?.note||''})
+    else if(grad)Object.assign(item,{degree:/^SMAN?\b/i.test(head[0])?'SMA':old?.degree||'',major:normal(grad[1]),from:'',to:grad[2],current:false})
+    else continue
+    entries.push(item)
+   }
+   if(entries.length)m.rows[2]=entries.concat(m.rows[2].filter(r=>(r.school||r.major)&&!entries.some(s=>key(s.school)===key(r.school))))
+  }
+  if(/^(sertifikasi|certifications?)$/.test(label)&&bullets.length&&bullets.every(b=>/^.{2,180} by [^|]{2,100}$/i.test(b)&&!/(?:19|20)\d\d/.test(b))){
+   const certs=bullets.map(b=>{
+    const [,cert,issuer]=b.match(/^(.+) by (.+)$/i)
+    const old=m.rows[6].find(r=>key(r.cert)===key(cert))
+    return {...old,cert,issuer}
+   })
+   m.rows[6]=certs.concat(m.rows[6].filter(r=>r.cert&&!certs.some(c=>key(c.cert)===key(r.cert)||key(c.cert+' by '+c.issuer)===key(r.cert))))
+  }
+  if(!/^(pengalaman|work experience|experience|internship|organisasi)/.test(label))continue
+  const g=label.includes('organisasi')?5:3
+  const name=g===5?'project':'company'
+  const lines=body.split('\n')
+  const list=[]
+  for(let j=1;j<lines.length;j++){
+   const place=lines[j-1].split('|').map(normal),role=lines[j].split('|').map(normal)
+   if(place.length!==2||role.length!==2||!place[0]||!role[0]||place[0].startsWith('•'))continue
+   const period=role[1].split(/\s+[–—-]\s+/)
+   if(period.length!==2)continue
+   const from=date(period[0]),to=date(period[1]),current=/^(sekarang|present)$/i.test(period[1])
+   if(!from||(!current&&!to)||to&&from>to)continue
+   const points=[]
+   for(let n=j+1;n<lines.length&&!lines[n].includes('|');n++){
+    const s=lines[n].trim()
+    if(/^[•▪●‣]/.test(s))points.push(s.slice(1).trim())
+    else if(points.length&&s)points[points.length-1]+=' '+s
+   }
+   if(!points.length)continue
+   const old=m.rows[g].find(r=>key(r[name])===key(place[0])&&(!r.from||from.startsWith(r.from)))
+   const entry={...old,[name]:place[0],city:place[1],position:role[0],from,to,current,note:points.join('\n')}
+   if(g===5)entry.kind='organization'
+   else{
+    if(/magang|\bintern\b/i.test(label+' '+role[0]))entry.contract='Magang'
+    if(entry.team&&key(entry.position).endsWith(key(entry.team)))entry.team=''
+    if(entry.result&&key(entry.note).includes(key(entry.result)))entry.result=''
+   }
+   list.push(entry)
+  }
+  if(list.length){
+   const unmatched=m.rows[g].filter(r=>r[name]&&!list.some(l=>key(l[name])===key(r[name])&&(!r.from||l.from.startsWith(r.from))))
+   m.rows[g]=[...list,...unmatched]
+   if(g===3)m.k=1
+  }
+ }
+ return m
 }
