@@ -77,9 +77,10 @@ function resumeSession(){if(client)run(async()=>{
  }
  if((await client.getSession()).data.session){await api('/me',{});drafts=await api('/cvs');auth=true;await loadPasses11();renderPage()}
 })}
-function freePDF(){
+function freePDF(approved=false){
  sync()
  if(!data[0]?.trim())return show('Isi nama terlebih dahulu',linkTo('editor','Buka editor'))
+ if(!approved)return proof24('cv_id',()=>freePDF(true))
  const m=model,c={...m.profile,template:'T0',photo:'',idn:[4,6,5,7,8,9].map(n=>data[n]),pref21:m.pref21,seq:[[0,1,2,4,3,5],[0,2,3,1,5,4],[0,3,4,2,1,5]][m.k]}
  try{
  const pdf=CVP.pdf(c,'id'),a=document.createElement('a')
@@ -124,7 +125,7 @@ function action11(){
  const buttons=(i===1?[['cv','Unduh CV Indonesia (PDF)']]:i===2?[['cv','Unduh CV Indonesia (PDF)'],['letter_id','Unduh Surat Indonesia (PDF)']]:[['cv_id','Unduh CV Indonesia (PDF)'],['cv_en','Unduh CV Inggris (PDF)'],['letter_id','Unduh Surat Indonesia (PDF)'],['letter_en','Unduh Surat Inggris (PDF)']]).map(([k,t])=>btn(t,"export11('"+k+"')")).join('')
  return '<div class="item"><b>'+plans[i]+' aktif · '+duration11(p)+'</b>'+note('Edit isi dan ganti template untuk CV ini. Unduh PDF menyimpan revisi tanpa bayar lagi. Terjemahan dan pratinjau Inggris tersedia. Unduh Inggris mulai Complete.')+row(buttons)+'</div>'
 }
-async function export11(kind){
+async function export11(kind,approved=false){
  const p=right11()
  if(!p||busy||paying)return
  sync()
@@ -132,6 +133,9 @@ async function export11(kind){
  if(off.has(idx))return alert('Pilih template aktif.')
  if(!model.profile.nama?.trim())return alert('Isi nama di editor.')
  if(kind.startsWith('letter_')&&!model[kind]?.trim())return alert('Simpan surat di menu Surat & Email dahulu.')
+ const need=kind.endsWith('_en')?3:kind==='letter_id'?2:1
+ if(codes.indexOf(p.code)<need)return alert('Periksa hak unduh paket.')
+ if(!approved)return proof24(kind==='cv'?'cv_id':kind,()=>export11(kind,true))
  if(!p.lockedName&&!confirm('Kunci nama '+model.profile.nama+' saat unduhan pertama? Setelah itu nama hanya dapat direvisi satu kali.'))return
  if(kind==='letter_id'&&CVP.formalPages(model.letter_id||'').length>1)return alert('Ringkas surat hingga satu halaman.')
  busy=paying=true
