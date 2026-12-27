@@ -151,7 +151,7 @@ const docKey18=(mail,en)=>(mail?'email_':'letter_')+(en?'en':'id')
 function loadLetter18(){
  if(owner18!==model){
   if(owner18){org=role=sourceJob=recipient=addr=infoDate=subjectLine=birth=durationJob=homeAddr='';attach='CV'}
-  owner18=model;isMail=false;english15=false;source15='';letter=model.letter_id||''
+  setFields23(info23());owner18=model;isMail=false;english15=false;source15='';letter=read18(false,false)
  }
 }
 function remember18(){

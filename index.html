@@ -1,4 +1,4 @@
-<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>CV Pro • V2 · 023B</title>
+<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>CV Pro • V2 · 023C</title>
 <style>
 @font-face {
   font-family: J;
@@ -84,10 +84,10 @@ function show(t,s){content.innerHTML='<h2>'+t+'</h2>'+s;d.showModal();d.scrollTo
 <style>@media print{body>*{display:none!important}body:before{content:"Gunakan tombol Unduh PDF di menu Paket."}}.folio{overflow:hidden}#raw{width:100%}#importReview,#resumeStatus,#resumeActions,.reviewG{overflow-wrap:anywhere}.reviewG{max-height:45vh;overflow:auto}.reviewG details{padding:10px 0;border-bottom:1px solid #dde3ff}.reviewG summary{cursor:pointer;font-weight:600}@media(max-width:600px){#resumeActions button,#uploadCV,#importReview select,.reviewG select{width:100%;min-width:0}#importReview{font-size:15px}}input[type=file]{max-width:100%}</style>
 </style>
 <section id=workspace hidden></section>
-<script src="config.js"></script><script src="auth.js"></script><script src="unpack.js"></script><script src="assistant.js?v=023B"></script><script src="connect.js?v=023A"></script><script src="ocr/tesseract.min.js"></script><style>
+<script src="config.js"></script><script src="auth.js"></script><script src="unpack.js"></script><script src="assistant.js?v=023C"></script><script src="connect.js?v=023C"></script><script src="ocr/tesseract.min.js"></script><style>
 #records:has(.ops){min-width:0;max-width:100%}.ops{display:grid;grid-template-columns:180px minmax(0,1fr);gap:24px;font-size:15px}.ops aside{background:#f1f5ff;border-radius:16px;padding:9px;align-self:start}.ops button{padding:10px 13px;margin:2px;background:#eaf0ff;color:#173ba4;font:inherit;font-weight:600;border:0;border-radius:9px;cursor:pointer}.ops aside button{display:block;text-align:left;width:100%;background:transparent}.ops button:hover,.ops button.on,.ops form button{background:#1649d7;color:white}.ops section{min-width:0;padding:0;margin:0}.ops p{font-size:14px;color:#536583}.ops form,.opsTools,.opsCards{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin:16px 0}.ops form{padding:18px;border:1px solid #dae2fa;border-radius:15px}.ops form b,.ops label:has(textarea){width:100%}.ops label,.opsTools input,.opsTools select{flex:1 1 135px;min-width:0}.ops input,.ops select,.ops textarea{display:block;width:100%;padding:10px;border-radius:8px;border:1px solid #c7d3ef;font:inherit}.ops textarea{min-height:100px}.ops input[type=checkbox]{width:22px;height:22px}.opsCards div{background:#f3f7ff;padding:16px;flex:1 1 135px;border-radius:14px}.opsCards strong{display:block;font-size:22px;color:#1649d7}.opsBar{display:flex;gap:10px;align-items:center;margin:10px 0;font-size:13px}.ops meter{flex:1;min-width:15px;height:19px}.ops td,.ops th{padding:11px;text-align:left;border-bottom:1px solid #ddd;min-width:100px;max-width:285px;overflow-wrap:anywhere}.ops th{background:#edf3ff}.ops table{width:100%;font-size:14px}
 @media(max-width:800px){.ops{display:block}.ops aside{display:flex;overflow:auto;margin-bottom:20px}.ops aside button{white-space:nowrap}.ops form{padding:10px}}
-</style><script src="admin.js?v=022"></script><script src="hybrid.js"></script><script src="bilingual18.js?v=023"></script><script src="import.js"></script><link rel="stylesheet" href="editor23.css?v=023A"><script src="editor23.js?v=023A"></script><script>
+</style><script src="admin.js?v=022"></script><script src="hybrid.js"></script><script src="bilingual18.js?v=023C"></script><script src="import.js"></script><link rel="stylesheet" href="editor23.css?v=023A"><script src="editor23.js?v=023A"></script><script>
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],W=$('#workspace'),H=$('header'),F=$('footer')
 W.after(F);H.insertAdjacentHTML('beforebegin','<div class=shell></div>');$('.shell').append(H)
 const land=all('body>.hero,body>.strip,body>.block'),gallery=all('#template button'),titles=["ATS Klasik", "Fresh Graduate Formal", "Administrasi Profesional", "Teknik & Proyek", "Manajerial Modern", "Sales & Marketing", "ATS Minimalis", "Kreatif & Portofolio", "Eksekutif Profesional", "Keuangan & Akuntansi", "ATS Fresh Graduate", "ATS Berpengalaman", "ATS Alih Karier", "Formal Indonesia", "Industri & Manufaktur", "Digital & Teknologi", "Pelayanan & Hospitality", "Retail & Kasir", "Profesional Internasional", "Modern Serbaguna","ATS Data & TI", "ATS Audit", "ATS Administrasi", "ATS Operasional", "ATS Klinis", "Studio Editorial", "Arsitektur Linear", "Komunikasi Publik", "Konsultan Strategi", "Hospitalitas Elegan"],imgs=gallery.map(x=>x.firstChild.src)
@@ -1012,9 +1012,21 @@ if(t>=10){
     return pages;
   }
   // Serialize drawing primitives as searchable PDF text, never as a page screenshot.
-  function letterPages(content,l){ return formalPages(content) }
+  function letterPages(content,l,theme){
+ const pages=formalPages(content)
+ if(theme?.match){
+ const t=theme.t,base=['#151515','#764c39','#537572','#bc7608','#303b50','#00458c','#7154aa','#13797e','#262d39','#202e50','#115753','#192645','#633975','#663834','#174268','#164d65','#1c5046','#772544','#202c42','#3b3673','#144776','#234537','#303743','#763825','#126267','#6b2144','#104555','#333b84','#263653','#5c3725'][t]||'#192645'
+ const color=shade([{color:base,b:true}],theme.p)[0].color
+ for(const page of pages){
+ for(const item of page)if(item.b)item.color=color
+ page.unshift({r:[0,0,595,12],color},{r:[0,835,595,7],color})
+ if([2,4,7,14,15,16,19,26].includes(t))page.unshift({r:[0,0,10,842],color})
+ }
+ }
+ return pages
+}
   function pdf(c, l) {
-    const pages = c.previewLetter?letterPages(c.previewLetter,l).map(pg=>[...pg,{s:"CV Pro | Preview",x:435,y:810,z:10,color:"#66738A"}]):layout(c,l).map(pg=>[...shade(pg,model.colors?.[0]),{s:"Dibuat dengan CV Pro",x:451,y:827,z:9,b:true,color:"#66738A"}]),
+    const pages = c.previewLetter?letterPages(c.previewLetter,l,c.theme).map(pg=>[...pg,{s:"CV Pro | Preview",x:435,y:810,z:10,color:"#66738A"}]):layout(c,l).map(pg=>[...shade(pg,model.colors?.[0]),{s:"Dibuat dengan CV Pro",x:451,y:827,z:9,b:true,color:"#66738A"}]),
       objs = [
         "<< /Type /Catalog /Pages 2 0 R >>",
         "",
@@ -1744,23 +1756,71 @@ function updateSite(site){
  policy.kontak[1]=(site.name?'<b>'+esc(site.name)+'</b><br>':'')+(raw.trim()?esc(raw).replaceAll('\n','<br>'):originalPolicy.kontak)+'<br><br>'+(wa?'<a class=btn href="https://wa.me/'+wa+'" target="_blank" rel="noopener noreferrer">WhatsApp</a> ':'')+(mail?'<a class=btn href="mailto:'+esc(mail)+'">Kirim email</a>':'')+'<br>Untuk bantuan, sertakan ID pesanan tanpa PIN atau OTP.'
 }
 let letter='',org='',role='',answer='',sourceJob='',recipient='',attach='CV',isMail=false,addr='',infoDate='',subjectLine='',birth='',durationJob='',homeAddr=''
+const commonDocs=['CV','Fotokopi ijazah','Transkrip nilai','Sertifikat kompetensi','Surat pengalaman kerja','Portofolio','Pasfoto','Fotokopi KTP','SKCK','Surat keterangan sehat']
+function info23(){
+ return model.application23??={docs:['CV'],custom:[],style:'plain'}
+}
+function docs23(){
+ const a=info23()
+ return '<fieldset style="border:1px solid #dae2f6;border-radius:14px;min-width:0"><legend>Lampiran</legend>'+[...commonDocs,...a.custom].map((s,i)=>'<label class=tick style="display:flex;padding:6px;gap:9px"><input type=checkbox style="width:auto;margin:0" onchange="toggle23('+i+',this.checked)" '+(a.docs.includes(s)?'checked':'')+'>'+esc(s)+'</label>').join('')+'<small>Centang hanya berkas yang dikirim. Sertakan dokumen pribadi hanya jika diminta.</small><input id=custom23 maxlength=90 placeholder="Nama lampiran khusus">'+mini('+ Tambahkan lampiran','add23()')+'</fieldset>'
+}
+function toggle23(i,on){
+ const a=info23(),s=[...commonDocs,...a.custom][i]
+ a.docs=a.docs.filter(x=>x!==s);if(on)a.docs.push(s);sync()
+}
+function add23(){
+ const a=info23(),s=$('#custom23').value.trim()
+ if(!s)return alert('Isi nama lampiran khusus.')
+ const list=[...commonDocs,...a.custom],i=list.findIndex(x=>x.toLowerCase()===s.toLowerCase())
+ if(i<0)a.custom.push(s)
+ toggle23(i<0?list.length:i,true);redraw()
+}
+function input23(k,x){
+ const a=info23()
+ a[k]=x
+ setFields23(a);sync()
+}
+function setFields23(a){
+ org=a.org||'';role=a.role||'';recipient=a.recipient||'';sourceJob=a.sourceJob||'';addr=a.addr||'';infoDate=a.infoDate||'';durationJob=a.durationJob||'';homeAddr=a.homeAddr||'';birth=a.birth||'';subjectLine=a.subjectLine||''
+}
+function theme23(){return {match:info23().style==='cv',t:idx,p:model.colors?.[idx]||0}}
+function actions23(){
+ return '<label>Gaya PDF surat<select onchange="input23(\'style\',this.value)"><option value="plain">Original polos</option><option value="cv" '+(theme23().match?'selected':'')+'>Sesuai CV · '+esc(titles[idx])+'</option></select></label>'+row(btn('Unduh surat '+(english15?'Inggris':'Indonesia'),'download23()')+btn('Checkout','pay23()',''))+note('PDF Indonesia mulai Basic, Inggris mulai Complete. Sesudah mengubah tujuan atau lampiran, buat ulang draf sebelum mengunduh.')
+}
+function pay23(){
+ remember18();sync()
+ const need=english15?3:2
+ if(codes.indexOf(right11()?.code)>=need)return alert('Paket sudah aktif. Gunakan Unduh surat.')
+ plan=need;go(disabledPlans.has(plan)?'paket':'checkout')
+}
+function download23(){
+ remember18()
+ const text=read18(false,english15)
+ if(!text.trim())return alert('Buat surat dalam bahasa ini dahulu.')
+ if(text.trim().length<20||text.length>5000||CVP.letterPages(text).length>1)return alert('Periksa panjang surat. Maksimal satu halaman.')
+ const kind=english15?'letter_en':'letter_id'
+ model[kind]=text;sync()
+ if(codes.indexOf(right11()?.code)<(english15?3:2))return pay23()
+ export11(kind)
+}
+
 function letterView(){loadLetter18()
- const field=(label,key,value)=>'<label>'+label+'<input maxlength="110" value="'+esc(value)+'" oninput="'+key+'=this.value"></label>'
- return split(panel('<h3>Tujuan lamaran</h3>'+field('Perusahaan','org',org)+field('Posisi','role',role||model.profile.roleidn||'')+field('Penerima (opsional)','recipient',recipient)+field('Sumber lowongan (opsional)','sourceJob',sourceJob)+field('Lampiran (pisahkan dengan koma)','attach',attach)+'<details><summary>Detail tambahan · opsional</summary>'+field('Alamat perusahaan','addr',addr)+field('Tanggal informasi lowongan','infoDate',infoDate)+field('Lama pengalaman relevan','durationJob',durationJob)+field('Domisili lengkap','homeAddr',homeAddr)+field('Tempat dan tanggal lahir (hanya jika diminta)','birth',birth)+field('Subjek khusus dari perusahaan','subjectLine',subjectLine)+'</details>'+note('Identitas dan pengalaman diambil dari CV. Lampirkan sendiri dokumen saat mengirim.')+row(btn('Surat lamaran','compose(0)')+btn('Email','compose(1)',''))+row(btn('Surat dengan AI',"careerAI('letter')")+btn('Email dengan AI',"careerAI('email')",''))),panel('<h3>Draf lamaran</h3>'+docTabs18()+'<textarea id=letterText style="height:420px;width:100%" oninput="letter=this.value;remember18();pageHint()">'+esc(letter)+'</textarea>'+'<p id="pageCount"></p>'+row(btn('Salin teks','copyDraft()')+btn(isMail?'Simpan email':'Simpan surat ID / EN','saveLetter()','')+btn('Terjemahkan ke Inggris','translateLetter15()')+(isMail?'':btn('Preview PDF surat','preview15()','')))+note('Periksa fakta, lampiran dan panjang surat. Target satu halaman. Simpan surat ID sebelum menerjemahkan. Email dapat disalin.')))
+ const field=(label,key,value)=>'<label>'+label+'<input maxlength="110" value="'+esc(value)+'" autocomplete="off" oninput="input23(&quot;'+key+'&quot;,this.value)"></label>'
+ return split(panel('<h3>Tujuan lamaran</h3>'+field('Perusahaan','org',org)+field('Posisi','role',role)+field('Penerima (opsional)','recipient',recipient)+field('Sumber lowongan (opsional)','sourceJob',sourceJob)+docs23()+'<details><summary>Detail tambahan · opsional</summary>'+field('Alamat perusahaan','addr',addr)+field('Tanggal informasi lowongan','infoDate',infoDate)+field('Lama pengalaman relevan','durationJob',durationJob)+field('Domisili lengkap','homeAddr',homeAddr)+field('Tempat dan tanggal lahir (hanya jika diminta)','birth',birth)+field('Subjek khusus dari perusahaan','subjectLine',subjectLine)+'</details>'+note('Identitas dan pengalaman diambil dari CV. Lampirkan sendiri dokumen saat mengirim.')+row(btn('Surat lamaran','compose(0)')+btn('Email','compose(1)',''))+row(btn('Surat dengan AI',"careerAI('letter')")+btn('Email dengan AI',"careerAI('email')",''))),panel('<h3>Draf lamaran</h3>'+docTabs18()+'<textarea id=letterText style="height:420px;width:100%" oninput="letter=this.value;remember18();sync();pageHint()">'+esc(letter)+'</textarea>'+'<p id="pageCount"></p>'+row(btn('Salin teks','copyDraft()')+btn(isMail?'Simpan email':'Simpan surat ID / EN','saveLetter()','')+btn('Terjemahkan ke Inggris','translateLetter15()')+(isMail?'':btn('Preview PDF surat','preview15()','')))+actions23()+note('Periksa fakta, lampiran dan panjang surat. Target satu halaman. Simpan surat ID sebelum menerjemahkan. Email dapat disalin.')))
 }
 async function copyDraft(){const el=$('#letterText');el.select();try{await navigator.clipboard.writeText(el.value)}catch{if(!document.execCommand('copy'))alert('Tekan Ctrl+C untuk menyalin.')}}
 function pageHint(){const count=CVP.letterPages(letter,english15?'en':'id').length;$('#pageCount').textContent=isMail?'Salin subjek dan isi ke kolom terpisah. Periksa kembali lampiran.':count>1?'Surat melebihi satu halaman. Ringkas sebelum menyimpan.':'Perkiraan 1 halaman PDF.'}
 function saveLetter(){remember18();if(isMail){model[docKey18(true,english15)]=letter;sync();return alert('Email dimasukkan ke draf. Simpan draf CV untuk membukanya kembali.')}if(CVP.letterPages(letter,english15?'en':'id').length>1)return alert('Ringkas surat hingga satu halaman.');if(isMail||letter.trim().length<20||letter.length>5000)return alert('Pilih surat lamaran 20–5.000 karakter.');model[english15?'letter_en':'letter_id']=letter;sync();alert('Surat '+(english15?'EN':'ID')+' dimasukkan ke draf CV. Simpan draf agar perubahan tersedia kembali.')}
 function compose(email,body=''){remember18()
- const p=model.profile,j=role.trim()||p.roleidn,n=p.nama,work=model.rows[3].find(r=>r.position),edu=model.rows[2].find(r=>r.major)
+ const p=model.profile,j=role.trim(),n=p.nama,work=model.rows[3].find(r=>r.position),edu=model.rows[2].find(r=>r.major)
  if(!n||!j||!org.trim())return alert('Lengkapi nama di editor, posisi dan perusahaan.')
  const skill=model.rows[4].map(r=>r.skill).filter(Boolean).slice(0,3).join(', ')
  const detail=[work?.result,work?.note].find(v=>v?.trim())?.split('\n')[0]||''
  const strengths=skill?'Keahlian saya mencakup '+skill+'.':''
- const date=[p.city,new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'})].filter(Boolean).join(', ')
+ const date=[p.city?.split(',')[0].trim(),new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'})].filter(Boolean).join(', ')
  const target='Yth. '+(recipient.trim()||'Bapak/Ibu HRD')+' '+org.trim()+(email||!addr.trim()?'':'\n'+addr.trim())
  const intro=(sourceJob.trim()?'Berdasarkan informasi lowongan dari '+sourceJob.trim()+(infoDate?' pada '+infoDate:'')+', saya':'Saya')+' mengajukan lamaran untuk posisi '+j+' di '+org.trim()+'.'
- const docs=attach.split(',').map(t=>t.trim()).filter(Boolean)
+ const docs=info23().docs
  const education=[edu?.degree,edu?.major,edu?.school].filter(Boolean).join(' ')
  const fresh=model.k===0||!work
  const project=model.rows[5].find(r=>r.position&&r.project)
@@ -1770,9 +1830,9 @@ function compose(email,body=''){remember18()
  const bio=[['Nama',n],['Tempat, tanggal lahir',birth],['Pendidikan',education],['Domisili',homeAddr||p.city],['Telepon',p.hp],['Email',p.email]].filter(x=>x[1]).map(x=>x.join(': ')).join('\n')
  const signature=['Hormat saya,',n,p.hp,p.link||p.web].filter(Boolean).join('\n')
  if(read18(!!email,false)&&!confirm('Ganti draf Indonesia yang ada?'))return
- english15=false;source15='';isMail=!!email
- letter=(email?['Subjek: '+(subjectLine.trim()||'Lamaran Kerja – '+j+' – '+n),target+',','Perkenalkan, saya '+n+(fresh&&education?', dengan latar pendidikan '+education:'')+'. '+intro,body||proof,(docs.length?'Saya lampirkan '+docs.join(', ')+' sebagai bahan pertimbangan. ':'')+'Saya berharap dapat berdiskusi lebih lanjut dalam wawancara. Terima kasih atas perhatian Bapak/Ibu.',signature]:[date,'Perihal: Lamaran Pekerjaan – '+j+(docs.length?'\nLampiran: '+docs.length+' berkas':''),target,'Dengan hormat,',intro,body||proof,'Data diri saya sebagai berikut.\n'+bio,docs.length?'Dokumen yang saya lampirkan:\n'+docs.map((x,i)=>(i+1)+'. '+x).join('\n'):'','Saya berharap mendapat kesempatan wawancara untuk membahas kontribusi saya bagi '+org.trim()+'. Terima kasih atas waktu dan perhatian Bapak/Ibu.','Hormat saya,\n'+n]).filter(Boolean).join('\n\n')
- remember18();renderPage()
+ english15=false;source15='';isMail=!!email;if(!email)info23().position=j
+ letter=(email?['Subjek: '+((!/^(deskripsi|job description|kualifikasi)/i.test(subjectLine.trim())&&subjectLine.trim())||'Lamaran Kerja – '+j+' – '+n),target+',','Perkenalkan, saya '+n+(fresh&&education?', dengan latar pendidikan '+education:'')+'. '+intro,body||proof,(docs.length?'Saya lampirkan '+docs.join(', ')+' sebagai bahan pertimbangan. ':'')+'Saya berharap dapat berdiskusi lebih lanjut dalam wawancara. Terima kasih atas perhatian Bapak/Ibu.',signature]:[date,'Perihal: Lamaran Pekerjaan – '+j+(docs.length?'\nLampiran: '+docs.length+' berkas':''),target,'Dengan hormat,',intro,body||proof,'Data diri saya sebagai berikut.\n'+bio,docs.length?'Dokumen yang saya lampirkan:\n'+docs.map((x,i)=>(i+1)+'. '+x).join('\n'):'','Saya berharap mendapat kesempatan wawancara untuk membahas kontribusi saya bagi '+org.trim()+'. Terima kasih atas waktu dan perhatian Bapak/Ibu.','Hormat saya,\n'+n]).filter(Boolean).join('\n\n')
+ remember18();sync();renderPage()
  pageHint()
 }
 function page(r){switch(r){

@@ -189,8 +189,9 @@ async function cancelAI(){
 
 function careerAI(action){
  if(!auth||!cfg.ai)return show('Asisten AI',note('Masuk dan aktifkan layanan AI terlebih dahulu.'))
+ if(['letter','email'].includes(action)&&(!role.trim()||!org.trim()))return alert('Isi posisi dan perusahaan di menu Surat & Email.')
  const title={ats:'Ulasan ATS',match:'Cocokkan lowongan',letter:'Surat lamaran',email:'Email lamaran'}[action]
- const context=['ats','match'].includes(action)?$('#keys').value:[role||data[1],org].filter(Boolean).join(' · ')
+ const context=['ats','match'].includes(action)?$('#keys').value:[role,org].filter(Boolean).join(' · ')
  const value=[context,data[4],...(['letter','email'].includes(action)?[data[5],data[6],data[7]]:[])].filter(Boolean).join('\n').slice(0,2300).replace(/\S+@\S+|(?:https?:\/\/|www\.)\S+|(?:\+?\d[ .()-]*){8,}/gi,'[disamarkan]')
  show(title,note('Tambahkan pengalaman relevan dan persyaratan lowongan. Hapus nama dan data kontak. Hanya isi kotak ini yang akan dikirim.')+'<textarea id="careerInput" style="height:220px;width:100%" maxlength="2400">'+esc(value)+'</textarea>'+btn('Pilih dan tinjau penyedia',"runCareer('"+action+"')"))
 }
@@ -234,8 +235,8 @@ function back15(){switchDoc18(isMail,false)}
 function preview15(){
  if(isMail||!letter.trim())return alert('Buat surat lamaran terlebih dahulu.')
  const tier=codes.indexOf(right11()?.code)
- if(tier<(english15?3:2))return show('Pratinjau surat',note('Unduh PDF '+(english15?'Inggris mulai Complete':'Indonesia mulai Basic')+'.')+CVP.letterPages(letter,english15?'en':'id').map(pg=>'<div class="folio">'+sheetSVG([...pg,{s:"CV Pro | Preview",x:430,y:810,z:10,color:"#66738A"}])+'</div>').join(''))
- const pdf=CVP.pdf({previewLetter:letter},english15?'en':'id')
+ if(tier<(english15?3:2))return show('Pratinjau surat',note('Unduh PDF '+(english15?'Inggris mulai Complete':'Indonesia mulai Basic')+'.')+CVP.letterPages(letter,english15?'en':'id',theme23()).map(pg=>'<div class="folio">'+sheetSVG([...pg,{s:"CV Pro | Preview",x:430,y:810,z:10,color:"#66738A"}])+'</div>').join(''))
+ const pdf=CVP.pdf({previewLetter:letter,theme:theme23()},english15?'en':'id')
  const url=URL.createObjectURL(new Blob([Uint8Array.from(pdf,x=>x.charCodeAt(0))],{type:'application/pdf'}))
  show('Preview PDF surat','<iframe title="PDF" style="width:100%;height:60vh" src="'+url+'"></iframe><a target="_blank" rel="noopener" href="'+url+'">Buka PDF di tab baru</a>')
  d.addEventListener('close',()=>setTimeout(()=>URL.revokeObjectURL(url),60000),{once:true})

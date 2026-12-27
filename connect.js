@@ -183,6 +183,6 @@ async function correctName13(){
 }
 
 function file21(m,kind){
- if(!kind.startsWith('cv'))return 'CV-Pro-'+kind+'.pdf'
+ if(kind.startsWith('letter_'))return 'Surat_Lamaran_'+[m.profile.nama||'Nama',m.application23?.position||m.application23?.role||'Posisi',kind.endsWith('en')?'EN':'ID'].map(x=>String(x).replace(/[^\p{L}\p{N}]+/gu,'_').slice(0,70)).join('_')+'.pdf'
  return 'CV_'+[m.profile.nama||'Nama',kind==='cv_en'&&m.english?.[0]||m.profile.roleidn||'Posisi'].map(x=>String(x).replace(/[^\p{L}\p{N}]+/gu,'_').slice(0,70)).join('_')+'.pdf'
 }
