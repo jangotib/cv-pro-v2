@@ -55,7 +55,7 @@ function stats(){
 function aiPanel(){
  const r=data.routing
  if(!r)return '<p>Perbarui Worker ke 007.</p>'
- const features={...(r.rules.proof_cv?{proof_cv:'Cek CV · Ejaan & Bahasa',proof_letter:'Cek Surat Lamaran · Ejaan & Bahasa',proof_email:'Cek Email · Ejaan & Bahasa'}:{}),ats:'Ulasan ATS',match:'Kecocokan lowongan',letter:'Surat lamaran',email:'Email lamaran',sections:'Impor CV · judul dan isi (Gemini)',bullet:'Butir pengalaman',summary:'Profil singkat',result:'Pencapaian',skill:'Keahlian',translate:'Terjemahan',rewrite:'Penyuntingan'}
+ const features={english_assessment:"Tes Bahasa Inggris",...(r.rules.proof_cv?{proof_cv:'Cek CV · Ejaan & Bahasa',proof_letter:'Cek Surat Lamaran · Ejaan & Bahasa',proof_email:'Cek Email · Ejaan & Bahasa'}:{}),ats:'Ulasan ATS',match:'Kecocokan lowongan',letter:'Surat lamaran',email:'Email lamaran',sections:'Impor CV · judul dan isi (Gemini)',bullet:'Butir pengalaman',summary:'Profil singkat',result:'Pencapaian',skill:'Keahlian',translate:'Terjemahan',rewrite:'Penyuntingan'}
  const daily=(data.report.daily||[]).map(x=>list(safe(x.provider),x.calls+' panggilan · '+(x.input??'—')+' / '+(x.output??'—')+' token · '+(x.estimated==null?'—':money(x.estimated))+' · '+x.unknown_cost+' biaya tak diketahui')).join('')
  return hub(r,features,daily)
 }
