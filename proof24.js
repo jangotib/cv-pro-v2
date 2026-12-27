@@ -62,7 +62,7 @@ async function fingerprint24(key){
 }
 async function proof24(kind,next){
  const draft=model,route=location.hash,mail=kind.startsWith('email'),cv=kind.startsWith('cv'),en=kind.endsWith('_en')
- const price=cv?3:mail?1:2,context='proof24_'+kind
+ const context='proof24_'+kind
  const cache=proofCache24.get(model)||new Map()
  proofCache24.set(model,cache)
  const src=collectProof24(kind),text=JSON.stringify(src.rows)
@@ -97,7 +97,9 @@ async function proof24(kind,next){
  if(!src.rows.length||src.rows.length>450||text.length>(cv?20000:8000)){status.textContent='Teks kosong atau melampaui batas pemeriksaan. Silakan lanjut tanpa AI.';return}
  api('/selection',{action:'ats',context}).then(q=>{
   if(!status.isConnected||done)return
-  if(!q.proof24||!q.labels?.length||q.cost!==(q.unlimited?0:price))throw Error()
+  if(q.proof24&&!q.labels?.length){status.textContent='Tidak ada model tersedia. Periksa urutan fitur, kunci dan kuota di Manajemen AI.';return}
+  if(!q.proof24||!(q.unlimited?q.cost===0:Number.isInteger(q.cost)&&q.cost>=1&&q.cost<=250))throw Error()
+  const price=q.cost
   quote=q
   status.textContent=(q.unlimited?'Saldo admin ∞':'Saldo '+q.balance+' kredit')+' · '+q.labels.join(' → ')
   if(!q.unlimited&&q.balance<price){status.textContent+=' · Kredit tidak cukup.';return}
@@ -123,7 +125,10 @@ async function proof24(kind,next){
    remember(expected)
    review()
   }catch(e){
-   if(waiting.isConnected&&d.open)show('Pemeriksaan tertunda',note(['FORMAT','PROVIDER','RATE','LIMIT','NETWORK','UPSTREAM','MODEL','KEY'].includes(e.message)?'Respons AI tidak valid atau layanan bermasalah. Kredit dikembalikan.':'Teks tidak diubah. Periksa saldo di akun jika koneksi terputus.')+skip())
+   const code=e.message
+   const detail=({FORMAT:'AI tidak mengirim koreksi yang dapat dicocokkan dengan aman.',TRUNCATED:'Jawaban AI terpotong.',RATE:'Batas permintaan penyedia tercapai.',LIMIT:'Kuota model atau anggaran harian tercapai.',KEY:'Penyedia menolak kunci atau akses API.',MODEL:'Model tidak tersedia.',NETWORK:'Koneksi Worker ke penyedia gagal atau melewati batas waktu.',PROVIDER:'Penyedia tidak memberi hasil.',UPSTREAM:'Penyedia mengalami gangguan.',HTTP_400:'Model menolak format permintaan.',HTTP_422:'Model menolak parameter pemeriksaan.'})[code]||(/^HTTP_\d{3}$/.test(code)?'Kesalahan layanan penyedia.':'')
+   const msg=detail?detail+' ('+code+') '+(quote.unlimited?'Saldo admin tidak dipotong.':'Kredit dikembalikan.'):({'402':'Saldo tidak cukup.','409':'Tarif atau status berubah. Buka kembali pemeriksaan.','422':'Permintaan ditolak. Periksa isi atau pengaturan model.','503':'Tidak ada model aktif untuk pemeriksaan ini.'})[code]||'Koneksi terputus atau hasil tidak dapat dibaca. Periksa saldo dan riwayat.'
+   if(waiting.isConnected&&d.open)show('Pemeriksaan tertunda',note(esc(msg))+skip())
   }finally{if(inFlight===req)inFlight=null}
  }
  function review(){
