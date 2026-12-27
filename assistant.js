@@ -191,12 +191,16 @@ function careerAI(action){
  if(!auth||!cfg.ai)return show('Asisten AI',note('Masuk dan aktifkan layanan AI terlebih dahulu.'))
  if(['letter','email'].includes(action)&&(!role.trim()||!org.trim()))return alert('Isi posisi dan perusahaan di menu Surat & Email.')
  const title={ats:'Ulasan ATS',match:'Cocokkan lowongan',letter:'Surat lamaran',email:'Email lamaran'}[action]
- const context=['ats','match'].includes(action)?$('#keys').value:[role,org].filter(Boolean).join(' · ')
- const value=[context,data[4],...(['letter','email'].includes(action)?[data[5],data[6],data[7]]:[])].filter(Boolean).join('\n').slice(0,2300).replace(/\S+@\S+|(?:https?:\/\/|www\.)\S+|(?:\+?\d[ .()-]*){8,}/gi,'[disamarkan]')
- show(title,note('Tambahkan pengalaman relevan dan persyaratan lowongan. Hapus nama dan data kontak. Hanya isi kotak ini yang akan dikirim.')+'<textarea id="careerInput" style="height:220px;width:100%" maxlength="2400">'+esc(value)+'</textarea>'+btn('Pilih dan tinjau penyedia',"runCareer('"+action+"')"))
+ const checking=['ats','match'].includes(action)
+ if(checking&&!$('#source').value.trim())return alert('Isi teks CV terlebih dahulu.')
+ if(action==='match'&&!$('#keys').value.trim())return alert('Isi kata kunci lowongan terlebih dahulu.')
+ const context=checking?(action==='match'?'Lowongan · '+$('#keys').value+'\n':'')+'CV · '+$('#source').value.split('\n').filter(line=>!private24(line)).join('\n'):[role,org].filter(Boolean).join(' · ')
+ const value=[context,checking?"":data[4],...(['letter','email'].includes(action)?[data[5],data[6],data[7]]:[])].filter(Boolean).join('\n').slice(0,2300).replace(/\S+@\S+|(?:https?:\/\/|www\.)\S+|(?:\+?\d[ .()-]*){8,}/gi,'[disamarkan]')
+ show(title,(checking?note('Maksimal 2.300 karakter awal. Baris yang diduga sensitif disaring. Periksa ulang nama dan data pribadi.'):'')+note('Tambahkan pengalaman relevan dan persyaratan lowongan. Hapus nama dan data kontak. Hanya isi kotak ini yang akan dikirim.')+'<textarea id="careerInput" style="height:220px;width:100%" maxlength="2400">'+esc(value)+'</textarea>'+btn('Pilih dan tinjau penyedia',"runCareer('"+action+"')"))
 }
 async function runCareer(action){
  const text=$('#careerInput').value.trim()
+ if(['ats','match'].includes(action)&&private24(text))return alert('Hapus NIK, tanggal lahir dan alamat rinci terlebih dahulu.')
  if(inFlight||text.length<3||text.length>2400||/@|https?:|www\.|(?:\+?\d[ .()-]*){8,}/i.test(text))return alert('Gunakan 3–2.400 karakter tanpa kontak atau tautan.')
  const req={id:crypto.randomUUID(),text,action,consent:true}
  inFlight=req
