@@ -24,7 +24,8 @@ function quoteF({cost,balance,unlimited}){
 }
 async function api(path,body){
  if(path==='/ai'&&body?.consent&&!body.cancel&&!body.approved){
-  const quote=await api('/selection',{action:body.action,context:body.context}),{labels}=quote;body.cost=quote.cost;if(!quote.unlimited&&quote.balance<quote.cost)throw Error('402')
+  const quote=await api('/selection',{action:body.action,context:body.context}),{labels}=quote;if(body.intent&&quote.writing!=='023A')throw Error('VERSION23')
+  body.cost=quote.cost;if(!quote.unlimited&&quote.balance<quote.cost)throw Error('402')
   if(!labels?.length){alert('Tidak ada model aktif untuk fitur dan paket ini.');throw Error('503')}
   if(inFlight!==body||!confirm('Izinkan pengiriman teks terpilih ke penyedia berikut secara berurutan jika diperlukan?\n'+labels.join(' → ')+'\n'+quoteF(quote)+(labels.length===1?' Tidak ada model cadangan.':'')+' Batalkan bila teks memuat data pribadi.'))throw Error('declined')
   body.approved=labels

@@ -76,7 +76,7 @@ function switch23(manual){
 function top23(){
  return '<section class="modes23"><div class="toggle23" role="group" aria-label="Mode editor">'+
  ['Mode Dipandu','Mode Manual'].map((s,i)=>'<button aria-pressed="'+(+manual23===i)+'" onclick="switch23('+!!i+')">'+s+'</button>').join('')+
- '</div>'+draft23.bar()+'</section>'
+ '</div>'+draft23.bar()+preferences23A()+'</section>'
 }
 function move23(n){
  if(n===8)return go('paket')
@@ -107,13 +107,13 @@ const questions23=[
  ['Keahlian apa yang Anda gunakan?','Pilih kelompok lalu tulis satu keahlian atau bahasa per entri.'],
  ['Apa kontribusi Anda?','Pilih organisasi atau proyek. Jelaskan peran dan hasilnya.'],
  ['Punya sertifikat atau prestasi?','Cantumkan yang relevan dan masih berlaku. Bagian ini boleh dilewati.'],
- ['Apa yang paling sesuai dengan lowongan?','Pilih bukti dari pengalaman dan keahlian Anda. Lowongan hanya wajib untuk saran AI.'],
+ ['Apa yang paling sesuai dengan lowongan?','Pilih bukti dari pengalaman dan keahlian Anda. Isi lowongan jika ingin menyesuaikan profil dengan posisi tertentu.'],
  ['Sudah siap dikirim?','Buka pratinjau. Periksa kontak, tanggal, ejaan dan semua halaman.']
 ]
 function step23(){
  const flags=model===reviewedG?flagsG(model):[], warning=flags[tab]
  const buttons=steps.map((s,i)=>'<button class="'+(i===tab?'on':'')+'" '+(i===tab?'aria-current="step"':'')+' onclick="move23('+i+')">'+(i+1)+'. '+s+(flags[i]?' ⚠':'')+'</button>').join('')
- return '<section class="progress23" id="step23" tabindex="-1">'+row('<b>'+(tab+1)+' / 8 · '+steps[tab]+'</b>'+linkTo('koleksi',paths[model.k]+' ⇄'))+
+ return '<section class="progress23" id="step23" tabindex="-1">'+row('<b>'+(tab+1)+' / 8 · '+steps[tab]+'</b>'+linkTo('koleksi','Template →'))+
  '<progress value="'+(tab+1)+'" max="8" aria-label="Posisi langkah"></progress>'+
  (manual23?'<div class="steps">'+buttons+'</div>':'<details '+(flags.some(Boolean)?'open':'')+'><summary>Semua langkah'+(flags.some(Boolean)?' · Periksa hasil impor':'')+'</summary><div class="steps">'+buttons+'</div></details>')+
  '</section>'+split(panel((manual23?'<h3>'+steps[tab]+'</h3>':'<h3>'+questions23[tab][0]+'</h3><p class="prompt23">'+questions23[tab][1]+'</p>')+
@@ -198,7 +198,7 @@ function helper23(i,key){
   advice='Mulai dengan kata kerja aktif. Tulis satu tanggung jawab per baris.'
   example=action+' '+task+' '+context+' menggunakan '+method+' untuk menjaga ketepatan proses.'
  }
- return '<div class="tips23"><details><summary>Tips & contoh</summary><small>'+sectors21[sector]+' · '+[...paths,'Manajerial'][level]+'</small><p>'+advice+' '+tip+' '+industryTip+'</p><blockquote>'+example+'</blockquote><small>Ilustrasi saja. Gunakan fakta Anda sendiri.</small><p>'+linkTo('koleksi','Ubah industri dan level →')+'</p></details>'+
+ return '<div class="tips23" data-row="'+i+'" data-key="'+key+'"><details><summary>Tips & contoh</summary><div class="example23a"><small>'+sectors21[sector]+' · '+[...paths,'Manajerial'][level]+'</small><p>'+advice+' '+tip+' '+industryTip+'</p><blockquote>'+example+'</blockquote><small>Ilustrasi saja. Gunakan fakta Anda sendiri.</small></div>'+preferences23A()+'</details>'+
  (key!=='vacancy'?mini('Susun kalimat · Gratis',"compose23("+i+",'"+key+"')"):'')+'</div>'
 }
 function compose23(i,key){
@@ -231,4 +231,33 @@ function jumpEnglish23(delta){
  sections.forEach((el,n)=>el.open=manual23||n===i)
  sections[i].querySelector('summary').focus({preventScroll:true})
  sections[i].scrollIntoView({block:'start'})
+}
+
+// Native selects share the same career paths and industries as the template gallery.
+function preferences23A(){
+ const industry=model.pref21?.industry||sectors21[0],level=model.pref21?.manager?3:model.k
+ const list=(label,k,values,current)=>'<label>'+label+'<select data-pref23="'+k+'" onchange="setPreference23A(this)">'+values.map((x,i)=>'<option value="'+i+'" '+(i===current?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label>'
+ return '<div class="prefs23a">'+list('Industri','industry',sectors21,sectors21.indexOf(industry))+list('Level jabatan','level',[...paths,'Manajerial'],level)+'</div>'
+}
+function setPreference23A(el){
+ const field=el.dataset.pref23,v=Number(el.value)
+ const p=model.pref21??={industry:'Lainnya',goal:'Portal'}
+ if(field==='level'){p.manager=v===3;model.k=p.manager?1:v}
+ else p.industry=sectors21[v]
+ // Keep focus, scroll, open entries and unsaved inputs in place.
+ all('[data-pref23="'+field+'"]').forEach(x=>x.value=el.value)
+ all('.tips23').forEach(box=>{
+  const {row,key}=box.dataset
+  const sample=document.createElement('template')
+  sample.innerHTML=helper23(Number(row),key)
+  box.querySelector('.example23a').replaceWith(sample.content.querySelector('.example23a'))
+ })
+ const label=$('#level23a')
+ if(label)label.textContent=p.manager?'Manajerial':paths[model.k]
+ refresh()
+}
+function tools23A(i,key){
+ const rewrite=key!=='skill'?ai('Rekomendasi Penulisan Ulang',"assist("+i+",'"+key+"')"):''
+ const second=key==='summary'?ai('Sesuaikan CV dengan Lowongan',"assist(0,'summary',true)"):ai('Saran Ide',"assist("+i+",'"+key+"',false,true)")
+ return '<div class="tools23a">'+rewrite+second+'</div>'
 }
