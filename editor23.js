@@ -1,0 +1,234 @@
+// CV Pro 023. UI preferences and tab recovery stay outside the CV schema.
+const draft23=(()=>{
+ const key='cvpro:023:tab'
+ let previous='',pendingCopy=false,paused=false,error='',time='',ready=false
+ function init(){
+  try{pendingCopy=sessionStorage.getItem(key)!==null}catch{error='Penyimpanan tab diblokir'}
+  previous=data[10];ready=true
+ }
+ function state(){
+  if(error)return error
+  if(pendingCopy)return 'Draf lama tersedia · Simpan otomatis dijeda'
+  if(paused)return 'Simpan otomatis nonaktif'
+  return time?'Tersimpan di tab ini · '+time:'Otomatis tersimpan di tab ini'
+ }
+ function status(){
+  const el=document.getElementById('status23')
+  if(el)el.textContent=state()
+ }
+ function write(force=false){
+  if(!ready||paused||pendingCopy||(!force&&!error&&previous===data[10]))return
+  try{
+   const stamp=new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})
+   const ref=active?{cv_id:active.cv_id,revision:active.revision,version_id:active.version_id}:null
+   sessionStorage.setItem(key,JSON.stringify({body:model,ref,idx,plan,tab,lang,manual:manual23,reviewed:model===reviewedG,stamp}))
+   time=stamp;previous=data[10];error=''
+  }catch{error='Gagal menyimpan di tab. Simpan ke akun.'}
+  status()
+ }
+ function clear(){
+  try{sessionStorage.removeItem(key);paused=true;pendingCopy=false;time=error='';return true}
+  catch{error='Tidak dapat menghapus salinan di tab';status();return false}
+ }
+ function resume(){
+  if(!confirm('Pulihkan salinan dari tab ini? Isi editor saat ini akan diganti.'))return
+  try{
+   const v=JSON.parse(sessionStorage.getItem(key)),m=v.body
+   if(!m?.profile||![0,1,2].includes(m.k)||![2,3,4,5,6].every(i=>Array.isArray(m.rows[i])&&m.rows[i].every(r=>r&&typeof r==='object'))||
+    !Number.isInteger(v.idx)||!titles[v.idx]||!Number.isInteger(v.tab)||!steps[v.tab]||!Number.isInteger(v.plan)||!plans[v.plan]||
+    (m.photo&&!/^\/9j\/[a-zA-Z0-9+/=]{10,16000}$/.test(m.photo)))throw Error()
+   flatten(m)
+   model=m;active=v.ref||null;pending=null;idx=v.idx;plan=v.plan;tab=v.tab;lang=v.lang===1?1:0
+   if(right11()?.lockedName)model.profile.nama=right11().lockedName
+   reviewedG=v.reviewed?model:null;manual23=!!v.manual;pendingCopy=paused=false
+   sync();write(true);renderPage()
+  }catch{error='Salinan tidak terbaca. Coba draf akun.';status()}
+ }
+ function remove(){
+  if(confirm('Hapus salinan pemulihan dan hentikan simpan otomatis di tab ini? Isi editor dan draf akun tetap ada.')&&clear())renderPage()
+ }
+ function enable(){
+  if(pendingCopy&&!confirm('Ganti draf sebelumnya dengan isi editor sekarang?'))return
+  pendingCopy=paused=false;write(true);renderPage()
+ }
+ function reconnect(back){
+  manual23=!!back.manual
+  if(steps[back.step])tab=back.step
+  lang=back.english===1?1:0
+  if(back.reviewed)reviewedG=model
+  if(back.paused)paused=true
+  if(back.resumeCopy)pendingCopy=false
+ }
+ function loginState(){return {manual:manual23,step:tab,english:lang,reviewed:model===reviewedG,paused,resumeCopy:!pendingCopy}}
+ function bar(){
+  return '<div class="save23"><span id="status23" role="status">'+esc(state())+'</span>'+
+   (pendingCopy?mini('Pulihkan','draft23.resume()'):'')+
+   '<details><summary>Kelola draf</summary><div>Salinan CV dan foto disimpan sementara di tab ini. Muat ulang lalu pilih Pulihkan. Sebelum menutup tab, simpan ke akun. Hapus salinan di perangkat bersama.'+
+   row((paused||pendingCopy||error?mini(pendingCopy?'Gunakan isi sekarang':'Aktifkan simpan otomatis','draft23.enable()'):'')+(!paused?mini('Hapus draf lokal','draft23.remove()'):'')+mini('Simpan ke akun',"login('akun')"))+'</div></details></div>'
+ }
+ return {init,reconnect,loginState,write,clear,resume,remove,enable,bar,remember(){if(time)write(true)}}
+})()
+let manual23=false
+const folded23=new WeakMap(),expanded23=new WeakMap()
+function switch23(manual){
+ manual23=manual;sync();draft23.remember();renderPage()
+}
+function top23(){
+ return '<section class="modes23"><div class="toggle23" role="group" aria-label="Mode editor">'+
+ ['Mode Dipandu','Mode Manual'].map((s,i)=>'<button aria-pressed="'+(+manual23===i)+'" onclick="switch23('+!!i+')">'+s+'</button>').join('')+
+ '</div>'+draft23.bar()+'</section>'
+}
+function move23(n){
+ if(n===8)return go('paket')
+ if(n===-1)return go('profilcv')
+ tab=n;renderPage()
+ const target=document.getElementById('step23')
+ if(target){target.focus({preventScroll:true});if(innerWidth<=950)target.scrollIntoView({block:'start'})}
+}
+function navigation23(){
+ return '<div class="dock23">'+mini(tab?'← Kembali':'Profil','move23('+(tab-1)+')')+mini('Pratinjau','full23()')+btn(tab===7?'Paket →':'Lanjut →','move23('+(tab+1)+')')+'</div>'
+}
+function full23(){
+ sync()
+ const modal=document.createElement('dialog')
+ modal.className='full23'
+ modal.setAttribute('aria-label','Pratinjau CV')
+ modal.innerHTML='<div class="head23"><strong>'+esc(titles[idx])+' · '+(lang?'EN':'ID')+'</strong><button class=mini aria-pressed="false">Perbesar</button><button class=mini>Tutup</button></div><div class=scroll23><div class=pages23>'+paper()+'</div></div>'
+ const [zoom,close]=modal.querySelectorAll('button')
+ zoom.onclick=()=>{const big=modal.classList.toggle('zoom23');zoom.textContent=big?'Perkecil':'Perbesar';zoom.setAttribute('aria-pressed',big)}
+ close.onclick=()=>modal.close()
+ modal.onclose=()=>modal.remove()
+ document.body.append(modal);modal.showModal()
+}
+const questions23=[
+ ['Posisi apa yang Anda tuju?','Isi nama dan kontak aktif agar perekrut bisa menghubungi Anda.'],
+ ['Di mana Anda belajar?','Mulai dari pendidikan terakhir. Tambahkan tugas akhir jika relevan.'],
+ ['Apa pekerjaan terakhir Anda?','Tulis satu peran per entri. Magang juga bisa dicantumkan. Lewati bila belum ada.'],
+ ['Keahlian apa yang Anda gunakan?','Pilih kelompok lalu tulis satu keahlian atau bahasa per entri.'],
+ ['Apa kontribusi Anda?','Pilih organisasi atau proyek. Jelaskan peran dan hasilnya.'],
+ ['Punya sertifikat atau prestasi?','Cantumkan yang relevan dan masih berlaku. Bagian ini boleh dilewati.'],
+ ['Apa yang paling sesuai dengan lowongan?','Pilih bukti dari pengalaman dan keahlian Anda. Lowongan hanya wajib untuk saran AI.'],
+ ['Sudah siap dikirim?','Buka pratinjau. Periksa kontak, tanggal, ejaan dan semua halaman.']
+]
+function step23(){
+ const flags=model===reviewedG?flagsG(model):[], warning=flags[tab]
+ const buttons=steps.map((s,i)=>'<button class="'+(i===tab?'on':'')+'" '+(i===tab?'aria-current="step"':'')+' onclick="move23('+i+')">'+(i+1)+'. '+s+(flags[i]?' ⚠':'')+'</button>').join('')
+ return '<section class="progress23" id="step23" tabindex="-1">'+row('<b>'+(tab+1)+' / 8 · '+steps[tab]+'</b>'+linkTo('koleksi',paths[model.k]+' ⇄'))+
+ '<progress value="'+(tab+1)+'" max="8" aria-label="Posisi langkah"></progress>'+
+ (manual23?'<div class="steps">'+buttons+'</div>':'<details '+(flags.some(Boolean)?'open':'')+'><summary>Semua langkah'+(flags.some(Boolean)?' · Periksa hasil impor':'')+'</summary><div class="steps">'+buttons+'</div></details>')+
+ '</section>'+split(panel((manual23?'<h3>'+steps[tab]+'</h3>':'<h3>'+questions23[tab][0]+'</h3><p class="prompt23">'+questions23[tab][1]+'</p>')+
+ (warning?note(warning):'')+body23()+'<p class="prompt23">Saran lokal gratis. AI online memerlukan persetujuan.</p>'+navigation23()+
+ (tab<7?'<p>'+linkTo('paket','Langsung ke paket →')+'</p>':'')),preview())
+}
+function fields23(fields,r,i=0,first=''){
+ const optional=['team','contract','mode','grade','link','web','url','number']
+ const group=xs=>xs.length?'<div class="fields">'+xs.map(f=>control(f,i)).join('')+'</div>':''
+ if(manual23)return first+group(fields)
+ const extra=fields.filter(f=>optional.includes(f[0]))
+ const details=extra.length||first?'<details class="more23" '+(expanded23.get(r)??(extra.some(f=>!!r[f[0]])||(!tab&&model.pref21?.show))?'open':'')+' ontoggle="if(this.isConnected)expanded23.set(at('+i+'),this.open)"><summary>Detail tambahan</summary>'+first+group(extra)+'</details>':''
+ return group(fields.filter(f=>!optional.includes(f[0])))+details
+}
+function caption23(r,i){
+ const label=r.position||r.school||r.skill||r.project||r.cert||r.company||recordTitle(tab+1)+' '+(i+1)
+ return [label,r.position&&(r.company||r.project),r.from].filter(Boolean).join(' · ')
+}
+function rows23(){
+ const rows=model.rows[tab+1]
+ return rows.map((r,i)=>{
+  if(manual23)return entry(r,i,rows)
+  const open=folded23.get(r)??(i===0||!Object.values(r).some(Boolean))
+  return '<details class="fold23" '+(open?'open':'')+' ontoggle="if(this.isConnected)folded23.set(model.rows[tab+1]['+i+'],this.open)"><summary>'+esc(caption23(r,i))+'</summary>'+entry(r,i,rows)+'</details>'
+ }).join('')
+}
+function fold23(i){
+ if(tab>0&&tab<6&&!manual23){
+  const node=all('.fold23')[i]?.querySelector('summary')
+  if(node)node.textContent=caption23(at(i),i)
+ }
+}
+// Sample content is display-only. The composer only uses the user's own facts.
+const examples23=[
+ ['administrasi','arsip dokumen','indeks digital','waktu pencarian berkurang dari 10 menjadi 5 menit'],
+ ['keuangan','rekonsiliasi bank','tabel pivot di Excel','waktu rekonsiliasi turun dari 3 hari menjadi 2 hari'],
+ ['teknologi informasi','pengujian aplikasi','skrip pengujian otomatis','waktu pengujian turun dari 4 jam menjadi 2 jam'],
+ ['pemasaran','kampanye email','segmentasi pelanggan','rasio klik naik dari 3% menjadi 5%'],
+ ['desain','produksi konten visual','pustaka komponen Figma','waktu revisi turun dari 3 hari menjadi 1 hari'],
+ ['manufaktur','inspeksi produk','daftar periksa mutu','jumlah produk cacat turun dari 12 menjadi 7 unit per minggu'],
+ ['sumber daya manusia','seleksi kandidat','rubrik penilaian','waktu seleksi berkurang dari 5 hari menjadi 3 hari'],
+ ['perbankan','verifikasi berkas kredit','daftar periksa digital','jumlah berkas tertunda turun dari 20 menjadi 8 per bulan'],
+ ['layanan publik','pelayanan perizinan','sistem antrean digital','waktu tunggu turun dari 45 menjadi 30 menit'],
+ ['kesehatan','pendaftaran pasien','formulir elektronik','waktu pendaftaran turun dari 15 menjadi 9 menit']
+]
+function helper23(i,key){
+ const sector=Math.max(0,sectors21.indexOf(model.pref21?.industry)),level=model.pref21?.manager?3:model.k
+ const [area,task,method,outcome]=examples23[sector]
+ const industryTip=[
+  'Sebutkan jenis dokumen dan cara mengarsipkannya.',
+  'Jelaskan jenis transaksi dan periode pelaporan tanpa angka rahasia.',
+  'Sebutkan teknologi, bagian sistem dan pengujian yang Anda tangani.',
+  'Bedakan hasil kampanye dari jumlah tayangan.',
+  'Sebutkan media, alat desain dan peran Anda dalam produksi.',
+  'Jelaskan tahap produksi dan standar mutu yang Anda gunakan.',
+  'Sebutkan tahap rekrutmen tanpa data pribadi kandidat.',
+  'Jelaskan proses verifikasi tanpa data nasabah.',
+  'Sebutkan jenis layanan dan prosedur yang diikuti.',
+  'Jelaskan alur layanan tanpa identitas pasien.'
+ ][sector]
+ const context=['dalam proyek magang','dalam pekerjaan rutin','saat beralih ke bidang baru','bersama tim lintas fungsi'][level]
+ const action=['Mendokumentasikan','Mengelola','Menerapkan pengalaman sebelumnya untuk memperbaiki','Memimpin evaluasi'][level]
+ const tip=['Gunakan pengalaman kuliah atau magang.','Utamakan kontribusi pribadi dan hasilnya.','Hubungkan kemampuan lama dengan peran baru.','Tunjukkan keputusan dan dampak bagi tim.'][level]
+ let advice,example
+ if(key==='vacancy'){
+  advice='Tempel jabatan dan syarat asli. Hindari informasi pribadi perekrut.'
+  example=['Magang','Staf','Staf junior','Manajer'][level]+' bidang '+area+'. Menguasai '+task+' dan terbiasa menggunakan '+method+'.'
+ }else if(key==='summary'){
+  advice='Mulai dari peran target, bukti yang sesuai, lalu kontribusi yang bisa diberikan.'
+  example=['Lulusan baru','Profesional','Kandidat alih karier','Manajer'][level]+' di bidang '+area+' dengan pengalaman terkait '+task+'. Menggunakan '+method+' sehingga '+outcome+'. Siap mendukung perbaikan proses kerja berbasis data.'
+ }else if(tab===1){
+  advice='Sebutkan topik, teknik atau proyek yang mendukung posisi tujuan.'
+  example=['Tugas akhir','Proyek terapan','Pelatihan lintas bidang','Studi manajemen'][level]+' tentang perbaikan proses '+task+' menggunakan '+method+'.'
+ }else if(tab===4){
+  const org=at(i).kind==='organization'
+  advice=org?'Sebutkan koordinasi, peran dan dampak kegiatan.':'Tulis masalah, bagian yang Anda kerjakan, alat dan dampaknya.'
+  example=(org?'Mengoordinasikan kegiatan relawan untuk memperbaiki ':'Merancang alur ')+task+' menggunakan '+method+' '+context+' sehingga '+outcome+'.'
+ }else if(key==='result'){
+  advice='Bandingkan kondisi awal dan akhir. Gunakan angka yang dapat dibuktikan.'
+  example='Memperbaiki proses '+task+' '+context+' menggunakan '+method+' sehingga '+outcome+'.'
+ }else{
+  advice='Mulai dengan kata kerja aktif. Tulis satu tanggung jawab per baris.'
+  example=action+' '+task+' '+context+' menggunakan '+method+' untuk menjaga ketepatan proses.'
+ }
+ return '<div class="tips23"><details><summary>Tips & contoh</summary><small>'+sectors21[sector]+' · '+[...paths,'Manajerial'][level]+'</small><p>'+advice+' '+tip+' '+industryTip+'</p><blockquote>'+example+'</blockquote><small>Ilustrasi saja. Gunakan fakta Anda sendiri.</small><p>'+linkTo('koleksi','Ubah industri dan level →')+'</p></details>'+
+ (key!=='vacancy'?mini('Susun kalimat · Gratis',"compose23("+i+",'"+key+"')"):'')+'</div>'
+}
+function compose23(i,key){
+ const target=at(i),before=target[key]||'',source=model
+ show('Susun kalimat',note('Gratis · Tanpa AI. Masukkan tindakan dan, jika ada, metode atau hasil yang bisa dibuktikan.')+
+ '<form id="compose23"><label>Tindakan<input name="act" placeholder="Menyusun laporan penjualan" required></label><label>Metode atau alat (opsional)<input name="tool" placeholder="tabel pivot di Excel"></label><label>Hasil (opsional)<input name="effect" placeholder="waktu pelaporan turun satu hari"></label><label>Tinjau dan edit<textarea name="proposal" required></textarea></label>'+row('<button type="button" class="mini" onclick="d.close()">Batal</button><button class="btn blue">'+(before.trim()?'Tambahkan':'Terapkan')+'</button>')+'</form>')
+ const form=$('#compose23'),{act,tool,effect,proposal}=form.elements
+ form.oninput=e=>{
+  proposal.setCustomValidity('')
+  if(e.target===proposal)return
+  const [a,m,h]=[act,tool,effect].map(el=>el.value.trim().replace(/[.,;]+$/,''))
+  proposal.value=a?a[0].toUpperCase()+a.slice(1)+(m?' '+(/^(dengan|menggunakan|melalui|lewat)\b/i.test(m)?'':'menggunakan ')+m:'')+(h?' '+(/^(sehingga|dan|hingga)\b/i.test(h)?'':'sehingga ')+h:'')+'.':''
+ }
+ form.onsubmit=e=>{
+  e.preventDefault()
+  if(model!==source||(target[key]||'')!==before)return show('Isian berubah',note('Periksa isi terbaru sebelum menyusun kalimat.'))
+  if(!act.value.trim()||!proposal.value.trim()){proposal.setCustomValidity('Isi tindakan dan kalimat usulan.');proposal.reportValidity();return}
+  target[key]=(before.trim()?before.trimEnd()+(key==='summary'?' ':'\n'):'')+proposal.value.trim()
+  d.close();sync();redraw()
+ }
+ act.focus()
+}
+function englishNav23(){
+ return '<div class="dock23">'+mini('← Prev','jumpEnglish23(-1)')+mini('Preview','full23()')+mini('Next →','jumpEnglish23(1)')+'</div>'
+}
+function jumpEnglish23(delta){
+ const sections=all('.english23')
+ const here=sections.findIndex(s=>s.getBoundingClientRect().bottom>48)
+ const i=Math.min(sections.length-1,Math.max(0,here<0?sections.length-1:here+(sections[here].getBoundingClientRect().top>70&&delta>0?0:delta)))
+ sections.forEach((el,n)=>el.open=manual23||n===i)
+ sections[i].querySelector('summary').focus({preventScroll:true})
+ sections[i].scrollIntoView({block:'start'})
+}

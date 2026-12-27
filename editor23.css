@@ -1,0 +1,73 @@
+.modes23,.save23,.dock23,.tips23,.head23{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.modes23{margin-bottom:16px}
+.toggle23{background:#e4eafa;border-radius:14px;display:flex;padding:4px}
+.toggle23 button{padding:10px 18px;color:#394c80;background:none;border:0;border-radius:11px;font:700 14px J,sans-serif}
+.toggle23 [aria-pressed=true]{box-shadow:0 2px 5px #20336021;color:#113dc0;background:white}
+.save23{color:#425476;font-size:13px;max-width:100%}
+.save23 details[open]{flex-basis:100%;max-width:510px}
+.save23 details div{padding-top:8px}
+.progress23{background:white;border-radius:16px;border:1px solid #dfe6f6;padding:16px 22px;margin-bottom:16px;font-size:15px;outline:none;scroll-margin-top:12px}
+.progress23 progress{width:100%;height:6px;border:0;display:block;margin:12px 0;border-radius:6px;overflow:hidden;background:#e5edff;accent-color:#184acb}
+.progress23 progress::-webkit-progress-bar{background:#e5edff}
+.progress23 progress::-webkit-progress-value{background:#184acb}
+.progress23 .steps{margin:10px 0 0}
+.progress23 .row{flex-wrap:wrap;gap:6px}
+.progress23 summary,.save23 summary,.more23>summary,.tips23 summary,.fold23>summary{color:#153db8;font-weight:700;cursor:pointer;padding:6px 0;font-size:14px}
+.prompt23{font-size:14px;color:#475978;line-height:1.55;margin:8px 0 16px}
+.fold23{border:1px solid #dce4f6;padding:10px 14px;margin-bottom:12px;border-radius:13px}
+.fold23>summary{font-size:16px;overflow-wrap:anywhere}
+.fold23 .entry{border:0;padding-bottom:0}
+.more23{margin:8px 0 14px}
+.tips23{font-size:14px;margin:0 0 12px;align-items:start}
+.tips23 details[open]{width:100%;background:#f4f7ff;border-radius:13px;padding:12px 16px}
+.tips23 blockquote{margin:10px 0;padding-left:12px;border-left:3px solid #3458c5}
+.dock23{padding-top:14px;border-top:1px solid #dce4f6}
+body:has(dialog.full23[open]){overflow:hidden}
+dialog.full23[open]{display:flex;flex-direction:column;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;background:#e5eafa;overflow:hidden}
+.head23{flex:none;background:white;padding:max(10px,env(safe-area-inset-top)) 14px 10px;font-size:14px}
+.head23 strong{flex:1;min-width:88px}
+.scroll23{overflow:auto;overscroll-behavior:contain;flex:1}
+.pages23{width:min(100%,810px);margin:auto;padding:0 8px}
+.zoom23 .pages23{width:max(800px,130%)}
+#compose23 input,#compose23 textarea{font-size:16px}
+#workspace:has(.modes23) :is(.fields>div,.split>div,.fields>label,.fields){min-width:0}
+@media(max-width:950px){
+ #workspace:has(.modes23){padding-bottom:90px}
+ .modes23,.toggle23,.save23{width:100%}
+ .toggle23 button{flex:1;min-height:44px;padding:6px}
+ .save23{font-size:12px;gap:5px}
+ .save23 summary{font-size:13px}
+ .progress23{font-size:14px;padding:12px 15px}
+ .progress23 progress{margin:9px 0 4px}
+ .progress23 button,.dock23 button,.head23 button,.tips23 button{min-height:44px}
+ .dock23{position:fixed;z-index:20;bottom:0;left:0;right:0;background:white;box-shadow:0 -5px 20px #2436630d;padding:9px 10px max(9px,env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+ #workspace .dock23 button{width:100%;font-size:13px;padding:7px 2px}
+ #workspace:has(.modes23) .top .row{gap:6px}
+ #workspace:has(.modes23) .top .btn{padding:9px;font-size:13px}
+ #workspace:has(.modes23) .top small{display:none}
+ #workspace:has(.modes23) :is(input,select,textarea){scroll-margin:110px 0;font-size:16px}
+ body:has(#workspace :is(input,textarea,select):focus) .dock23{display:none}
+ html:has(.dock23){scroll-padding-bottom:100px}
+ .fold23{padding:8px 11px}
+ .fold23>summary{padding:10px 0}
+ .prompt23{margin-bottom:12px}
+}
+@media(max-width:380px){
+ #workspace:has(.modes23) .panel{padding:14px}
+ #workspace:has(.modes23) .top .btn{font-size:12px;padding:9px 6px}
+}
+.save23 details,.progress23 details,.tips23 details,.more23{border:none;margin:0;padding:0}
+.save23 details[open]{background:white;padding:12px}
+.fold23>.entry>.row>b{display:none}
+.fold23>.entry>.row{justify-content:flex-end}
+.fold23 .entry{padding-top:4px}
+.fold23,.more23{margin:0 0 12px}
+.tips23 summary,.more23>summary{min-height:40px;display:list-item;padding:10px 0}
+@media(max-width:950px){
+ .modes23{gap:4px;margin-bottom:9px}
+ .progress23{margin-bottom:12px}
+ .save23 summary,.progress23 summary{padding:9px 0}
+ .progress23{padding-bottom:6px}
+}
+.english23{scroll-margin-top:14px}
+@media(min-width:951px){.english23~.dock23{margin-top:16px}}

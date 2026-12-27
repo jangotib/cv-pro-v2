@@ -43,7 +43,7 @@ function login(next){
  show('Masuk dengan Google',note('Draf sementara disimpan di tab ini selama login.'+(next==='akun'?' Setelah masuk, isi CV dan foto disimpan ke akun Anda.':''))+btn('Lanjut dengan Google',"redirectLogin('"+next+"')"))
 }
 function redirectLogin(next){run(async()=>{
- sessionStorage.setItem('cv-return',JSON.stringify({model,idx,plan,next}))
+ sessionStorage.setItem('cv-return',JSON.stringify({model,idx,plan,next,...draft23.loginState()}))
  const {error}=await client.signInWithOAuth({provider:'google',options:{redirectTo:baseURL}})
  if(error)throw Error('login')
 })}
@@ -53,7 +53,7 @@ async function afterLogin(next){
  const signature=JSON.stringify(payload)
  if(pending?.signature!==signature)pending={signature,cv_id:active?.cv_id||crypto.randomUUID(),request_id:crypto.randomUUID()}
  const savedVersion=await api('/cvs',{...payload,cv_id:pending.cv_id,request_id:pending.request_id})
- active=savedVersion;pending=null;if(next==='snapshot')return
+ active=savedVersion;pending=null;draft23.remember();if(next==='snapshot')return
  }
  drafts=await api('/cvs');go(next==='profil'?'akun':next)
 }
@@ -63,14 +63,14 @@ function readDraft(i){if(confirm('Ganti isi editor dengan draf tersimpan?'))run(
  if(!v.body.rows||!Number.isInteger(v.body.k)||!paths[v.body.k]||v.body.photo&&!/^[A-Za-z0-9+/]+=*$/.test(v.body.photo))throw Error('422')
  model=v.body;active=v;if(right11()?.lockedName)model.profile.nama=right11().lockedName;pending=null;idx=v.template_no-1;plan=codes.indexOf(right11()?.code)>0?codes.indexOf(right11().code):idx?1:0;tab=0;sync();go('editor')
 })}
-async function logout(){try{await client.signOut({scope:'local'})}finally{for(const k of Object.keys(sessionStorage))if(k.startsWith('cvpro-v2')||k==='cv-return')sessionStorage.removeItem(k);location.replace(baseURL)}}
+async function logout(){try{await client.signOut({scope:'local'})}finally{draft23.clear();for(const k of Object.keys(sessionStorage))if(k.startsWith('cvpro-v2')||k==='cv-return')sessionStorage.removeItem(k);location.replace(baseURL)}}
 function resumeSession(){if(client)run(async()=>{
  const q=new URLSearchParams(location.search),code=q.get('code')
  if(code||q.has('error')){
  history.replaceState({},'',baseURL)
  const back=JSON.parse(sessionStorage.getItem('cv-return')||'null')
  sessionStorage.removeItem('cv-return')
- if(back){model=back.model;idx=back.idx;plan=back.plan;sync();go('editor')}
+ if(back){model=back.model;idx=back.idx;plan=back.plan;draft23.reconnect(back);sync();go('editor')}
  if(!code||!back||(await client.exchangeCodeForSession(code)).error)throw Error('login')
  await api('/me',{});auth=true;await loadPasses11();await afterLogin(back.next);return
  }
