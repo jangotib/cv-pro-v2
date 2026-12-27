@@ -11,13 +11,68 @@ function save26(blob,name){
  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
 }
 function tools26(){
- return panel(`<h3>Gabung atau perkecil PDF</h3><p>Pilih sesuai urutan pengiriman. Maksimal 20 MB dan 30 halaman. Kirim dokumen bertanda tangan digital atau bermeterai secara terpisah.</p>
- <form onsubmit="event.preventDefault();pdf26(this)" onchange="this.querySelector('output').replaceChildren()">
- <input name="files26" required type="file" accept=".pdf" multiple onchange="this.nextElementSibling.textContent=Array.from(this.files,f=>f.name).join(' → ')"><p style="overflow-wrap:anywhere"></p>
- <label>Mode<select name="quality"><option value="0">Pertahankan teks dan tata letak</option><option value="0.85">Kompres hasil pindai · kualitas tinggi</option><option value="0.64">Kompres hasil pindai · ukuran kecil</option></select></label>
- <p>Kompresi pindai mengubah halaman menjadi gambar. Teks ATS dan tautan akan hilang. Gunakan mode pertama untuk CV.</p>
- <label><input type="checkbox" required style="width:auto"> Saya memastikan semua PDF bebas tanda tangan digital dan meterai.</label>
- <button class="btn blue">Proses PDF</button><output style="display:block" role="status"></output></form>`)
+ function form(merge){
+ return `<form ${merge?'':'hidden'} onsubmit="event.preventDefault();pdf26(this)" oninput="this.querySelector('output').replaceChildren()">
+ <h3>${merge?'Gabungkan dokumen lamaran':'Kompres PDF hasil pindai'}</h3>
+ <p>${merge?'Tambahkan PDF, JPG, JPEG atau PNG satu per satu atau sekaligus. Teks PDF tetap dapat dipilih jika tersedia pada sumber.':'Pilih satu PDF. Halaman akan menjadi gambar dan kehilangan teks ATS serta tautan. Hindari mode ini untuk CV.'}</p>
+ <input hidden type=file name="files26" ${merge?'multiple accept=".pdf,.jpg,.jpeg,.png"':'accept=".pdf"'} onchange="add26(this)">
+ <button type=button class="btn" onclick="this.form.files26.click()">${merge?'+ Tambah Dokumen':'Pilih PDF'}</button>
+ <div data-list></div><p role=status></p>
+ ${merge?'':'<label>Kualitas<select name="quality"><option value=".9">Kualitas tinggi</option><option selected value=".75">Seimbang</option><option value=".55">Ukuran terkecil</option></select></label>'}
+ <label>Nama file tanpa ekstensi<input name="filename" maxlength="90" required value="${merge?'Lamaran Kerja':'Hasil Kompresi'}"></label>
+ <label><input type=checkbox required style="width:auto"> Semua dokumen bebas tanda tangan digital dan meterai.</label>
+ <button class="btn blue">${merge?'Gabungkan & Unduh PDF':'Kompres & Pratinjau'}</button>
+ <output style="display:block;overflow-wrap:anywhere" role=status></output></form>`
+ }
+ return panel(`<div class="row">${['Gabungkan PDF','Kompres PDF'].map((s,i)=>`<button class="btn ${i?'':'blue'}" aria-pressed="${!i}" onclick="mode26(this,${i})">${s}</button>`).join('')}</div>
+ <p>Gratis tanpa login. Berkas diproses di perangkat Anda dan tidak dikirim ke server CV Pro. Maksimal 20 MB dan 30 halaman.</p>
+ <div data-tools>${form(true)+form(false)}</div>`)
+}
+function mode26(btn,i){
+ btn.parentNode.querySelectorAll('button').forEach(b=>{b.classList.toggle('blue',b===btn);b.setAttribute('aria-pressed',b===btn)})
+ document.querySelectorAll('[data-tools] form').forEach((f,j)=>f.hidden=i!==j)
+}
+function add26(el){
+ const f=el.form,files=Array.from(el.files),list=f.queue||=[]
+ el.value=''
+ if(!files.length)return
+ const next=el.multiple?list.concat(files):files
+ if(next.length>30||next.reduce((n,v)=>n+v.size,0)>20000000||files.some(v=>!(el.multiple?/\.(pdf|jpe?g|png)$/i:/\.pdf$/i).test(v.name))){
+ f.querySelector('[role=status]').textContent='Pilihan baru belum ditambahkan. Periksa format dan batas 20 MB atau 30 halaman.';return
+ }
+ f.queue=next;list26(f)
+}
+function list26(f){
+ const box=f.querySelector('[data-list]'),a=f.queue
+ f.querySelector('output').replaceChildren();f.querySelector('[type=checkbox]').checked=false
+ box.replaceChildren()
+ a.forEach((file,i)=>{
+ const line=document.createElement('div'),name=document.createElement('span')
+ line.className='row item';line.style.flexWrap='wrap'
+ name.style='flex:1 1 160px;overflow-wrap:anywhere'
+ name.textContent=(i+1)+'. '+file.name+' · '+mb26(file.size);line.append(name)
+ for(const [delta,label,icon] of [[-1,'Naik','↑'],[1,'Turun','↓'],[0,'Hapus','Hapus']]){
+ if(delta&&!a[i+delta])continue
+ const b=document.createElement('button')
+ b.className='btn';b.type='button';b.textContent=icon;b.setAttribute('aria-label',label+' '+file.name)
+ b.onclick=()=>{a.splice(i,1);if(delta)a.splice(i+delta,0,file);list26(f)}
+ line.append(b)
+ }
+ box.append(line)
+ })
+ f.querySelector('[role=status]').textContent=a.length+' dokumen · '+mb26(a.reduce((n,v)=>n+v.size,0))
+}
+async function imagePage26(result,file){
+ const img=await createImageBitmap(file)
+ const c=document.createElement('canvas')
+ try{
+ const s=Math.min(1,2400/Math.max(img.width,img.height))
+ c.width=Math.max(1,Math.round(img.width*s));c.height=Math.max(1,Math.round(img.height*s))
+ const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height)
+ const pic=await result.embedJpg(c.toDataURL('image/jpeg',.92)),page=result.addPage([595,842])
+ const scale=Math.min(535/c.width,782/c.height),width=c.width*scale,height=c.height*scale
+ page.drawImage(pic,{x:(595-width)/2,y:(842-height)/2,width,height})
+ }finally{img.close();c.width=0}
 }
 const mb26=n=>n<10000?Math.ceil(n/1024)+' KB':(n/1e6).toFixed(2)+' MB'
 function download26(out,b,name){
@@ -26,7 +81,9 @@ function download26(out,b,name){
  a.onclick=()=>save26(b,name);out.append(a)
 }
 async function pdf26(f){
- const out=f.querySelector('output'),files=Array.from(f.files26.files),q=+f.quality.value,total=files.reduce((n,v)=>n+v.size,0)
+ const out=f.querySelector('output'),files=f.queue||[],q=Number(f.quality?.value||0),total=files.reduce((n,v)=>n+v.size,0)
+ if(files.length<(q?1:2)){out.textContent=q?'Pilih satu PDF.':'Tambahkan minimal dua dokumen.';return}
+ const name=(f.filename.value.trim().replace(/\.pdf$/i,'').replace(/[\\/:*?"<>|]/g,'-')||'Dokumen')+'.pdf'
  const docs=[]
  out.textContent='Memeriksa berkas…'
  Array.from(f.elements).forEach(v=>v.disabled=true)
@@ -42,6 +99,10 @@ async function pdf26(f){
  const result=await PDFLib.PDFDocument.create()
  let count=0
  for(const file of files){
+ if(!q&&!/\.pdf$/i.test(file.name)){
+ if(++count>30)throw Error('Maksimal 30 halaman.')
+ await imagePage26(result,file);continue
+ }
  const data=new Uint8Array(await file.arrayBuffer()),src=await PDFLib.PDFDocument.load(data)
  count+=src.getPageCount()
  if(count>30)throw Error('Maksimal 30 halaman.')
@@ -52,7 +113,7 @@ async function pdf26(f){
  const page=await doc.getPage(i)
  if(/\b(?:e[- ]?)?met[e]?rai\b/i.test((await page.getTextContent()).items.map(v=>v.str).join(' '))||(await page.getAnnotations()).some(v=>v.fieldType==='Sig'))throw Error('Kirim berkas bermeterai atau bertanda tangan secara terpisah.')
  if(q){
- const view=page.getViewport({scale:1}),vp=page.getViewport({scale:Math.min(2,2200/Math.max(view.width,view.height))})
+ const view=page.getViewport({scale:1}),vp=page.getViewport({scale:Math.min(2,(q>.8?2400:q>.6?1750:1250)/Math.max(view.width,view.height))})
  const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height
  await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise
  const img=await result.embedJpg(c.toDataURL('image/jpeg',q))
@@ -72,10 +133,12 @@ async function pdf26(f){
  await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise
  preview.append('Halaman '+i,c)
  }
- out.textContent=count+' halaman · '+mb26(total)+' → '+mb26(bytes.length)+(bytes.length>=total?' · Ukuran tidak berkurang. ':' · ')+'Periksa urutan dan keterbacaan sebelum mengunduh.'
+ out.textContent=count+' halaman · '+mb26(total)+' → '+mb26(bytes.length)+(q&&bytes.length>=total?' · Ukuran tidak berkurang. ':' · ')+'Periksa urutan dan keterbacaan sebelum mengunduh.'
  out.append(preview)
- download26(out,new Blob([bytes],{type:'application/pdf'}),'Lampiran.pdf')
- }catch(e){out.textContent=/^(Batas|PDF dengan|Kirim|Maksimal|Jumlah)/.test(e.message)?e.message:'PDF gagal dibaca. Periksa sandi, format dan ukuran berkas.'}
+ const blob=new Blob([bytes],{type:'application/pdf'})
+ download26(out,blob,name)
+ if(!q&&f.isConnected)save26(blob,name)
+ }catch(e){out.textContent=/^(Batas|PDF dengan|Kirim|Maksimal|Jumlah)/.test(e.message)?e.message:'Dokumen gagal dibaca. Periksa sandi, format dan ukuran berkas.'}
  finally{Array.from(f.elements).forEach(v=>v.disabled=false);docs.forEach(d=>d.destroy())}
 }
 async function photo(el){
