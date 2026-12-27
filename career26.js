@@ -91,37 +91,103 @@ const career26=(()=>{
    sections.map(([title,...keys],j)=>'<article style="border-bottom:1px solid #dae4ff;padding:12px 0"><h4 style="color:#163ec1">'+(j+1)+'. '+title+'</h4><p style="white-space:pre-line">'+esc(body(r,keys))+'</p></article>').join('')+button('Unduh PDF','pdf('+i+')'))
   box.scrollIntoView()
  }
+ let exporting=false
  async function pdf(i){
-  const r=rows[i]
+  if(exporting)return
+  const r=rows[i],buttons=[...box.querySelectorAll('button')].filter(b=>b.textContent==='Unduh PDF')
+  exporting=true
+  buttons.forEach(b=>{b.disabled=true;b.textContent='Menyiapkan PDF…'})
   try{
    await lib26('pdf-lib.min.js','PDFLib')
-   const doc=await PDFLib.PDFDocument.create(),font=await doc.embedFont('Helvetica'),bold=await doc.embedFont('Helvetica-Bold')
-   const navy=PDFLib.rgb(.06,.14,.28),blue=PDFLib.rgb(.08,.25,.79)
+   const doc=await PDFLib.PDFDocument.create(),regular=await doc.embedFont('Helvetica'),bold=await doc.embedFont('Helvetica-Bold')
+   const navy='#112950',blue='#194CCA',gray='#455975',mint='#007969'
+   const rgb=h=>PDFLib.rgb(...h.slice(1).match(/../g).map(x=>parseInt(x,16)/255))
+   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')
+   const date=new Date(r.date).toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})
    let p,y
+   function rect(x,t,w,h,col){p.drawRectangle({x,y:842-t-h,width:w,height:h,color:rgb(col)})}
+   function label(s,x,t,size,col,f=bold){p.drawText(s,{x,y:842-t,size,font:f,color:rgb(col)})}
    function next(){
-    p=doc.addPage([595,842]);y=755
-    p.drawText('CV Pro     /     KONSULTAN KARIER AI',{font:bold,color:blue,x:44,y:794,size:11})
-    p.drawText(new Date(r.date).toLocaleDateString('id-ID')+'     /     '+doc.getPageCount(),{font,x:44,y:32,size:9})
+    p=doc.addPage([595,842]);y=93
+    rect(0,0,595,5,blue)
+    label('CV Pro',44,44,17,navy)
+    label('KONSULTAN KARIER AI',130,43,10,blue)
+    label(date,442,43,9,gray,regular)
+    rect(44,61,507,1,'#DBE4F0')
    }
-   function text(value,size=11,f=font,color=navy){
-    for(const line of value.replace(/→/g,' ke ').split('\n')){
+   function wrap(value,size,f,width){
+    const lines=[]
+    for(const line of String(value||'').normalize().replace(/[‑‐]/g,'-').replace(/[\u200b\u00ad]/g,'').split(/\n+/)){
+     if(!line.trim())continue
+     let raster=false
+     try{f.encodeText(line)}catch{raster=true}
+     const style=(f===bold?'bold ':'')+size*3+'px Arial, sans-serif'
+     ctx.font=style
+     const measure=s=>raster?ctx.measureText(s).width/3:f.widthOfTextAtSize(s,size)
      let s=''
-     const flush=()=>{if(y<60)next();p.drawText(s,{x:44,y,font:f,size,color});y-=size+6;s=''}
-     for(const word of line.split(/\s+/)){
-      if(s&&f.widthOfTextAtSize(s+' '+word,size)>505)flush()
+     function flush(){lines.push({s,raster,style});s=''}
+     for(const word of line.trim().split(/\s+/)){
+      if(s&&measure(s+' '+word)>width)flush()
       if(s)s+=' '
-      for(const ch of word){if(f.widthOfTextAtSize(s+ch,size)>505)flush();s+=ch}
+      for(const ch of word){if(measure(s+ch)>width)flush();s+=ch}
      }
      flush()
     }
-    y-=9
+    return lines
    }
-   next();text(r.target,20,bold);if(r.industry)text(r.industry);text(warning,10)
-   sections.forEach(([title,...keys],j)=>{if(y<135)next();text((j+1)+'. '+title,14,bold,blue);text(body(r,keys))})
+   async function draw(lines,x,size,col,f,step){
+    for(const {s,raster,style} of lines){
+     if(y>765)next()
+     if(!raster)label(s,x,y,size,col,f)
+     else{
+      canvas.width=(595-x)*3;canvas.height=size*6
+      ctx.font=style;ctx.fillStyle=col;ctx.fillText(s,0,size*4)
+      const img=await doc.embedPng(canvas.toDataURL())
+      p.drawImage(img,{x,y:842-y-size*2/3,width:canvas.width/3,height:size*2})
+     }
+     y+=step
+    }
+   }
+   next()
+   const title=wrap(r.target,22,bold,465),industry=wrap(r.industry,11,regular,465)
+   const height=67+title.length*28+industry.length*16
+   rect(44,80,507,height,navy);rect(44,80,4,height,'#24C1AA')
+   label('POSISI TARGET',64,105,9,'#84E6D7')
+   y=135
+   await draw(title,64,22,'#FFFFFF',bold,28)
+   await draw(industry,64,11,'#D3E3FF',regular,16)
+   y=height+102
+   await draw(wrap(warning,9,regular,507),44,9,gray,regular,14)
+   y+=24
+   for(const [j,[heading,...keys]] of sections.entries()){
+    const blocks=keys.map(k=>wrap(r[k],11,regular,465))
+    const length=blocks.reduce((n,l)=>n+l.length*17+8,26)+(keys.length>1?69:0)
+    if(y>678||(length<640&&y+length>785))next()
+    rect(44,y-16,29,23,'#E8F0FF')
+    label(String(j+1).padStart(2,'0'),52,y,11,blue)
+    label(heading,84,y,14,navy);y+=24
+    for(const [n,lines] of blocks.entries()){
+     if(keys.length>1){
+      if(y>713)next()
+      label(['Hari 1–30','Hari 31–60','Hari 61–90'][n],84,y,11,mint);y+=20
+     }
+     await draw(lines,84,11,gray,regular,17);y+=8
+    }
+    y+=16
+   }
+   for(const [n,page] of doc.getPages().entries()){
+    p=page;rect(44,791,507,1,'#DBE4F0')
+    label('Laporan pribadi   /   Konsultan Karier AI',44,812,9,gray,regular)
+    label((n+1)+'   /   '+doc.getPageCount(),510,812,10,blue)
+   }
    const a=document.createElement('a')
    a.href=URL.createObjectURL(new Blob([await doc.save()],{type:'application/pdf'}))
-   a.download='CV-Pro-Karier-'+r.target.replace(/[^a-z0-9]+/gi,'-')+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
-  }catch{alert('PDF belum dapat dibuat. Periksa koneksi atau karakter khusus di laporan.')}
+   a.download='CV-Pro-Karier-'+r.target.replace(/[^a-z0-9]+/gi,'-')+'.pdf'
+   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+  }catch(e){
+   console.error('Ekspor laporan',e)
+   alert(window.PDFLib?'Ekspor gagal. Buka kembali laporan dari riwayat dan coba lagi.':'Pustaka PDF gagal dimuat. Periksa koneksi dan pemasangan pdf-lib.min.js.')
+  }finally{exporting=false;buttons.forEach(b=>{b.disabled=false;b.textContent='Unduh PDF'})}
  }
  function reload(){init(box.querySelector('#pick26').value)}
  return {page,init,generate,view,pdf,reload}
