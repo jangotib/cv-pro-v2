@@ -113,3 +113,11 @@ dialog:has(.writing23a) #content h2{font-size:clamp(21px,5vw,29px);padding-right
  .writing23a>.row .btn.blue{order:-1}
  .writing23a>.row .btn:not(.blue){border:0;padding:5px;min-height:34px}
 }
+
+/* 027D1 */
+body #workspace button.mini{background:#edf3ff;color:#143c9b;border:1px solid #aec6fa;min-height:42px;padding:8px 13px;border-radius:11px;font-weight:700}
+body #workspace button.mini[onclick*="changeRow(0,2)"]{background:#006a59;color:white;border-color:#006a59;min-height:46px;margin:10px 0}
+body #workspace button.mini:is([onclick*="blank()"],[onclick*="removeEntry"],[onclick*="draft23.remove"],[onclick*="model.photo="]){color:#a11b31;background:#fff2f4;border-color:#edafba}
+body .dock23 button.mini{background:#e2edff;color:#123593;border-color:#9ab9fa}
+body #workspace button.mini:hover{filter:brightness(.95)}
+body #workspace button.mini:focus-visible{outline:3px solid #1546ba;outline-offset:3px}

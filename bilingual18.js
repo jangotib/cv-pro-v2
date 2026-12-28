@@ -19,7 +19,7 @@ function build18(i){
   const t={...r}
   for(const k of keys18[i])t[k]=field18(r,k).text
   if(t.degree)t.degree=t.degree.replace(/^([DS])-([1-4])$/,'$1$2')
-  if(t.level)t.level=t.level.replace(/^[^(]+/,v=>({Pemula:'Beginner',Dasar:t.category==='language'?'Elementary':'Basic',Menengah:'Intermediate','Menengah atas':'Upper intermediate',Mahir:'Advanced',Fasih:'Proficient','Penutur asli':'Native',Ahli:'Expert',Terampil:'Skilled','Sangat mahir':'Highly skilled'}[v.trim()]||v.trim())+(v.endsWith(' ')?' ':''))
+  if(t.level)t.level=t.level.replace(/^[^(]+/,v=>({Pemula:'Beginner',Dasar:t.category==='language'?'Elementary':'Basic',Menengah:'Intermediate','Menengah atas':'Upper-intermediate',Mahir:'Advanced',Fasih:'Proficient','Penutur asli':'Native',Ahli:'Expert',Terampil:'Skilled','Sangat mahir':'Highly skilled'}[v.trim()]||v.trim())+(v.endsWith(' ')?' ':''))
   return t
  })
  return i<2?rows[0][keys18[i][0]]:rows.map(r=>formatRecord(r,i,'en')).filter(Boolean).join('\n\n')
@@ -62,7 +62,7 @@ function editor18(){
   }).join('')
   return '<details '+(manual23||i===0?'open':'')+' class="item english23"><summary><b>'+name+(model===reviewedG&&i===2&&flagsG(model)[1]?' ⚠ Institution missing':'')+'</b></summary>'+fields+mini(old?'Replace saved text with translated fields':'Translate section','askTranslation('+i+')')+'</details>'
  }).join('')
- return split(panel('<h3>Edit English CV</h3>'+note('Edit shared details and dates in Indonesia. Manual edits are preserved. Clear a field to allow automatic translation again.')+row(btn('Retry pending lines','askTranslation()')+btn('Bahasa Indonesia','indonesia19()',''))+controls+btn('Save draft',"login('akun')")+englishNav23()),preview())
+ return split(panel('<h3>Edit English CV</h3>'+note('Edit shared details and dates in the Indonesian version. Manual edits are preserved. Clear a field to allow automatic translation again.')+row(btn('Retry pending lines','askTranslation()')+btn('Bahasa Indonesia','indonesia19()',''))+controls+btn('Save draft',"login('akun')")+englishNav23()),preview())
 }
 function guard18(text,extras=[]){
  const part=protect14(text,extras)
@@ -74,6 +74,16 @@ function guard18(text,extras=[]){
  return part
 }
 const restore18=(s,p)=>s.replace(/__CV(\d+)__/g,(_,i)=>p.values[i])
+// Identical text can require different verb forms in different roles.
+function context27(section,field,row){
+ if(section===3||section===5){
+  const area=section===3?'employment':'activity'
+  if(field==='note')return area+(row.current?'-current':row.to?'-past':'-undated')
+  if(field==='position')return area+'-title'
+ }
+ return ({roleidn:'job-title',summary:'summary',major:'major',note:'education',team:'department',result:'achievement',skill:'skill',cert:'certificate'})[field]
+}
+const lineKey27=(c,s)=>JSON.stringify([c.type,s])
 async function askTranslation(index){
  if(!auth||!cfg.ai)return show('Terjemahan',note('Masuk dan aktifkan AI dahulu.'))
  if(inFlight)return
@@ -82,13 +92,15 @@ async function askTranslation(index){
  for(let i=0;i<7;i++){
   if(index!==undefined&&index!==i||index===undefined&&legacy18(i))continue
   const fields=cells18(i).filter(c=>c.lines?.length)
-  const unique=[]
+  const unique=[],types=[],keys=[]
+  for(const c of fields)c.type=context27(i,c.k,c.r)
   for(const c of fields)for(const s of (index===undefined?c.unresolved:c.lines)){
-   if(!seen.has(s)){seen.add(s);unique.push(s)}
+   const key=lineKey27(c,s)
+   if(!seen.has(key)){seen.add(key);unique.push(s);types.push(c.type);keys.push(key)}
   }
   if(!fields.length||!fields.some(c=>index!==undefined||c.unresolved?.length))continue
   const part=guard18(unique.join('\n'))
-  parts.push({...part,i,unique,fields})
+  parts.push({...part,i,unique,fields,types,keys})
  }
  if(!parts.length)return show('Terjemahan',note('Tidak ada baris otomatis yang tertunda. Gunakan Translate section untuk versi lama atau kosongkan kolom Inggris yang ingin diterjemahkan kembali.'))
  if(index!==undefined&&legacy18(index)&&!confirm('Ganti teks Inggris lama untuk bagian ini setelah semua baris berhasil?'))return
@@ -96,7 +108,7 @@ async function askTranslation(index){
  if(!quote.unlimited&&quote.balance<quote.cost)return emptyCredits()
  if(!labels?.length)throw Error('503')
  if(model!==draft||inFlight)return
- show('Terjemahkan CV',note(esc(labels.join(' → '))+' · '+quoteF(quote)+' Pengulangan internal tanpa biaya kredit tambahan. Periksa data sensitif. Pertahankan kode dan urutan baris.')+parts.map(p=>p.unique.length?'<label>'+titles18[p.i]+'<textarea style="width:100%;min-height:95px" id=tr'+p.i+'>'+esc(p.text)+'</textarea></label>':'').join('')+btn('Setuju dan terjemahkan','send14(this)')+'<p id=progress14 aria-live=polite></p>')
+ show('Terjemahkan CV',note(esc(labels.join(' → '))+' · '+quoteF(quote)+' Pengulangan internal tanpa biaya kredit tambahan. Jenis kolom dan status periode juga dikirim agar bentuk kata kerja sesuai. Periksa data sensitif. Pertahankan kode dan urutan baris.')+parts.map(p=>p.unique.length?'<label>'+titles18[p.i]+'<textarea style="width:100%;min-height:95px" id=tr'+p.i+'>'+esc(p.text)+'</textarea></label>':'').join('')+btn('Setuju dan terjemahkan','send14(this)')+'<p id=progress14 aria-live=polite></p>')
  window.send14=async button=>{
   if(inFlight||draft!==model||button.disabled)return
   for(const p of parts){
@@ -110,7 +122,7 @@ async function askTranslation(index){
   progress.scrollIntoView({block:'center'})
   const failed=[];let cost=0
   const batch=parts.filter(p=>p.unique.length)
-  const req={action:'translate',context:'cv18',text:batch.map(p=>p.source).join('\n'),id:crypto.randomUUID(),approved:labels,consent:true,cost:quote.cost}
+  const req={action:'translate',context:'cv18',types27:batch.flatMap(p=>p.types),text:batch.map(p=>p.source).join('\n'),id:crypto.randomUUID(),approved:labels,consent:true,cost:quote.cost}
   inFlight=req
   progress.textContent='Menerjemahkan CV…'
   try{
@@ -119,7 +131,7 @@ async function askTranslation(index){
    const answers=res.partial||res.text.split('\n')
    cost=res.cost
    let n=0
-   for(const p of batch)for(const line of p.unique){
+   for(const p of batch)for(const line of p.keys){
     const a=answers[n++]
     if(a)cache.set(line,restore18(a,p))
    }
@@ -127,17 +139,17 @@ async function askTranslation(index){
   finally{if(inFlight===req)inFlight=null}
   balance()
   if(!d.open||!$('#progress14'))return
-  const ok=parts.filter(p=>p.fields.some(c=>c.lines.some(s=>cache.has(s))))
+  const ok=parts.filter(p=>p.fields.some(c=>c.lines.some(s=>cache.has(lineKey27(c,s)))))
   const missing=[...seen].filter(s=>!cache.has(s)).length
-  show('Periksa terjemahan',note(cost+' kredit digunakan · '+missing+' baris tertunda. '+esc(failed.join(', '))+' Simpan hasil yang berhasil lalu ulangi baris tertunda.')+ok.map(p=>'<h3>'+titles18[p.i]+'</h3>'+p.fields.map(c=>c.lines.map(s=>cache.has(s)?'<p>'+esc(s)+'<br><b>'+esc(cache.get(s))+'</b></p>':'').join('')).join('')).join('')+(ok.length?btn('Terapkan terjemahan','apply14()'):'')+(failed.some(x=>x.includes('402'))?btn('Tambah kredit','topup14()'):''))
+  show('Periksa terjemahan',note(cost+' kredit digunakan · '+missing+' baris tertunda. '+esc(failed.join(', '))+' Simpan hasil yang berhasil lalu ulangi baris tertunda.')+ok.map(p=>'<h3>'+titles18[p.i]+'</h3>'+p.fields.map(c=>c.lines.map(s=>cache.has(lineKey27(c,s))?'<p>'+esc(s)+'<br><b>'+esc(cache.get(lineKey27(c,s)))+'</b></p>':'').join('')).join('')).join('')+(ok.length?btn('Terapkan terjemahan','apply14()'):'')+(failed.some(x=>x.includes('402'))?btn('Tambah kredit','topup14()'):''))
   window.apply14=()=>{
    if(draft!==model||snapshot!==JSON.stringify(model))return alert('Draf berubah. Hasil tidak ditimpa.')
    for(const p of ok){
-    if(legacy18(p.i)&&p.fields.some(c=>c.lines.some(s=>!cache.has(s))))continue
+    if(legacy18(p.i)&&p.fields.some(c=>c.lines.some(s=>!cache.has(lineKey27(c,s)))))continue
     activate18(p.i)
     for(const c of p.fields){
      c.r.en18??={}
-     c.r.en18[c.k]={lines:c.lines.map((s,j)=>[s,cache.get(s)||c.values[j]||''])}
+     c.r.en18[c.k]={lines:c.lines.map((s,j)=>[s,cache.get(lineKey27(c,s))||c.values[j]||''])}
     }
    }
    lang=1;sync();d.close();go('editor')
