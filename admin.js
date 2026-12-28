@@ -244,7 +244,7 @@ function draw(){
  let html='',table=false;rows=[]
  if(tab===0||tab===7){html=stats();table=tab===7;if(!tab)html+='<h3>Versi CV tersimpan per template</h3>'+data.templatesUsed.map(t=>list(safe(titles[t.template_no-1]),t.versions)).join('')+'<h3>Aktivitas AI</h3>'+data.usage.map(u=>list(safe(u.action)+' · '+safe(u.state),u.calls+' permintaan')).join('')}
  if(tab===1){table=true;rows=data.users.map(u=>({email:u.email,uid:u.owner_id,kredit:u.balance,status:settings('account',u.owner_id).blocked?'Diblokir':u.review_required?'Tinjau':'Aktif',paket:data.orders.find(o=>o.owner_id===u.owner_id&&['paid','ready'].includes(o.status))?.package_code||'—',terdaftar:date(u.created_at)}))}
- if(tab===2){html='<details id="hooks27"><summary>Notifikasi Midtrans · 50 terbaru</summary><p>Hanya notifikasi dengan tanda tangan valid. Untuk penolakan awal, periksa log Worker.</p><button type="button">Muat ulang</button><div aria-live="polite"></div></details>';table=true;rows=data.orders.map(o=>({pesanan:o.id,status:o.status,rupiah:o.amount,paket:o.package_code,pengguna:o.owner_id,dibuat:date(o.created_at),lunas:date(o.paid_at),berakhir:date(o.expires_at),voucher:o.voucher}))}
+ if(tab===2){html='<details id="hooks27"><summary>Sinkronisasi Midtrans · 50 terbaru</summary><p>Webhook terverifikasi, pemeriksaan terjadwal dan cek status pesanan. Cek saat masih menunggu tidak dicatat. Muat ulang hanya membaca log.</p><button type="button">Muat ulang</button><div aria-live="polite"></div></details>';table=true;rows=data.orders.map(o=>({pesanan:o.id,status:o.status,rupiah:o.amount,paket:o.package_code,pengguna:o.owner_id,dibuat:date(o.created_at),lunas:date(o.paid_at),berakhir:date(o.expires_at),voucher:o.voucher}))}
  if(tab===3)html='<div id=margin27></div>'+'<p>Gratis tetap ATS Klasik bercap air. Perubahan berlaku untuk pesanan baru.</p>'+data.packages.filter(p=>p.price&&p.code!=='ai50-v1').sort((a,b)=>a.price-b.price).map(p=>form('package',p.code,'<b>'+safe(p.title)+'</b>'+field('price','Harga Rp',p.price,'number')+field('credits','Kredit AI',p.credits,'number')+field('days','Hari akses',p.access_days,'number')+field('enabled','Aktif',p.enabled,'check'))).join('')
  if(tab===4)html=data.templates.sort((a,b)=>a.id-b.id).map(t=>t.id===1?'<p>01 · ATS Klasik · Gratis</p>':form('template',t.id,'<b>'+t.id+' · '+safe(t.title)+' · '+(ats21(t.id-1)?'ATS':'Kreatif')+' · Premium</b>'+field('enabled','Aktif',t.enabled,'check')+'<label>Rekomendasi<select name="audience">'+Object.entries({fresh:'Lulusan baru',experienced:'Berpengalaman',switch:'Alih karier',all:'Semua','fresh,experienced':'Lulusan baru dan berpengalaman','fresh,switch':'Lulusan baru dan alih karier','experienced,switch':'Berpengalaman dan alih karier','fresh,experienced,switch':'Ketiga level',...(['fresh','experienced','switch','all','fresh,experienced','fresh,switch','experienced,switch','fresh,experienced,switch'].includes(t.audience.join(','))?{}:{[t.audience.join(',')]:t.audience.join(' + ')})}).map(([v,k])=>'<option value="'+safe(v)+'" '+(v===t.audience.join(',')?'selected':'')+'>'+safe(k)+'</option>').join('')+'</select></label>')).join('')
  if(tab===5){html=aiPanel();table=true;rows=(data.report?.history||[]).map(x=>({waktu:date(x.started),status:x.status,penyedia:x.provider,model:x.model,fitur:x.feature,paket:x.tier,ms:x.ms,masuk:x.input_tokens,keluar:x.output_tokens,estimasi_Rp:x.estimate_idr??'Tidak diketahui'}))}
@@ -349,13 +349,14 @@ function history27(panel){
   try{
    const {rows}=await api('/hook-history')
    out.replaceChildren()
-   if(!rows.length)out.textContent='Belum ada notifikasi terverifikasi sejak pembaruan.'
+   if(!rows.length)out.textContent='Belum ada hasil sinkronisasi tercatat.'
    for(const r of rows){
     const item=document.createElement('p')
     item.style='overflow-wrap:anywhere;border-bottom:1px solid #dde5f4;padding-bottom:10px'
     const status=document.createElement('strong')
     status.style.color=r.http===200?'#08634e':'#a32b22'
-    status.textContent='HTTP '+r.http+' · '+(Object.hasOwn(labels,r.stage)?labels[r.stage]:r.stage)
+    const [source,key]=r.stage.includes('/')?r.stage.split('/'):['hook',r.stage]
+    status.textContent=(source==='cron'?'Terjadwal':source==='status'?'Cek status':'Webhook')+' · HTTP '+r.http+' · '+(Object.hasOwn(labels,key)?labels[key]:key)
     item.append(status,document.createElement('br'),new Date(r.created).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB',document.createElement('br'),'CV2-'+r.ref)
     out.append(item)
    }

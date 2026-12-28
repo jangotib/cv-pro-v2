@@ -188,7 +188,7 @@ async function orderList(admin=false){
  if(!el)return
  try{
   if(admin)return Ops.load()
-  const info=await api(admin?'/admin':'/orders')
+  const info=await syncOrders27(el);if(!el.isConnected)return
   if(admin){el.innerHTML='<h3>Ringkasan hingga 500 pesanan terakhir</h3>'+list('Pesanan',info.total)+list('Menunggu',info.pending)+list('Siap',info.ready)+list('Refund',info.refund)+list('Lunas dan siap','Rp'+info.amount.toLocaleString('id-ID'));return}
   el.innerHTML=(info.admin?linkTo('admin','Dasbor admin','btn'):'')+(info.orders.length?info.orders.map(o=>{
    const expired=o.expires_at&&Date.parse(o.expires_at)<=Date.now()
@@ -221,4 +221,35 @@ function protect14(text,extras=[]){
  const expr=names.map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')
  const protectedText=text.replace(new RegExp('(?<![\\p{L}\\d])(?:'+expr+'|[SD]-?[1-4])(?![\\p{L}\\d])','gu'),m=>token(names.includes(m)?m:degrees[m.replace('-','')]||m))
  return {values,text:protectedText}
+}
+
+// Only trust the server's verified status. Never activate from client input.
+const checks27=new Map()
+async function syncOrders27(el){
+ const info=await api('/orders')
+ const open=info.orders.filter(o=>['pending','paid'].includes(o.status)).slice(0,3)
+ if(!open.length||!el.isConnected)return info
+ el.textContent='Memeriksa pembayaran dengan Midtrans…'
+ const settled=await Promise.allSettled(open.map(o=>{
+  if(!checks27.has(o.id))checks27.set(o.id,api('/status',{id:o.id}).finally(()=>checks27.delete(o.id)))
+  return checks27.get(o.id)
+ }))
+ if(settled.some(x=>x.status==='fulfilled'&&x.value.status!=='pending')){
+  await Promise.all([loadPasses11(),balance()])
+  return api('/orders')
+ }
+ return info
+}
+async function accountSync27(){
+ const el=$('#currentPasses')
+ if(!el||!auth)return
+ el.textContent='Memeriksa paket aktif…'
+ let msg=''
+ try{
+  const info=await syncOrders27(el)
+  if(info.orders.some(o=>['pending','paid'].includes(o.status)))msg=note('Ada pesanan yang belum terkonfirmasi. Jika sudah membayar, jangan bayar ulang. Cek Riwayat pesanan.')
+ }catch{msg=note('Sinkronisasi pembayaran belum tersedia. Periksa Riwayat pesanan.')}
+ if(!el.isConnected)return
+ await Promise.all([loadPasses11(),balance()])
+ if(el.isConnected)el.innerHTML=msg+passList11()
 }
