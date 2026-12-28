@@ -1,30 +1,31 @@
-// Build 027D1. No text leaves the browser until the user chooses AI.
+// Build 027D3. No text leaves the browser until the user chooses AI.
 const proofCache24=new WeakMap()
 function collectProof24(kind){
  const en=kind.endsWith('_en'),cv=kind.startsWith('cv'),mail=kind.startsWith('email')
  const a=model.application23||{},p=model.profile,fields=[],rows=[],refs=[],warnings=[]
- const hidden=[p.nama,p.hp,p.email,p.city,p.link,p.web,a.org,a.recipient,a.addr,a.homeAddr,a.birth,a.role,a.subjectLine,...(a.docs||[]),...Object.values(model.rows).flat().flatMap(r=>[r.school,r.company,r.project,r.issuer,r.city]),'Google Sheets','Google Workspace','Microsoft Excel','Accurate Online','Coretax','e-Faktur','Ortax','PPh','PPN','SAP']
+ const style27=writingContext27(cv),entries27=[]
+ const hidden=[p.nama,p.hp,p.email,p.city,p.link,p.web,a.org,a.recipient,a.addr,a.homeAddr,a.birth,a.role,a.recipient?.replace(/^(ibu|bapak|pak|bu)\s+/i,''),...(a.docs||[]),...Object.values(model.rows).flat().flatMap(r=>[r.school,r.company,r.project,r.issuer,r.city]),'Google Sheets','Google Workspace','Microsoft Excel','Accurate Online','Coretax','e-Faktur','Ortax','PPh','PPN','SAP']
  const names=hidden.filter(x=>typeof x==='string'&&x.trim().length>1).sort((a,b)=>b.length-a.length).map(x=>x.trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&'))
  const locked=new RegExp('(?<![\\p{L}\\d])(?:'+names.join('|')+')(?![\\p{L}\\d])','giu')
  function mask(s){
   const hide=x=>'■'.repeat(x.length)
-  if(/\b(?:Jl\.|Jln\.|RT\s*\d|RW\s*\d|KTP\s*[:#])/i.test(s)||/^(?:subjek|subject|lampiran|perihal|nama|alamat|domisili|telepon|email|pendidikan|tempat|yth\.|dear |kepada|attachments?|enclosures?)\s*[:., ]|^\d+[.)]\s|\b(?:nik|ttl|tanggal lahir|jalan|jl\.|dob)\b/i.test(s.trim()))return hide(s)
+  if(/^(?:location|phone|education|name|address|residence|place and date of birth|tempat, tanggal lahir)\s*:/i.test(s.trim())||/\b(?:Jl\.|Jln\.|RT\s*\d|RW\s*\d|KTP\s*[:#])/i.test(s)||/^(?:subjek|subject|lampiran|perihal|nama|alamat|domisili|telepon|email|pendidikan|tempat|yth\.|dear |kepada|attachments?|enclosures?)\s*[:., ]|^\d+[.)]\s|\b(?:nik|ttl|tanggal lahir|jalan|jl\.|dob)\b/i.test(s.trim()))return hide(s)
   return s.replace(/\S+@\S+|(?:https?:\/\/|www\.)\S+|(?:\+?\d[ .()-]*){8,}/gi,hide).replace(locked,hide).replace(/\b[A-Z]{2,}\b|\b(?:Rp|IDR|USD)\s*[\d.,]+|\d+(?:[.,]\d+)*%?|[%$€£]/g,hide)
  }
- function add(label,code,text,set,original='',stale=false){
+ function add(label,code,text,set,original='',stale=false,entry='0-0/Umum'){
   if(typeof text!=='string'||!text.trim())return
   const f={text,set,label,index:fields.length};fields.push(f)
   const lines=[...text.matchAll(/[^\r\n]+/g)].filter(m=>m[0].trim())
   const source=String(original||'').split(/\r?\n/).filter(s=>s.trim())
   const paired=!stale&&source.length===lines.length
-  if(en&&cv&&(original||stale)&&!paired)warnings.push(label+(stale?' · Sumber berubah.':' · Jumlah baris berbeda.')+' Periksa kesesuaian makna secara manual.')
+  if(en&&(original||stale)&&!paired)warnings.push(label+(stale?' · Sumber berubah.':' · Jumlah baris berbeda.')+' Periksa kesesuaian makna secara manual.')
   for(const [j,m] of lines.entries()){
    const s=mask(m[0])
    if(!/\p{L}/u.test(s))continue
    const ref=paired?mask(source[j].trim()):''
    const row=[code,s]
    if(/\p{L}/u.test(ref)&&ref!==s)row.push(ref)
-   rows.push(row);refs.push({f,offset:m.index})
+   rows.push(row);entries27.push(entry);refs.push({f,offset:m.index})
   }
  }
  if(cv){
@@ -52,21 +53,42 @@ function collectProof24(kind){
       }
       r[k]=v
      }
-    },en?r[k]:'',changed)
+    },en?r[k]:'',changed,entry27(i,n,r))
    }
   })
  }else{
   const text=mail?read18(true,en):model[kind]||''
-  if(a.recipient&&!text.toLowerCase().includes(a.recipient.toLowerCase()))warnings.push('Periksa penerima surat atau email.')
+  if(a.recipient&&!text.toLowerCase().includes(a.recipient.replace(/^(ibu|bapak|pak|bu)\s+/i,'').toLowerCase()))warnings.push('Periksa penerima surat atau email.')
   if(a.org&&!text.toLowerCase().includes(a.org.toLowerCase()))warnings.push('Periksa nama perusahaan.')
   if(a.role&&!text.toLowerCase().includes(a.role.toLowerCase()))warnings.push('Periksa posisi yang dilamar.')
-  if(mail&&!text.split('\n')[0].toLowerCase().includes((a.subjectLine||a.role||'').toLowerCase()))warnings.push('Periksa subjek email.')
+  if(en&&/\b(?:Dear (?:Ibu|Bapak)|an? Accounting (?:&|and) Tax Staff|Sir\/Madam)\b/i.test(text))warnings.push('Tinjau sapaan dan jabatan dalam bahasa Inggris. Draf lama dapat diterjemahkan kembali dari versi Indonesia.')
+  if(!en&&/\d+\s+(?:January|February|March|May|June|July|August|October|December)\s+\d{4}/i.test(text))warnings.push('Periksa nama bulan dalam bahasa Indonesia.')
   const n=text.match(/(?:lampiran|attachments?|enclosures?)\s*:\s*(\d+)/i)
   if(n&&a.docs&&+n[1]!==a.docs.length)warnings.push('Jumlah lampiran berbeda dengan checklist.')
-  add(mail?'Email':'Surat lamaran',8,text,v=>{
+  const reference=en?(mail?read18(true,false):model.letter_id||''):''
+  add(mail?'Badan email':'Surat lamaran',8,text,v=>{
    model[kind]=v;model.writing18??={};model.writing18[kind]=v
    if(owner18===model&&isMail===mail&&!!english15===en){letter=v;if($('#letterText'))$('#letterText').value=v}
-  })
+  },reference)
+  if(reference&&JSON.stringify(rows).length>8000&&rows.some(r=>r.length===3)){
+   for(const row of rows)row.length=2
+   warnings.push('Dokumen panjang. Pemeriksaan berjalan tanpa pembanding Indonesia.')
+  }
+ }
+ for(const {text,label} of fields){
+  if(/\d%\s*%/.test(text))warnings.push(label+' · Ada tanda persen ganda. Cocokkan angka dengan sumber.')
+  if(/(?<!\b(?:rp\.?|idr|usd|\$)\s*)\b\d+(?:[.,]\d+)?\s+(?:miliar|milyar|billion|juta|million)\b(?!\s*(?:rp|idr|usd|rupiah|dollars?))/i.test(text)&&/transaksi|transactions?|revenue|omzet|sales|anggaran|budget/i.test(text))warnings.push(label+' · Periksa satuan atau mata uang nominal transaksi.')
+  if(/\b(?:pekerja keras|sangat berdedikasi|siap bekerja di bawah tekanan|results[- ]driven|highly motivated|go[- ]getter|proven track record)\b/i.test(text))warnings.push(label+' · Pertimbangkan mengganti klaim umum dengan contoh tindakan atau hasil yang dapat dibuktikan.')
+  if(en&&/\b(?:berpengalaman|laporan keuangan|tutup buku|perpajakan|menengah|rekonsiliasi|dengan|sebagai)\b/i.test(text))warnings.push(label+' · Periksa kemungkinan teks Indonesia yang belum diterjemahkan.')
+ }
+ if(cv)for(const [i,r] of model.rows[3].entries()){
+  const topics=[/tutup buku|month.end clos/i,/spt masa|pelaporan pajak|tax (?:return|filing)/i]
+  const similar=(a,b)=>{
+   const x=terms27(a),y=terms27(b),common=[...x].filter(w=>y.has(w)).length
+   return common>=3&&common>=Math.min(x.size,y.size)*0.7
+  }
+  const duplicate=(r.note||'').split('\n').some(x=>(r.result||'').split('\n').some(y=>similar(x,y)))
+  if(duplicate||topics.some(re=>re.test(r.note)&&re.test(r.result)))warnings.push('Pengalaman '+(i+1)+' · Tanggung jawab dan pencapaian membahas topik serupa. Periksa apakah ada pengulangan.')
  }
  if(en&&cv){
   // Keep the existing input budget. Remove reference text first, never truncate the CV.
@@ -82,14 +104,14 @@ function collectProof24(kind){
     warnings.push(label+' · Periksa istilah “thesis defense”. Apakah sumber menyebut sidang skripsi atau tesis?')
   }
  }
- return {fields,rows,refs,warnings:[...new Set(warnings)],key:JSON.stringify([kind,fields.map(f=>f.text),rows,warnings,cv?null:a])}
+ return {fields,rows,refs,style27,entries27,warnings:[...new Set(warnings)],key:JSON.stringify([kind,style27,entries27,fields.map(f=>f.text),rows,warnings,cv?null:[a.org,a.role,a.recipient,a.docs,a.addr,a.birth,a.homeAddr]])}
 }
 async function fingerprint24(key){
  try{
   if(!auth||!client)return ''
   const uid=(await client.getSession()).data.session.user.id
   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([uid,key])))
-  return 'cvp-proof27d1-'+Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('')
+  return 'cvp-proof27d3-'+Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('')
  }catch{return ''}
 }
 async function proof24(kind,next){
@@ -100,7 +122,7 @@ async function proof24(kind,next){
  const src=collectProof24(kind),text=JSON.stringify(src.rows)
  const paired=src.rows.some(r=>r[2])
  const previewRows=src.rows.map(([,line,id])=>id?'ID · '+id+'\nEN · '+line:line).join('\n')
- const guidance=paired?'AI membandingkan baris Inggris dengan teks Indonesia yang tersedia. Periksa saran makna satu per satu. ':''
+ const guidance=languageNote27(src.style27,cv?src.entries27:[])+(paired?'AI membandingkan baris Inggris dengan teks Indonesia yang tersedia. Periksa saran makna satu per satu. ':'')
  if(cache.get(kind)===src.key)return next()
  let expected=src.key,changes=[],cost=0,quote,done=false
  const current=()=>model===draft&&route===location.hash&&collectProof24(kind).key===expected
@@ -115,7 +137,7 @@ async function proof24(kind,next){
  try{checked=id&&localStorage.getItem(id)==='1'}catch{}
  if(checked){cache.set(kind,expected);return next()}
  const title=(cv?'CV':mail?'Email':'Surat lamaran')+' · '+(en?'English':'Bahasa Indonesia')
- const end=mail?'Salin Email':'Lanjut Unduh PDF'
+ const end=mail?'Salin badan email':'Lanjut Unduh PDF'
  function proceed(){
   if(done)return
   if(!current())return show('Dokumen berubah',note('Buka kembali dokumen terbaru.'))
@@ -134,7 +156,7 @@ async function proof24(kind,next){
  if(!src.rows.length||src.rows.length>450||text.length>(cv?20000:8000)){status.textContent='Teks kosong atau melampaui batas pemeriksaan. Silakan lanjut tanpa AI.';return}
  if(saved?.key!==expected)api('/selection',{action:'ats',context}).then(q=>{
   if(!status.isConnected||done)return
-  if(q.context27!==true&&(paired||src.rows.some(r=>r[0]>8))){status.textContent='Perbarui Worker ke 027D1 untuk pemeriksaan ini. Anda tetap bisa melanjutkan.';return}
+  if((paired&&!cv&&!q.pairedDocs27)||(q.context27!==true&&(paired||src.rows.some(r=>r[0]>8)))){status.textContent='Perbarui Worker ke 027D3 untuk pemeriksaan ini. Anda tetap bisa melanjutkan.';return}
   if(q.proof24&&!q.labels?.length){status.textContent='Tidak ada model tersedia. Periksa urutan fitur, kunci dan kuota di Manajemen AI.';return}
   if(!q.proof24||!(q.unlimited?q.cost===0:Number.isInteger(q.cost)&&q.cost>=1&&q.cost<=250))throw Error()
   const price=q.cost
@@ -146,7 +168,7 @@ async function proof24(kind,next){
  window.runProof24=async()=>{
   if(done||!quote||inFlight||!status.isConnected)return
   if(!current())return show('Dokumen berubah',note('Buka kembali dokumen terbaru.'))
-  const req={id:crypto.randomUUID(),action:'ats',context,text,consent:true,cost:quote.cost,approved:quote.labels}
+  const req={id:crypto.randomUUID(),action:'ats',context,text,style27:src.style27,...(cv?{entries27:src.entries27}:{}),consent:true,cost:quote.cost,approved:quote.labels}
   inFlight=req
   show('Memeriksa bahasa',note(title+' · Mohon tunggu. Dokumen belum diubah.')+'<div id=waiting24></div>')
   const waiting=$('#waiting24')
@@ -174,8 +196,8 @@ async function proof24(kind,next){
    if(waiting.isConnected&&d.open)show('Pemeriksaan tertunda',note(esc(msg))+skip())
   }finally{if(inFlight===req)inFlight=null}
  }
- const bulk=x=>x.category!=='Makna'&&(!en||!cv||x.category==='Ejaan'&&
-   /^\p{L}+$/u.test(x.before)&&/^\p{L}+$/u.test(x.after))
+ const bulk=x=>x.category==='Ejaan'&&
+   /^\p{L}+$/u.test(x.before)&&/^\p{L}+$/u.test(x.after)
  function review(){
   cache.set(kind,{key:expected,changes,cost})
   const pending=changes.filter(x=>!x.state)
@@ -195,6 +217,7 @@ async function proof24(kind,next){
    for(const f of new Set(chosen.map(x=>x.f))){
     let value=f.text
     for(const x of changes.filter(x=>x.f===f&&(x.state==='yes'||chosen.includes(x))).sort((a,b)=>b.start-a.start))value=value.slice(0,x.start)+x.after+value.slice(x.end)
+    if(mail&&mailBody27(value)!==value)return alert('Subjek harus tetap terpisah dari badan email.')
     if(!cv&&!mail&&(value.length>5000||CVP.letterPages(value).length>1))return alert('Surat melebihi satu halaman. Pilih koreksi lain.')
     edits.set(f,value)
    }

@@ -194,14 +194,14 @@ function careerAI(action){
  const checking=['ats','match'].includes(action)
  if(checking&&!$('#source').value.trim())return alert('Isi teks CV terlebih dahulu.')
  if(action==='match'&&!$('#keys').value.trim())return alert('Isi kata kunci lowongan terlebih dahulu.')
- const context=checking?(action==='match'?'Lowongan · '+$('#keys').value+'\n':'')+'CV · '+$('#source').value.split('\n').filter(line=>!private24(line)).join('\n'):[role,org].filter(Boolean).join(' · ')
- const value=[context,checking?"":data[4],...(['letter','email'].includes(action)?[data[5],data[6],data[7]]:[])].filter(Boolean).join('\n').slice(0,2300).replace(/\S+@\S+|(?:https?:\/\/|www\.)\S+|(?:\+?\d[ .()-]*){8,}/gi,'[disamarkan]')
- show(title,(checking?note('Maksimal 2.300 karakter awal. Baris yang diduga sensitif disaring. Periksa ulang nama dan data pribadi.'):'')+note('Tambahkan pengalaman relevan dan persyaratan lowongan. Hapus nama dan data kontak. Hanya isi kotak ini yang akan dikirim.')+'<textarea id="careerInput" style="height:220px;width:100%" maxlength="2400">'+esc(value)+'</textarea>'+btn('Pilih dan tinjau penyedia',"runCareer('"+action+"')"))
+ const value=checking?((action==='match'?'Lowongan · '+$('#keys').value+'\n':'')+'CV · '+$('#source').value.split('\n').filter(line=>!private24(line)).join('\n')).slice(0,2300):applicationEvidence27()
+ show(title,(checking?note('Maksimal 2.300 karakter awal. Baris yang diduga sensitif disaring. Periksa ulang nama dan data pribadi.'):'')+note((checking?'':'Tulis syarat lowongan di atas “Bukti dari CV”. Cantumkan hanya pengalaman nyata di bawahnya. ')+ 'Hapus nama dan data kontak. Hanya teks dalam kotak ini yang dikirim.')+'<textarea id="careerInput" style="height:220px;width:100%" maxlength="2400">'+esc(redact23A(value))+'</textarea>'+btn('Pilih dan tinjau penyedia',"runCareer('"+action+"')"))
 }
 async function runCareer(action){
  const text=$('#careerInput').value.trim()
  if(['ats','match'].includes(action)&&private24(text))return alert('Hapus NIK, tanggal lahir dan alamat rinci terlebih dahulu.')
  if(inFlight||text.length<3||text.length>2400||/@|https?:|www\.|(?:\+?\d[ .()-]*){8,}/i.test(text))return alert('Gunakan 3–2.400 karakter tanpa kontak atau tautan.')
+ if(['letter','email'].includes(action)&&(!text.includes('Bukti dari CV:')||!text.split('Bukti dari CV:').at(-1).trim()))return alert('Tambahkan pengalaman, pendidikan, atau keahlian setelah “Bukti dari CV:”.')
  const req={id:crypto.randomUUID(),text,action,consent:true}
  inFlight=req
  show('Memeriksa permintaan',btn('Batalkan','cancelAI()'))
