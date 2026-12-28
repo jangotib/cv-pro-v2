@@ -23,11 +23,29 @@ function catalogUpdate(c){
  if(!location.hash||location.hash==='#home')$('#template .catalog').innerHTML=[0,10,14,16].map(tile).join('')
 }
 let deal=null
-async function quoteCV(){
- const code=codes[plan],voucher=$('#promoCV').value.trim().toUpperCase()
+let voucherSeq27=0
+function resetQuote27(){
+ voucherSeq27++
  deal=null
- try{const {price}=await api('/quote',{code,voucher});deal={code,voucher,price};$('#promoResult').textContent='Total akhir Rp'+price.toLocaleString('id-ID')}
- catch{$('#promoResult').textContent='Voucher tidak tersedia atau total di bawah Rp1.000.'}
+ $('#terms').checked=false
+ $('#promoResult').textContent=$('#promoCV').value.trim()?'Cek voucher untuk melihat total akhir.':'Total akhir Rp'+amount[plan]
+}
+async function quoteCV(){
+ const field=$('#promoCV')
+ if(!field||field.disabled||paying)return
+ resetQuote27()
+ const ticket=voucherSeq27,code=codes[plan],voucher=field.value.trim().toUpperCase()
+ if(!voucher)return
+ const valid=()=>field.isConnected&&!field.disabled&&!applied11&&ticket===voucherSeq27&&codes[plan]===code&&field.value.trim().toUpperCase()===voucher
+ $('#promoResult').textContent='Memeriksa voucher…'
+ try{
+  const {price}=await api('/quote',{code,voucher})
+  if(!valid())return
+  if(!Number.isInteger(price)||price<1000)throw Error()
+  deal={code,voucher,price}
+  $('#terms').checked=false
+  $('#promoResult').textContent='Total akhir '+money11(price)
+ }catch{if(valid())$('#promoResult').textContent='Voucher gagal diverifikasi. Periksa kode atau hapus untuk membayar harga normal.'}
 }
 const Ops=(()=>{
 const menus=['Ikhtisar','Pengguna','Transaksi','Paket & harga','Template','Manajemen AI','Voucher','Laporan','Website','Aktivitas','Sistem']

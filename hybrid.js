@@ -130,7 +130,7 @@ let paying=false
 const paymentNames={pending:'Menunggu pembayaran',paid:'Lunas · menyiapkan PDF',ready:'PDF siap',expired:'Kedaluwarsa',refunded:'Dana dikembalikan',review:'Perlu pemeriksaan'}
 function checkoutPage(){deal=null;applied11=null;if(auth&&passError)return panel(note('Status paket belum terbaca. Muat ulang akun sebelum membayar.')+linkTo('akun','Akun'));if(covered11())return panel(action11()+linkTo('editor','Kembali ke editor'));if(disabledPlans.has(plan)||off.has(idx))return panel('Pilihan tidak aktif. Pilih kembali paket dan template.')
  return split(panel('<h3>Pesanan uji</h3>'+summary()+note('Sandbox Midtrans • QRIS simulasi. Jangan membayar dengan uang asli. Boleh membeli dengan draf kosong. Masa aktif dimulai saat pembayaran. Lengkapi dokumen di editor sebelum mengunduh.')) ,panel('<h3>Bayar di CV Pro</h3>'+row(linkTo('syarat','Ketentuan')+linkTo('refund','Pengembalian dana')+linkTo('kontak','Kontak')+linkTo('privasi','Privasi'))+
- (!auth?btn('Masuk untuk melanjutkan',"login('profil')"):!cfg.sandbox?note('QRIS sandbox belum diaktifkan.'):!plan?linkTo('paket','Pilih paket'):''+discount11()+'<label>Voucher opsional<input id=promoCV oninput="deal=null;document.getElementById(&quot;promoResult&quot;).textContent=&quot;&quot;"></label><button type=button class=btn onclick="quoteCV()">Cek voucher</button><p id=promoResult></p><label class=tick><input id=terms type=checkbox>Saya menyetujui ketentuan uji dan penyimpanan draf. '+(model.profile.nama?.trim()?'Nama terkunci saat pembayaran: '+esc(model.profile.nama):'Nama akan dikunci saat unduhan pertama dari editor.')+' Nama lengkap bisa diganti satu kali per CV.</label>'+btn('Buat QRIS sandbox','makeOrder()'))+'<div id=qrArea aria-live=polite></div>'))
+ (!auth?btn('Masuk untuk melanjutkan',"login('profil')"):!cfg.sandbox?note('QRIS sandbox belum diaktifkan.'):!plan?linkTo('paket','Pilih paket'):''+discount11()+'<label>Voucher opsional<input id=promoCV oninput="resetQuote27()"></label><button type=button class=btn onclick="quoteCV()">Cek voucher</button><small>Voucher sesuai paket dan periode berlaku. Total minimal Rp1.000. Tidak dapat digabung dengan promo Express.</small><p>Bayar sekali · Tanpa perpanjangan otomatis</p><p id=promoResult aria-live="polite" style="font-size:1.25em;font-weight:700;color:#143ac1">Total akhir Rp'+amount[plan]+'</p><label class=tick><input id=terms type=checkbox>Saya menyetujui ketentuan uji dan penyimpanan draf. '+(model.profile.nama?.trim()?'Nama terkunci saat pembayaran: '+esc(model.profile.nama):'Nama akan dikunci saat unduhan pertama dari editor.')+' Nama lengkap bisa diganti satu kali per CV.</label>'+btn('Buat QRIS sandbox','makeOrder()'))+'<div id=qrArea aria-live=polite></div>'))
 }
 function qrImage(url){
  const img=new Image()
@@ -149,19 +149,22 @@ async function makeOrder(){
  if(upgrade&&Date.parse(applied11.until)<=Date.now()){area.textContent='Promo berakhir. Buka kembali Paket untuk melihat harga.';return}
  const total=promo?deal.price:Number(amount[plan].replaceAll('.',''))-(applied11?.discount||0)
  paying=true
+ const controls=[...area.parentElement.querySelectorAll('input,button')].filter(e=>!e.disabled)
+ controls.forEach(e=>e.disabled=true)
  const id=crypto.randomUUID(),choice=plan
  area.textContent='Menyimpan versi CV…'
  try{
   sync()
   await afterLogin('snapshot')
+  if(!area.isConnected||choice!==plan)return
   const v=await api('/checkout',{id,confirmedName:model.profile.nama,code:['','express-v1','basic-v1','complete-v1','pejuang-v1'][choice],amount:total,upgrade,voucher:promo,version:active.version_id,terms:'sandbox-1'})
   await loadPasses11();const ref=v.id||id
   const reason=v.issue==='RECENT'?'Ada pesanan dengan paket dan nominal sama dalam 5 menit terakhir. Periksa pesanan lama, termasuk versi CV dan voucher. Tidak dibuat pesanan baru.':v.qr?'':'QR belum tersedia. Periksa transaksi di Sandbox sebelum mencoba lagi.'
-  area.innerHTML='<p>Pesanan CV2-'+esc(ref)+'</p>'+note(esc([v.issue,reason].filter(Boolean).join(' · ')))+btn('Periksa status',"checkPayment('"+ref+"')")+linkTo('riwayat','Riwayat')
+  area.innerHTML='<h3>'+money11(total)+' · '+plans[choice]+'</h3><p>Pesanan CV2-'+esc(ref)+'</p>'+note(esc([v.issue,reason].filter(Boolean).join(' · ')))+btn('Periksa status',"checkPayment('"+ref+"')")+linkTo('riwayat','Riwayat')
   if(v.qr)area.prepend(qrImage(v.qr))
   const button=area.parentElement.querySelector('[onclick="makeOrder()"]')
   if(button)button.disabled=true
- }catch(e){if(['409','422'].includes(e.message)){await loadPasses11();area.innerHTML=note(e.message==='409'?'CV ini sudah dilindungi paket aktif. Buka Akun.':'Periksa harga terbaru, promo yang sudah dipakai, atau kelengkapan CV.')+linkTo('akun','Akun');return}area.innerHTML=note('Proses belum terkonfirmasi ('+(/^\d{3}$/.test(e.message)?e.message:'koneksi')+'). Buka Riwayat sebelum mengulang.')+linkTo('riwayat','Riwayat')
+ }catch(e){controls.forEach(el=>el.disabled=false);if(['409','422'].includes(e.message)){await loadPasses11();area.innerHTML=note(e.message==='409'?'CV ini sudah dilindungi paket aktif. Buka Akun.':'Periksa harga terbaru, promo yang sudah dipakai, atau kelengkapan CV.')+linkTo('akun','Akun');return}area.innerHTML=note('Proses belum terkonfirmasi ('+(/^\d{3}$/.test(e.message)?e.message:'koneksi')+'). Buka Riwayat sebelum mengulang.')+linkTo('riwayat','Riwayat')
  const b=area.parentElement.querySelector('[onclick="makeOrder()"]');if(b)b.disabled=true}
  finally{paying=false}
 }
