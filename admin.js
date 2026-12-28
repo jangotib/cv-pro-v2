@@ -227,7 +227,7 @@ function draw(){
  if(tab===0||tab===7){html=stats();table=tab===7;if(!tab)html+='<h3>Versi CV tersimpan per template</h3>'+data.templatesUsed.map(t=>list(safe(titles[t.template_no-1]),t.versions)).join('')+'<h3>Aktivitas AI</h3>'+data.usage.map(u=>list(safe(u.action)+' · '+safe(u.state),u.calls+' permintaan')).join('')}
  if(tab===1){table=true;rows=data.users.map(u=>({email:u.email,uid:u.owner_id,kredit:u.balance,status:settings('account',u.owner_id).blocked?'Diblokir':u.review_required?'Tinjau':'Aktif',paket:data.orders.find(o=>o.owner_id===u.owner_id&&['paid','ready'].includes(o.status))?.package_code||'—',terdaftar:date(u.created_at)}))}
  if(tab===2){table=true;rows=data.orders.map(o=>({pesanan:o.id,status:o.status,rupiah:o.amount,paket:o.package_code,pengguna:o.owner_id,dibuat:date(o.created_at),lunas:date(o.paid_at),berakhir:date(o.expires_at),voucher:o.voucher}))}
- if(tab===3)html='<p>Gratis tetap ATS Klasik bercap air. Perubahan berlaku untuk pesanan baru.</p>'+data.packages.filter(p=>p.price&&p.code!=='ai50-v1').sort((a,b)=>a.price-b.price).map(p=>form('package',p.code,'<b>'+safe(p.title)+'</b>'+field('price','Harga Rp',p.price,'number')+field('credits','Kredit AI',p.credits,'number')+field('days','Hari akses',p.access_days,'number')+field('enabled','Aktif',p.enabled,'check'))).join('')
+ if(tab===3)html='<div id=margin27></div>'+'<p>Gratis tetap ATS Klasik bercap air. Perubahan berlaku untuk pesanan baru.</p>'+data.packages.filter(p=>p.price&&p.code!=='ai50-v1').sort((a,b)=>a.price-b.price).map(p=>form('package',p.code,'<b>'+safe(p.title)+'</b>'+field('price','Harga Rp',p.price,'number')+field('credits','Kredit AI',p.credits,'number')+field('days','Hari akses',p.access_days,'number')+field('enabled','Aktif',p.enabled,'check'))).join('')
  if(tab===4)html=data.templates.sort((a,b)=>a.id-b.id).map(t=>t.id===1?'<p>01 · ATS Klasik · Gratis</p>':form('template',t.id,'<b>'+t.id+' · '+safe(t.title)+' · '+(ats21(t.id-1)?'ATS':'Kreatif')+' · Premium</b>'+field('enabled','Aktif',t.enabled,'check')+'<label>Rekomendasi<select name="audience">'+Object.entries({fresh:'Lulusan baru',experienced:'Berpengalaman',switch:'Alih karier',all:'Semua','fresh,experienced':'Lulusan baru dan berpengalaman','fresh,switch':'Lulusan baru dan alih karier','experienced,switch':'Berpengalaman dan alih karier','fresh,experienced,switch':'Ketiga level',...(['fresh','experienced','switch','all','fresh,experienced','fresh,switch','experienced,switch','fresh,experienced,switch'].includes(t.audience.join(','))?{}:{[t.audience.join(',')]:t.audience.join(' + ')})}).map(([v,k])=>'<option value="'+safe(v)+'" '+(v===t.audience.join(',')?'selected':'')+'>'+safe(k)+'</option>').join('')+'</select></label>')).join('')
  if(tab===5){html=aiPanel();table=true;rows=(data.report?.history||[]).map(x=>({waktu:date(x.started),status:x.status,penyedia:x.provider,model:x.model,fitur:x.feature,paket:x.tier,ms:x.ms,masuk:x.input_tokens,keluar:x.output_tokens,estimasi_Rp:x.estimate_idr??'Tidak diketahui'}))}
  if(tab===6){html='<p>Potongan tetap dalam rupiah. Kuota terpakai saat pesanan dibuat, termasuk pesanan tertunda. Isi kuota 0 untuk menutup promo. Minimum akhir Rp1.000.</p>'+form('promo','',field('code','Kode baru atau yang akan diubah')+field('discount','Diskon Rp','','number')+field('quota','Kuota total','','number')+field('until','Berlaku sampai (WIB)','','date'));rows=data.settings.filter(x=>x.kind==='promo').map(x=>({kode:x.k,...x.v}));table=true}
@@ -236,6 +236,7 @@ function draw(){
  if(tab===10)html=list('Cloudflare Worker','Merespons')+list('Supabase','Data terbaca')+list('Kunci AI',safe(data.configured?.join(', ')||'Belum diatur'))+list('Midtrans Sandbox',data.sandbox?'Terkonfigurasi':'Nonaktif')+opbtn('Perbarui','load()')
  const states=[...new Set(rows.map(x=>x.status).filter(Boolean))]
  el.innerHTML='<div class="ops"><aside>'+menus.map((s,i)=>'<button class="'+(tab===i?'on':'')+'" onclick="Ops.go('+i+')">'+s+'</button>').join('')+'</aside><section><h3>'+menus[tab]+'</h3><p>Sandbox · WIB · Maks. 1.000 akun dan pesanan terbaru, 500 aktivitas admin. Laporan berdasarkan tanggal pesanan.</p>'+html+(table?'<div class="opsTools"><input placeholder="Cari…" oninput="Ops.search(this.value)">'+(states.length?'<select onchange="Ops.filter(this.value)"><option value="">Semua status</option>'+states.map(x=>'<option>'+safe(x)+'</option>').join('')+'</select>':'')+opbtn('Ekspor CSV','csv()')+'</div><div id="opsTable"></div>':'')+'<div id="opsEdit"></div></section></div>'
+ if(tab===3)margin27(el.querySelector('#margin27'),data.packages)
  if(tab===5&&aiForm()){
   sequences()
   aiForm().addEventListener('change',event=>{if(event.target.name.startsWith('enabled'))sequences()})
@@ -279,3 +280,42 @@ function csv(){
 }
 return {tryModel,pickModel,key,put,remove,find,catalog,move,load,save,edit,csv,go(i){tab=i;query=filter='';page=0;draw()},page(i){page=Math.max(0,Math.min(page+i,Math.ceil(filtered.length/10)-1));showTable()},search(s){query=s.toLowerCase();page=0;showTable()},filter(s){filter=s;page=0;showTable()},period(i){period=i;draw()} }
 })()
+
+function estimate27(p,rate,fixed,unit,ops,discount){
+ const net=Math.max(0,p.price-discount)
+ const base=ops+(net?fixed+net*rate/100:0)
+ const credits=p.code==='free-v1'?3:p.credits
+ return [25,50,75,100].map(use=>{
+  const ai=unit*credits*use/100
+  const profit=net-base-ai
+  return {use,ai,profit,margin:net?profit/net*100:null,net}
+ })
+}
+function margin27(root,packages){
+ const list=packages.filter(p=>p.code==='ai50-v1'||codes.includes(p.code)).sort((a,b)=>a.price-b.price)
+ const rp=n=>Math.round(n).toLocaleString('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0})
+ root.innerHTML='<details style="background:#f3f7ff;padding:16px;border-radius:14px;margin:16px 0"><summary style="cursor:pointer;color:#153db3;font-weight:bold">Simulasi margin per transaksi</summary><p>Gunakan biaya aktual Anda. Simulasi ini tidak mengubah harga jual. Isikan 0 bila biaya tidak berlaku.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px">'+
+ ['Biaya pembayaran (%)','Biaya tetap pembayaran (Rp)','Biaya AI per kredit (Rp)','Biaya operasional (Rp)','Potongan harga (Rp)'].map((s,i)=>'<label>'+s+'<input type="number" inputmode="decimal" min="0" max="'+(i?1e9:100)+'" step="any" required '+(i===4?'value="0"':'placeholder="Masukkan biaya"')+'></label>').join('')+
+ '</div><p>Diskon diterapkan pada tiap paket berbayar untuk simulasi saja. Isi ulang dan Gratis tidak mendapat diskon. Gratis memakai 3 kredit sambutan per akun. Biaya pembayaran berlaku jika ada tagihan.</p><div aria-live="polite"></div></details>'
+ const output=root.querySelector('[aria-live]')
+ function update(){
+  const inputs=[...root.querySelectorAll('input')]
+  if(inputs.some(e=>!e.validity.valid)){output.textContent='Lengkapi biaya dengan angka positif atau nol. Persentase maksimal 100%.';return}
+  const [rate,fixed,unit,ops,discount]=inputs.map(e=>e.valueAsNumber)
+  output.replaceChildren()
+  for(const p of list){
+   const topup=p.code==='ai50-v1',free=p.code==='free-v1'
+   const results=estimate27(p,rate,fixed,unit,ops,topup?0:discount)
+   const card=document.createElement('article')
+   card.style='background:white;margin:12px 0;padding:12px;border-radius:10px'
+   const title=document.createElement('strong')
+   title.textContent=p.title+' · '+rp(results[0].net)+' · '+(free?3:p.credits)+' kredit'+(p.enabled===false?' · Nonaktif':'')
+   card.append(title)
+   const grid=document.createElement('div')
+   grid.style='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:10px;margin-top:10px;overflow-wrap:anywhere'
+   grid.innerHTML=results.map(v=>'<div><small>Terpakai '+v.use+'%</small><br><b style="color:'+(v.profit<0?'#a22b22':'#076556')+'">'+rp(v.profit)+'</b><br><small>'+(v.margin===null?'Tanpa pendapatan':'Margin '+v.margin.toLocaleString('id-ID',{maximumFractionDigits:1})+'%')+'</small></div>').join('')
+   card.append(grid);output.append(card)
+  }
+ }
+ root.addEventListener('input',update);update()
+}
