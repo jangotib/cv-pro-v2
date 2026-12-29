@@ -10,6 +10,7 @@ function atsView(){
 function pdf24(){
  const m=model,f=[4,6,5,7,8,9].map(n=>data[n])
  const c={...m.profile,template:'T'+idx,photo:m.photo,idn:f,en:f.map((_,k)=>m.english?.[k+1]||''),roleen:m.english?.[0]||'',pref21:m.pref21,seq:[[0,1,2,4,3,5],[0,2,3,1,5,4],[0,3,4,2,1,5]][m.k]}
+ if(englishSource28()&&!lang){c.idn=idPreview28(m);c.roleidn=m.profile.id28?.roleidn||''}
  return Uint8Array.from(CVP.pdf(c,lang?'en':'id'),x=>x.charCodeAt(0))
 }
 async function read24(file){
@@ -41,7 +42,7 @@ function private24(v){
  return /\b(?:NIK\b|nomor induk kependudukan|TTL|tanggal lahir|tempat.{0,6}tanggal lahir|date of birth|DOB|lahir di|jalan|jl\.|jln\.|RT\s*\d|RW\s*\d|dusun|blok\s+\w)|(?:\d[ -]?){16}|\b\d+\s+[\w ]+\s(?:street|road|avenue)\b/i.test(v)
 }
 function edit24(n,key,i=0){
- lang=0;manual23=true;tab=n
+ lang=+englishSource28();manual23=true;tab=n
  window.addEventListener('hashchange',()=>requestAnimationFrame(()=>{
  const field=document.getElementById('input23-'+n+'-'+i+'-'+key)||document.getElementById('step23')
  field?.closest('details')?.setAttribute('open','')

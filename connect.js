@@ -57,7 +57,7 @@ function redirectLogin(next){run(async()=>{
 })}
 async function afterLogin(next){
  if(next==='akun'||next==='snapshot'){
- const payload={base:active?.revision||0,title:(model.profile.nama||'CV baru').trim().slice(0,120)||'CV baru',template_no:idx+1,palette_no:model.colors?.[idx]||0,lang:'id',career:['fresh','experienced','switch'][model.k],body:structuredClone(model)}
+ const payload={base:active?.revision||0,title:(model.profile.nama||'CV baru').trim().slice(0,120)||'CV baru',template_no:idx+1,palette_no:model.colors?.[idx]||0,lang:englishSource28()?'en':'id',career:['fresh','experienced','switch'][model.k],body:structuredClone(model)}
  const signature=JSON.stringify(payload)
  if(pending?.signature!==signature)pending={signature,cv_id:active?.cv_id||crypto.randomUUID(),request_id:crypto.randomUUID()}
  const savedVersion=await api('/cvs',{...payload,cv_id:pending.cv_id,request_id:pending.request_id})
@@ -69,7 +69,7 @@ function account(){return panel(!auth?btn('Masuk dengan Google',"login('profil')
 function readDraft(i){if(confirm('Ganti isi editor dengan draf tersimpan?'))run(async()=>{
  const v=await api('/cvs/'+drafts[i].id)
  if(!v.body.rows||!Number.isInteger(v.body.k)||!paths[v.body.k]||v.body.photo&&!/^[A-Za-z0-9+/]+=*$/.test(v.body.photo))throw Error('422')
- model=v.body;active=v;if(right11()?.lockedName)model.profile.nama=right11().lockedName;pending=null;idx=v.template_no-1;plan=codes.indexOf(right11()?.code)>0?codes.indexOf(right11().code):idx?1:0;tab=0;sync();go('editor')
+ model=v.body;lang=+englishSource28();active=v;if(right11()?.lockedName)model.profile.nama=right11().lockedName;pending=null;idx=v.template_no-1;plan=codes.indexOf(right11()?.code)>0?codes.indexOf(right11().code):idx?1:0;tab=0;sync();go('editor')
 })}
 async function logout(){try{await client.signOut({scope:'local'})}finally{draft23.clear();for(const k of Object.keys(sessionStorage))if(k.startsWith('cvpro-v2')||k==='cv-return')sessionStorage.removeItem(k);location.replace(baseURL)}}
 function resumeSession(){if(client)run(async()=>{
@@ -87,10 +87,14 @@ function resumeSession(){if(client)run(async()=>{
 function freePDF(approved=false){
  sync()
  if(!data[0]?.trim())return show('Isi nama terlebih dahulu',linkTo('editor','Buka editor'))
- if(!approved)return proof24('cv_id',()=>freePDF(true))
+ if(!lang&&missing28())return alert('Lengkapi versi Indonesia dahulu.')
+ if(lang&&(!Object.values(model.english||{}).some(x=>x?.trim())||model.pending18?.length))return alert('Lengkapi versi Inggris dahulu.')
+ if(!approved)return proof24(lang?'cv_en':'cv_id',()=>freePDF(true))
  const m=model,c={...m.profile,template:'T0',photo:'',idn:[4,6,5,7,8,9].map(n=>data[n]),pref21:m.pref21,seq:[[0,1,2,4,3,5],[0,2,3,1,5,4],[0,3,4,2,1,5]][m.k]}
  try{
- const pdf=CVP.pdf(c,'id'),a=document.createElement('a')
+ if(englishSource28()){c.idn=idPreview28(m);c.roleidn=m.profile.id28?.roleidn||''}
+ c.en=c.idn.map((_,i)=>m.english?.[i+1]||'');c.roleen=m.english?.[0]||''
+ const pdf=CVP.pdf(c,lang?'en':'id'),a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([Uint8Array.from(pdf,x=>x.charCodeAt(0))],{type:'application/pdf'}));a.download=file21(m,'cv');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  }catch(e){show('PDF belum siap',note(esc(e.message)))}
 }
@@ -123,7 +127,7 @@ function openPass11(id){
  const p=current11().find(x=>x.id===id)
  if(!p)return alert('Paket tidak tersedia. Muat ulang akun.')
  if(!confirm('Buka CV yang terhubung dengan paket ini? Simpan dulu perubahan lain di editor.'))return
- run(async()=>{const v=await api('/cvs/'+p.cv);model=v.body;active=v;if(right11()?.lockedName)model.profile.nama=right11().lockedName;pending=null;idx=v.template_no-1;plan=codes.indexOf(p.code);tab=7;sync();go('editor')})
+ run(async()=>{const v=await api('/cvs/'+p.cv);model=v.body;lang=+englishSource28();active=v;if(right11()?.lockedName)model.profile.nama=right11().lockedName;pending=null;idx=v.template_no-1;plan=codes.indexOf(p.code);tab=7;sync();go('editor')})
 }
 function action11(){
  const p=right11()
@@ -136,6 +140,7 @@ async function export11(kind,approved=false){
  const p=right11()
  if(!p||busy||paying)return
  sync()
+ if(['cv_id','cv'].includes(kind)&&missing28())return alert('Lengkapi versi Indonesia dahulu. Unduh Inggris tersedia mulai paket Complete.')
  if(kind==='cv_en'&&model.pending18?.length)return alert('Lengkapi dahulu: '+model.pending18.join(', '))
  if(off.has(idx))return alert('Pilih template aktif.')
  if(!model.profile.nama?.trim())return alert('Isi nama di editor.')

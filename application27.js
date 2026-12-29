@@ -81,6 +81,7 @@ function list27(items){
  return items.length<2?items.join(''):items.slice(0,-1).join(', ')+(items.length>2?', dan ':' dan ')+items.at(-1)
 }
 function compose(email,body=''){
+ if(englishSource28())return application28(email,body)
  remember18()
  const p=model.profile,[job,name,company]=subjectTarget27(),to=receiver27()
  if(!job||!name||!company)return alert('Lengkapi nama di editor, posisi dan perusahaan.')

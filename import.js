@@ -617,21 +617,12 @@ function resumeEditor21(input){
  return m
 }
 let reviewedG
-function commitResume21(next,english=document.getElementById('localLangG')?.value==='en'){
+function commitResume21(next,english=document.getElementById('localLangG')?document.getElementById('localLangG').value==='en':detectSource28(next)){
  cleanG(next)
  reviewedG=next
  const result=flatten(next)
  model=next;data=result;active=pending=null;tab=0;review=false;lang=0
- if(english){
-  titles18.forEach((_,i)=>{
-   activate18(i)
-   for(const c of cells18(i))if(c.src){
-    c.r.en18??={}
-    c.r.en18[c.k]={lines:c.lines.map(t=>[t,t])}
-   }
-  })
-  lang=1;sync()
- }
+ if(english){model.source28='en';lang=1;sync()}
  go('editor')
 }
 function resumeError21(status,error){
@@ -736,11 +727,14 @@ function flagsG(m){
  m.rows[2].some(r=>(r.major||r.degree||r.from)&&!r.school)?'Nama institusi belum ditemukan. Isi jika tersedia.':'',
  m.rows[3].some(r=>(r.company||r.position)&&(!r.company||!r.position||!r.from))?'Periksa jabatan, perusahaan dan periode.':'']
 }
-function languageG(m,id){
+function detectSource28(m){
  const s=[m.summary,m.profile.roleidn,...m.rows[3].flatMap(r=>[r.note,r.result,r.position]),...m.rows[4].map(r=>r.skill)].join(' ')
  const en=(s.match(/\b(the|and|with|for|of|as|in|at|to|designed|created|managed|developed|experience|drawing|editing|graphic|designer)\b/gi)||[]).length
  const indo=(s.match(/\b(dan|di|yang|untuk|dari|sebagai|dengan|mengelola|membuat|menyusun|pengalaman|berpengalaman)\b/gi)||[]).length
- return '<label>Bahasa isi CV · periksa hasil deteksi<select id="'+id+'"><option value="id">Indonesia / campuran</option><option value="en" '+(en>=2&&en>indo*2?'selected':'')+'>English</option></select></label><small>English memakai isi asli tanpa biaya terjemahan. Pilihan Indonesia tidak menerjemahkan isi.</small>'
+ return en>=2&&en>indo*2
+}
+function languageG(m,id){
+ return '<label>Bahasa isi CV · periksa hasil deteksi<select id="'+id+'"><option value="id">Indonesia / campuran</option><option value="en" '+(detectSource28(m)?'selected':'')+'>English</option></select></label><small>English memakai isi asli tanpa biaya terjemahan. Pilihan Indonesia tidak menerjemahkan isi.</small>'
 }
 // Only reconstruct a group when all its contents match a source line in order.
 function sourceGroups24(lines){

@@ -5,6 +5,7 @@ const names18={roleidn:'Job title',summary:'Professional summary',major:'Field o
 function rows18(i){return i===0?[model.profile]:i===1?[model]:model.rows[i]}
 function legacy18(i){return model.english?.[i]?.trim()&&!model.fields18?.[i]}
 function field18(r,k){
+ if(englishSource28())return {src:String(r[k]||'').trim(),text:String(r[k]||'').trim()}
  const cell=r.en18?.[k],src=String(r[k]||'').trim()
  if(cell?.manual)return {src,text:cell.text,changed:cell.src!==src}
  const lines=src.split(/\n+/).filter(Boolean).map(s=>s.trim())
@@ -26,6 +27,7 @@ function build18(i){
  return i<2?rows[0][keys18[i][0]]:rows.map(r=>formatRecord(r,i,'en')).filter(Boolean).join('\n\n')
 }
 function sync18(){
+ if(englishSource28())titles18.forEach((_,i)=>activate18(i))
  if(!model?.fields18)return
  model.english??={}
  const pending=[]
@@ -46,6 +48,7 @@ function write18(i,n,k,value){
 function indonesia19(){lang=0;sync();renderPage()}
 function open18(){
  lang=1
+ if(englishSource28()){sync();renderPage();return}
  titles18.forEach((_,i)=>{if(!legacy18(i))activate18(i)})
  sync();renderPage()
  if(auth&&cfg.ai&&model.pending18?.length)askTranslation()
@@ -69,9 +72,16 @@ function guard18(text,extras=[]){
  // Keep standard editions and alphanumeric identifiers intact. Without this,
  // 5R/5S becomes two unrelated numbers and ISO editions become a ratio.
  const identifiers=text.match(/\b(?:(?:ISO(?:\/(?:IEC|TS))?|IATF|OHSAS|IEC|SNI(?:\s+ISO)?)\s+\d{3,6}(?:-\d+)?(?::\d{4})?|5[RS](?:[ \t]*\/[ \t]*5[RS])?|K3(?:LH)?|SMK3|P3K|B2[BC]|HTML5|CSS3|ISO\d{4}(?::\d{4})?)\b/gi)||[]
- const part=protect14(text,[...extras,...identifiers]),raw=part.values.slice()
- part.text=part.text.replace(/__CV\d+__|\bGoogle Analytics 4\b|\b(?:IDR|Rp\.?)\s*\d+(?:[.,]\d+)*(?:\s*(?:juta|miliar|milyar|ribu|triliun))?\b|\d+(?:[.,]\d+)*%?/gi,s=>{
+ // Keep contact-like strings, dates of birth and long identifiers local.
+ const sensitive=text.match(/(?:\+?\d[ .()-]*){7,}\d|\b\d{1,2}[-/]\d{1,2}[-/]\d{4}\b/g)||[]
+ const profile=model.profile
+ const part=protect14(text,[...extras,...identifiers,...sensitive,profile.hp,profile.email,profile.web,profile.link]),raw=part.values.slice()
+ part.text=part.text.replace(/__CV\d+__|\bGoogle Analytics 4\b|\b(?:IDR|Rp\.?)\s*\d+(?:[.,]\d+)*(?:\s*(?:juta|miliar|milyar|ribu|triliun|million|billion|thousand))?\b|\d+(?:[.,]\d+)*%?/gi,(s,at,input)=>{
   if(/^__CV/.test(s))return s
+  // Expose only short professional quantities with contextual evidence.
+  const left=input.slice(0,at),right=input.slice(at+s.length)
+  if(s.replace(/\D/g,"").length<8&&!/[\w@/-]$/.test(left)&&!/^\w/.test(right)&&!/(?:nik|id|hp|telepon|nip|lahir|dob|ktp|rekening|nomor)\s*[:#-]?\s*$/i.test(left)&&
+    (/%$/.test(s)||/^(?:Rp|IDR)/i.test(s)||/^\s*(?:%|persen|percent|tahun|years?|months?|bulan|days?|hari|hours?|jam|orang|people|employees?|karyawan|anggota|members?|units?|projects?|proyek|clients?|klien|tim|teams?|juta|million|ribu|thousand|miliar|billion|kali|times?)\b/i.test(right)||/^\s*%/.test(right)))return s
   const value=englishNumber(s).replace(/^(?:rp\.?|idr)\s*/i,'IDR ').replace(/\s*(juta|miliar|milyar|ribu|triliun)$/i,(_,m)=>' '+({juta:'million',miliar:'billion',milyar:'billion',ribu:'thousand',triliun:'trillion'}[m.toLowerCase()]))
   raw.push(s)
   return '__CV'+(part.values.push(value)-1)+'__'
@@ -123,6 +133,7 @@ function translationMessage27(code){
  return Object.hasOwn(hints,code)?hints[code]+' ('+code+')':aiMessage15(code)
 }
 async function askTranslation(index){
+ if(englishSource28())return reverse28()
  if(!auth||!cfg.ai)return show('Terjemahan',note('Masuk dan aktifkan AI dahulu.'))
  if(inFlight)return
  const draft=model,parts=[],seen=new Set(),cache=new Map(),snapshot=JSON.stringify(model)
@@ -152,7 +163,7 @@ async function askTranslation(index){
  if(!labels?.length)throw Error('503')
  if(model!==draft||inFlight)return
  const style27=writingContext27(true),entries27=parts.flatMap(p=>p.entries)
- show('Terjemahkan CV',note(languageNote27(style27,entries27)+esc(labels.join(' → '))+' · '+quoteF(quote)+' Pengulangan internal tanpa biaya kredit tambahan. Jenis penanda, kolom dan status periode juga dikirim agar bentuk kata kerja sesuai. Periksa data sensitif. Pertahankan kode dan urutan baris.')+parts.map(p=>p.unique.length?'<label>'+titles18[p.i]+'<textarea style="width:100%;min-height:95px" id=tr'+p.i+'>'+esc(p.text)+'</textarea></label>':'').join('')+btn('Setuju dan terjemahkan','send14(this)')+'<p id=progress14 aria-live=polite></p>')
+ show('Terjemahkan CV',note(languageNote27(style27,entries27)+esc(labels.join(' → '))+' · '+quoteF(quote)+' Pengulangan internal tanpa biaya kredit tambahan. Angka profesional dan nominal yang terlihat akan dikirim. Jenis penanda, kolom dan status periode juga dikirim agar bentuk kata kerja sesuai. Periksa data sensitif. Pertahankan kode dan urutan baris.')+parts.map(p=>p.unique.length?'<label>'+titles18[p.i]+'<textarea style="width:100%;min-height:95px" id=tr'+p.i+'>'+esc(p.text)+'</textarea></label>':'').join('')+btn('Setuju dan terjemahkan','send14(this)')+'<p id=progress14 aria-live=polite></p>')
  window.send14=async button=>{
   if(inFlight||draft!==model||button.disabled)return
   for(const p of parts){
@@ -165,7 +176,7 @@ async function askTranslation(index){
   const progress=$('#progress14')
   progress.setAttribute('role','status')
   progress.scrollIntoView({block:'center'})
-  const failed=[],issues=new Map(),details=new Map();let cost=0,received=false
+  const flagged28=new Set(),failed=[],issues=new Map(),details=new Map();let cost=0,received=false
   const batch=parts.filter(p=>p.unique.length)
   const req={action:'translate',context:'cv18',style27,entries27,types27:batch.flatMap(p=>p.types),hints28:batch.flatMap(p=>tokenHints28A(p.source,p)),text:batch.map(p=>p.source).join('\n'),id:crypto.randomUUID(),approved:labels,consent:true,cost:quote.cost}
   inFlight=req
@@ -179,6 +190,7 @@ async function askTranslation(index){
    for(const p of batch)for(const line of p.keys){
     const a=answers[n++]
     if(a){
+     if(res.review28?.[n-1])flagged28.add(line)
      const value=restore18(a,p,p.i===4)
      cache.set(line,p.i===1||p.i===2?polish28A(value,p.i):value)
     }
@@ -212,7 +224,8 @@ async function askTranslation(index){
   }).join('')).join('')
   const next=missing?(ok.length?'Terapkan hasil yang tersedia, lalu pilih Retry pending lines untuk sisa baris.':'Teks sumber tetap utuh. Isi terjemahan manual di bawah atau coba lagi dari editor Inggris.'):''
   const summary=(received||failed.some(e=>/^TR_|^TRUNCATED$/.test(e))?cost+' kredit digunakan · ':'')+missing+' baris tertunda. '+next
-  const results=ok.map(p=>'<h3>'+titles18[p.i]+'</h3>'+p.fields.map(c=>c.lines.map(s=>cache.has(lineKey27(c,s))?'<p>'+esc(s)+'<br><b>'+esc(cache.get(lineKey27(c,s)))+'</b></p>':'').join('')).join('')).join('')
+  const shown28=new Set()
+  const results=ok.map(p=>'<h3>'+titles18[p.i]+'</h3>'+p.fields.map(c=>c.lines.map(s=>cache.has(lineKey27(c,s))&&!shown28.has(lineKey27(c,s))&&shown28.add(lineKey27(c,s))?'<p>'+esc(s)+'<br>'+(flagged28.has(lineKey27(c,s))?'<label style="color:#904500">Periksa batas, satuan atau arah perubahan. Sesuaikan jika perlu.<textarea id="metric28-'+[...flagged28].indexOf(lineKey27(c,s))+'">'+esc(cache.get(lineKey27(c,s)))+'</textarea></label>':'<b>'+esc(cache.get(lineKey27(c,s)))+'</b>')+'</p>':'').join('')).join('')).join('')
   const manual=missing?btn('Gunakan isian manual dan hasil valid','manualCV27()'):''
   show('Periksa terjemahan',note(summary)+pending+manual+results+(ok.length?btn('Terapkan terjemahan','apply14()'):'')+(failed.includes('402')?btn('Tambah kredit','topup14()'):''))
   window.manualCV27=()=>useManual27(rows,values=>{
@@ -221,6 +234,11 @@ async function askTranslation(index){
   })
   window.apply14=(manual=false)=>{
    if(draft!==model||snapshot!==JSON.stringify(model))return alert('Draf berubah. Hasil tidak ditimpa.')
+   for(const [i,key] of [...flagged28].entries()){
+    const edited=$('#metric28-'+i)?.value.trim()
+    if(!edited||/[\r\n]/.test(edited))return alert('Lengkapi angka dan terjemahan pada satu baris.')
+    cache.set(key,edited)
+   }
    if(!manual&&rows.some(row=>$('#manual27-'+row.id)?.value.trim()))return window.manualCV27()
    const ready=parts.filter(p=>p.keys.some(k=>cache.has(k)))
    if(ready.some(p=>legacy18(p.i)&&p.keys.some(k=>!cache.has(k))))return alert('Lengkapi semua baris manual untuk mengganti terjemahan versi lama.')
@@ -243,7 +261,7 @@ const docKey18=(mail,en)=>(mail?'email_':'letter_')+(en?'en':'id')
 function loadLetter18(){
  if(owner18!==model){
   if(owner18){org=role=sourceJob=recipient=addr=infoDate=subjectLine=birth=durationJob=homeAddr='';attach='CV'}
-  setFields23(info23());owner18=model;isMail=false;english15=false;source15='';letter=read18(false,false)
+  setFields23(info23());owner18=model;isMail=false;english15=englishSource28();source15='';letter=read18(false,english15)
  }
 }
 function remember18(){
@@ -261,14 +279,15 @@ function switchDoc18(mail,en){
  remember18()
  isMail=!!mail;english15=!!en;letter=read18(isMail,english15);source15=read18(isMail,false)
  renderPage();pageHint()
- if(en&&!letter.trim()&&source15.trim()&&auth&&cfg.ai)translateLetter15()
+ if(!englishSource28()&&en&&!letter.trim()&&source15.trim()&&auth&&cfg.ai)translateLetter15()
 }
 function docTabs18(){
  return row(btn('Surat','switchDoc18(false,english15)',isMail?'':'blue')+btn('Email','switchDoc18(true,english15)',isMail?'blue':''))+
  row(btn('Indonesia','switchDoc18(isMail,false)',english15?'':'blue')+btn('English','switchDoc18(isMail,true)',english15?'blue':''))+
- note((isMail?'Email':'Surat')+(english15?' · English':' · Indonesia')+' · Tombol pembuatan menghasilkan draf Indonesia. Terjemahkan setelah meninjau isinya.')
+ note((isMail?'Email':'Surat')+(english15?' · English':' · Indonesia')+' · Pembuatan draf mengikuti bahasa penulisan CV.')
 }
 function translateLetter15(){
+ if(englishSource28())return reverse28(true)
  if(!auth||!cfg.ai)return alert('Masuk dan aktifkan AI terlebih dahulu.')
  remember18()
  const mail=isMail,draft=model,p=model.profile,original=read18(mail,false),before=read18(mail,true)
@@ -283,8 +302,9 @@ function translateLetter15(){
   english15=false;letter=value;remember18();d.close();renderPage();translateLetter15()
  }))return
  const part=guard18(positions.map(i=>raw[i].trim()).join('\n'),[org,recipient,addr,homeAddr,birth,p.hp,p.link,p.email,p.web,role,sourceJob])
+ const warnings28=prior?.src===original&&prior.target===target?[...(prior.warnings28||[])]:[]
  function preview27(){
-   show('Tinjau versi Inggris','<textarea id=en15 style="width:100%;height:300px">'+esc(done.map(v=>v||'').join('\n'))+'</textarea>'+btn('Terapkan terjemahan','applyLetter15()'))
+   show('Tinjau versi Inggris',warnings28.map(i=>note('Periksa batas, satuan atau arah perubahan di baris '+(i+1)+'. Sumber · '+esc(raw[i]))).join('')+'<textarea id=en15 style="width:100%;height:300px">'+esc(done.map(v=>v||'').join('\n'))+'</textarea>'+btn('Terapkan terjemahan','applyLetter15()'))
    window.applyLetter15=()=>{
     if(model!==draft||mail!==isMail||target!==JSON.stringify([role,org,recipient,addr,p.nama,writingContext27(false)])||read18(mail,false)!==original||read18(mail,true)!==before)return alert('Draf berubah. Terjemahan belum diterapkan.')
     if(before&&!confirm('Ganti versi Inggris yang sudah ada?'))return
@@ -313,7 +333,7 @@ function translateLetter15(){
   })
  }
  if(!positions.length)return preview27()
- show('Terjemahkan '+(mail?'email':'surat'),note(languageNote27(style27)+'Draf Indonesia tetap tersimpan. Jenis penanda juga dikirim. Pertahankan urutan baris dan kode. Hapus data sensitif. Maksimal 2.400 karakter. '+(before?'Versi Inggris baru menggantikan versi lama hanya jika Anda setujui.':''))+'<textarea id=trans15 style="width:100%;height:240px">'+esc(part.text)+'</textarea>'+btn('Tinjau penyedia · cek tarif','sendLetter15()'))
+ show('Terjemahkan '+(mail?'email':'surat'),note(languageNote27(style27)+'Draf Indonesia tetap tersimpan. Angka profesional, nominal yang terlihat dan jenis penanda juga dikirim. Pertahankan urutan baris dan kode. Hapus data sensitif. Maksimal 2.400 karakter. '+(before?'Versi Inggris baru menggantikan versi lama hanya jika Anda setujui.':''))+'<textarea id=trans15 style="width:100%;height:240px">'+esc(part.text)+'</textarea>'+btn('Tinjau penyedia · cek tarif','sendLetter15()'))
  window.sendLetter15=async()=>{
   const text=$('#trans15').value.trim()
   if(inFlight)return
@@ -326,10 +346,10 @@ function translateLetter15(){
    const r=await api('/ai',req)
    if(inFlight!==req||model!==draft||isMail!==mail||!$('#trans15'))return
    const out=r.partial||r.text.split('\n')
-   positions.forEach((i,j)=>{if(out[j])done[i]=restore18(out[j],part)})
+   positions.forEach((i,j)=>{if(r.review28?.[j])warnings28.push(i);if(out[j])done[i]=restore18(out[j],part)})
    model.retry18??={}
    if(r.partial){
-    model.retry18[key]={src:original,target,lines:done.slice()}
+    model.retry18[key]={src:original,target,lines:done.slice(),warnings28}
     return pending27(r,text,true)
    }
    delete model.retry18[key]
@@ -341,4 +361,131 @@ function translateLetter15(){
   }
   finally{if(inFlight===req)inFlight=null;balance()}
  }
+}
+
+// 028B. The primary editor stores the original text. Translations belong to the same row.
+function englishSource28(){return model?.source28==='en'}
+function sourceBar28(){
+ return '<label>Bahasa penulisan CV<select id="writing28" onchange="source28(this.value)"><option value="id">Bahasa Indonesia</option><option value="en" '+(englishSource28()?'selected':'')+'>English</option></select></label><small>Pilih bahasa teks asli. Untuk melihat versi lain gunakan tombol bahasa di pratinjau. Nama, institusi, tanggal dan susunan entri digunakan bersama.</small>'
+}
+function source28(next){
+ if(inFlight||titles18.some((_,i)=>legacy18(i))){renderPage();return alert('Selesaikan proses atau simpan salinan versi lama sebelum mengganti bahasa sumber.')}
+ const cells=titles18.flatMap((_,i)=>cells18(i))
+ if(!englishSource28()&&cells.some(c=>c.r.en18?.[c.k]?.lines&&c.unresolved?.length))return renderPage(),alert('Lengkapi terjemahan yang tertunda sebelum menukar bahasa.')
+ const dual=cells.some(c=>englishSource28()?c.r.id28?.[c.k]:c.text)
+ if(cells.some(c=>c.src||c.text)&&!confirm(dual?'Tukar bahasa penulisan dan versi kedua? Kedua teks tetap disimpan.':'Tandai isi saat ini sebagai '+(next==='en'?'bahasa Inggris':'bahasa Indonesia')+' tanpa menerjemahkannya?'))return renderPage()
+ for(const {r,k,text} of cells){
+  const original=r[k]||''
+  if(next==='en'){
+   if(dual){r.id28??={};r.id28[k]=original;r[k]=text||''}
+   if(r.en18)delete r.en18[k]
+  }else{
+   if(dual){r[k]=r.id28?.[k]||'';r.en18??={};if(original)r.en18[k]={manual:true,text:original,src:r[k]};else delete r.en18[k]}
+   if(r.id28)delete r.id28[k]
+  }
+ }
+ model.source28=next;lang=+(next==='en')
+ model.english={};model.fields18={}
+ if(dual||lang)titles18.forEach((_,i)=>activate18(i))
+ owner18=null;sync();renderPage()
+}
+function idPreview28(m){
+ const field=(r,k)=>r.id28?.[k]||''
+ return [field(m,'summary'),...[2,3,4,5,6].map(i=>m.rows[i].map(r=>formatRecord({...r,...Object.fromEntries(keys18[i].map(k=>[k,field(r,k)]))},i,'idn')).filter(Boolean).join('\n\n'))]
+}
+function missing28(){
+ return englishSource28()&&titles18.some((_,i)=>cells18(i).some(c=>c.src&&!c.r.id28?.[c.k]?.trim()))
+}
+function changeID28(i,n,k,s){
+ const r=rows18(i)[n];r.id28??={};r.id28[k]=s;refresh()
+}
+function idEditor28(){
+ const inputs=titles18.map((label,i)=>cells18(i).filter(c=>c.src||c.r.id28?.[c.k]).map(({r,k,n,src})=>
+ '<label>'+esc(names18[k])+' · '+(n+1)+'<small style="display:block;white-space:pre-wrap">'+esc(src)+'</small><textarea style="width:100%" oninput="changeID28('+i+','+n+',\''+k+'\',this.value)">'+esc(r.id28?.[k]||'')+'</textarea></label>').join('')).join('')
+ return split(panel('<h3>CV Bahasa Indonesia</h3>'+note('Lengkapi kolom kosong atau terjemahkan dengan AI. Periksa kembali terjemahan jika sumber diubah.')+row(btn('Terjemahkan bagian kosong','reverse28()')+btn('Kembali ke English','open18()',''))+inputs+btn('Simpan draf',"login('akun')")),preview())
+}
+function idValue28(v){
+ return v.replace(/\b\d+(?:[.,]\d+)+\b/g,n=>/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$|^\d+\.\d+$/.test(n)?n.replace(/[.,]/g,c=>c==='.'?',':'.'):n)
+}
+function reverse28(doc=false){
+ if(!auth||!cfg.ai)return alert('Masuk dan aktifkan AI terlebih dahulu.')
+ if(inFlight)return
+ if(doc)remember18()
+ const mail=isMail,original=model,groups=[],keep=[org,recipient,role,addr,sourceJob,birth,homeAddr,model.profile.hp,model.profile.email,model.profile.link,model.profile.web]
+ const add=(raw,apply)=>{
+  const parts=raw.split(/(\r?\n)/),idx=[]
+  parts.forEach((v,i)=>{if(v.trim()&&!keep.includes(v.trim())&&v.trim()!==model.profile.nama)idx.push(i)})
+  const part=guard18(idx.map(i=>parts[i].trim()).join('\n'),keep)
+  groups.push({parts,idx,part,apply,original:raw})
+ }
+ if(doc){
+  if(!read18(mail,true).trim())return alert('Isi draf Inggris dahulu.')
+  add(read18(mail,true),s=>{english15=false;letter=mail?mailBody27(s):s;remember18()})
+ }else titles18.forEach((_,i)=>cells18(i).forEach(({r,k,src})=>{
+  if(src&&!r.id28?.[k]?.trim())add(src,s=>{r.id28??={};r.id28[k]=s})
+ }))
+ const lines=groups.flatMap(g=>g.idx.length?g.part.text.split('\n'):[])
+ if(!lines.length)return alert('Tidak ada teks yang perlu diterjemahkan. Untuk menerjemahkan ulang, kosongkan kolom tujuan terlebih dahulu.')
+ const text=lines.join('\n'),snapshot=JSON.stringify(model)
+ if(/@|https?:|www\.|(?:\+?\d[ .()-]*){8,}/i.test(text))return alert('Hapus kontak dari teks bebas sebelum menerjemahkan.')
+ if(text.length>(doc?2400:15000)||lines.length>(doc?55:385))return alert('Teks terlalu panjang. Lengkapi sebagian kolom tujuan secara manual.')
+ show('Terjemahkan ke Indonesia',note('Periksa teks yang akan dikirim dan hapus data pribadi di editor. Angka profesional dan nominal yang terlihat akan dikirim. Nama yang dikenali diganti penanda. Tarif ditampilkan sebelum pengiriman.')+'<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(text)+'</p>'+btn('Tinjau biaya dan penyedia','send28()'))
+ const fresh=()=>original===model&&JSON.stringify(model)===snapshot&&(!doc||mail===isMail)
+ window.send28=async()=>{
+  if(inFlight||!fresh())return
+  const req={action:'translate',context:doc?(mail?'email18':'letter18'):'cv18',direction28:'id',text,id:crypto.randomUUID(),consent:true}
+  inFlight=req
+  try{
+   const q=await api('/selection',{action:'translate',context:req.context})
+   if(!q.reverse28)return alert('Pasang Worker 028B terlebih dahulu.')
+   if(!q.unlimited&&q.balance<q.cost)return emptyCredits()
+   if(!q.labels?.length)return alert('Belum ada model terjemahan yang aktif.')
+   if(!fresh()||!d.open||!confirm('Kirim teks ke '+q.labels.join(' → ')+'? '+quoteF(q)))return
+   req.cost=q.cost;req.approved=q.labels
+   show('Menerjemahkan',note('Draf Inggris tetap tersimpan.'))
+   const res=await api('/ai',req)
+   if(!fresh()||!d.open)return
+   const out=res.partial||res.text?.split('\n')
+   if(!out||out.length!==lines.length||out.some((v,i)=>v!==null&&(!v.trim()||String(v.match(/__CV\d+__/g))!==String(lines[i].match(/__CV\d+__/g)))))return show('Terjemahan tertunda',note('Sebagian baris belum valid. Draf asli tetap utuh. Periksa riwayat kredit.'))
+   let n=0
+   for(const g of groups){
+    const values=g.part.originals.map(v=>/^\d[\d.,]*%?$/.test(v)?idValue28(v):v)
+    for(const index of g.idx){
+     const val=out[n]
+     if(!val||res.review28?.[n])g.review=true
+     g.parts[index]=val?restore18(val,{values}):''
+     n++
+    }
+    g.result=g.parts.join('')
+   }
+   show('Tinjau terjemahan Indonesia',note(res.cost+' kredit · Periksa fakta dan istilah sebelum menerapkan.')+lines.map((line,i)=>res.review28?.[i]?note('Periksa satuan, batas dan arah perubahan · '+esc(line)+' → '+esc(out[i])):'').join('')+groups.map((g,i)=>g.review?'<label>Periksa atau lengkapi terjemahan baris yang kosong. Teks sumber</label><p style="white-space:pre-wrap">'+esc(g.original)+'</p><textarea aria-label="Terjemahan Indonesia" id="reverseMetric'+i+'">'+esc(g.result)+'</textarea>':'<p style="white-space:pre-wrap">'+esc(g.result)+'</p>').join('')+btn('Terapkan terjemahan','accept28()'))
+   window.accept28=()=>{
+    if(!fresh())return alert('Draf telah berubah.')
+    for(const [i,g] of groups.entries())if(g.review){
+     const value=$('#reverseMetric'+i).value
+     const parts=value.split(/(\r?\n)/)
+     if(parts.length!==g.parts.length||g.idx.some(j=>!parts[j]?.trim()))return alert('Lengkapi terjemahan setiap baris atau kembali ke editor untuk mencoba lagi.')
+     g.result=value
+    }
+    if(doc&&read18(mail,false)&&!confirm('Ganti draf Indonesia yang ada?'))return
+    groups.forEach(g=>g.apply(g.result))
+    if(!doc)lang=0
+    sync();d.close();renderPage()
+   }
+  }catch(e){show('Terjemahan tertunda',note(esc(aiMessage15(e.message))))}finally{if(inFlight===req)inFlight=null}
+ }
+}
+function application28(email,body){
+ remember18()
+ const [job,name,company]=subjectTarget27(),p=model.profile
+ if(!job||!name||!company)return alert('Lengkapi nama, posisi dan perusahaan.')
+ if(read18(!!email,true)&&!confirm('Ganti draf Inggris yang ada?'))return
+ const docs=info23().docs.map(x=>fixedLine27('1. '+x,false,1)?.slice(3)||x)
+ const skills=model.rows[4].map(r=>r.skill).filter(Boolean).slice(0,2)
+ const intro='I am applying for the '+job+' position at '+company+'.'
+ const date=new Date().toLocaleDateString('en-US',{dateStyle:'long',timeZone:'Asia/Jakarta'})
+ const content=mailBody27(body).trim()||(skills.length?'My skills include '+skills.join(' and ').replace(/[.]+$/,'')+'.':'')
+ english15=true;isMail=!!email
+ letter=[email?'':[date,company,addr].filter(Boolean).join('\n'),'Dear '+receiver27().en+',',intro,content,docs.length?'Attachments: '+docs.join(', '):'','Thank you for your time and consideration.',['Sincerely,',name,p.hp,p.email].filter(Boolean).join('\n')].filter(Boolean).join('\n\n')
+ remember18();sync();renderPage();pageHint()
 }

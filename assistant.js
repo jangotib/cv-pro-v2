@@ -92,7 +92,7 @@ function assist(i,key,tailor=false,ideas=false){
   text=evidence+'\nLOWONGAN:\n'+model.vacancy.slice(0,900)
  }
  text=redact23A(text)
- const english=/\b(the|with|for|and|of|using|managed|created|developed|designed|supported|prepared|maintained|improved)\b/i.test(text)&&!/\b(dan|dengan|untuk|dari|yang|di|pada)\b/i.test(text)
+ const english=englishSource28()||/\b(the|with|for|and|of|using|managed|created|developed|designed|supported|prepared|maintained|improved)\b/i.test(text)&&!/\b(dan|dengan|untuk|dari|yang|di|pada)\b/i.test(text)
  proposalContext={target,original,key,action,i,tab,model,lang,kind:target.kind,category:target.category,ideas,tailor,context,heading,section,vacancy:model.vacancy}
  const local=tailor||ideas?'':btn('Saran lokal · Gratis',"d.close();localAssist("+i+",'"+key+"')",'')
  const online=auth&&cfg.ai
@@ -231,7 +231,7 @@ async function runCareer(action){
  if(['ats','match'].includes(action)&&private24(text))return alert('Hapus NIK, tanggal lahir dan alamat rinci terlebih dahulu.')
  if(inFlight||text.length<3||text.length>2400||/@|https?:|www\.|(?:\+?\d[ .()-]*){8,}/i.test(text))return alert('Gunakan 3–2.400 karakter tanpa kontak atau tautan.')
  if(['letter','email'].includes(action)&&(!text.includes('Bukti dari CV:')||!text.split('Bukti dari CV:').at(-1).trim()))return alert('Tambahkan pengalaman, pendidikan, atau keahlian setelah “Bukti dari CV:”.')
- const req={id:crypto.randomUUID(),text,action,consent:true}
+ const req={id:crypto.randomUUID(),text,action,consent:true,...(englishSource28()?{output28:'en'}:{})}
  inFlight=req
  show('Memeriksa permintaan',btn('Batalkan','cancelAI()'))
  try{

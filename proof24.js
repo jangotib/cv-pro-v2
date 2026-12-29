@@ -111,6 +111,13 @@ function collectProof24(kind){
      if(k==='note')code=r.current?(i===3?7:9):r.to?i:10
      else code=k==='result'?11:k==='position'?12:13
     }
+    if(englishSource28()){
+     add(label+(i>1?' · '+(n+1):''),code,en?r[k]:r.id28?.[k],v=>{
+      if(en)r[k]=v
+      else{r.id28??={};r.id28[k]=v}
+     },'',false,entry27(i,n,r))
+     continue
+    }
     add(label+(i>1?' · '+(n+1):''),code,en?text:r[k],v=>{
      if(en){
       const src=changed?r.en18?.[k]?.src:String(r[k]||'').trim()
@@ -134,7 +141,7 @@ function collectProof24(kind){
   if(!en&&/\d+\s+(?:January|February|March|May|June|July|August|October|December)\s+\d{4}/i.test(text))warnings.push('Periksa nama bulan dalam bahasa Indonesia.')
   const n=text.match(/(?:lampiran|attachments?|enclosures?)\s*:\s*(\d+)/i)
   if(n&&a.docs&&+n[1]!==a.docs.length)warnings.push('Jumlah lampiran berbeda dengan checklist.')
-  const reference=en?(mail?read18(true,false):model.letter_id||''):''
+  const reference=en&&!englishSource28()?(mail?read18(true,false):model.letter_id||''):''
   add(mail?'Badan email':'Surat lamaran',8,text,v=>{
    model[kind]=v;model.writing18??={};model.writing18[kind]=v
    if(owner18===model&&isMail===mail&&!!english15===en){letter=v;if($('#letterText'))$('#letterText').value=v}
@@ -192,7 +199,7 @@ function collectProof24(kind){
     warnings.push(label+' · Periksa istilah “thesis defense”. Apakah sumber menyebut sidang skripsi atau tesis?')
   }
  }
- return {fields,rows,refs,style27,entries27,warnings:[...new Set(warnings)],key:JSON.stringify(['028A',kind,style27,entries27,fields.map(f=>f.text),rows,warnings,cv?null:[a.org,a.role,a.recipient,a.docs,a.addr,a.birth,a.homeAddr]])}
+ return {fields,rows,refs,style27,entries27,warnings:[...new Set(warnings)],key:JSON.stringify(['028B',kind,style27,entries27,fields.map(f=>f.text),rows,warnings,cv?null:[a.org,a.role,a.recipient,a.docs,a.addr,a.birth,a.homeAddr]])}
 }
 async function fingerprint24(key){
  try{
