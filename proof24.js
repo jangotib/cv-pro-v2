@@ -82,6 +82,11 @@ function collectProof24(kind){
   }
  }
  for(const {text,label} of fields){
+  if(/\b\d+(?:[.,]\d+)?%\s+(?:per (?:shift|day|sif|hari)|setiap sif)/i.test(text))warnings.push(label+' · Persentase per periode belum menjelaskan acuannya. Jika sesuai fakta, tambahkan “dari target produksi” atau “of the production target”.')
+  if(/\b(?:hingga|sampai)\s+\d+(?:[.,]\d+)?%/i.test(text)||/\b(?:reduc\w*|decreas\w*|lower\w*)\b[^.!?]{0,55}\bto \d+(?:[.,]\d+)?%/i.test(text))warnings.push(label+' · Pastikan arti persentase. “Menjadi” (to) menyatakan hasil akhir, “sebesar” (by) menyatakan perubahan, dan “hingga sebesar” (by up to) menyatakan batas perubahan.')
+  if(/\b([\p{L}]{3,})[ \t]+\1\b/iu.test(text))warnings.push(label+' · Periksa kemungkinan kata berulang.')
+  if(/[ \t]{3,}|[,;]{2,}|\uFFFD/.test(text))warnings.push(label+' · Periksa spasi, tanda baca berulang atau karakter rusak.')
+  if(en&&/\b\d{1,2},\d{1,2}%/.test(text)||!en&&/\b\d{1,2}\.\d{1,2}%/.test(text))warnings.push(label+' · Periksa tanda desimal pada persentase sesuai bahasa dokumen.')
   const warning=targetWarning6(text)
   if(warning)warnings.push(label+' · '+warning)
   if(/\b([a-z]{4,})\b[^().,!?\n]{0,35}\(\1\)/i.test(text))warnings.push(label+' · Ada istilah yang berulang dalam kurung. Pertahankan padanan teknis bila diperlukan.')
@@ -116,7 +121,7 @@ function collectProof24(kind){
     warnings.push(label+' · Periksa istilah “thesis defense”. Apakah sumber menyebut sidang skripsi atau tesis?')
   }
  }
- return {fields,rows,refs,style27,entries27,warnings:[...new Set(warnings)],key:JSON.stringify(['027D6',kind,style27,entries27,fields.map(f=>f.text),rows,warnings,cv?null:[a.org,a.role,a.recipient,a.docs,a.addr,a.birth,a.homeAddr]])}
+ return {fields,rows,refs,style27,entries27,warnings:[...new Set(warnings)],key:JSON.stringify(['027D7',kind,style27,entries27,fields.map(f=>f.text),rows,warnings,cv?null:[a.org,a.role,a.recipient,a.docs,a.addr,a.birth,a.homeAddr]])}
 }
 async function fingerprint24(key){
  try{
@@ -131,10 +136,17 @@ async function proof24(kind,next){
  const context='proof24_'+kind
  const cache=proofCache24.get(model)||new Map()
  proofCache24.set(model,cache)
- const src=collectProof24(kind),text=JSON.stringify(src.rows)
+ let src=collectProof24(kind)
+ let repaired=false
+ for(const field of src.fields){
+  const fixed=field.text.replace(/(\d)%(?:[ \t]*%)+/g,'$1%')
+  if(fixed!==field.text){field.set(fixed);repaired=true}
+ }
+ if(repaired){sync();renderPage();src=collectProof24(kind)}
+ const text=JSON.stringify(src.rows)
  const paired=src.rows.some(r=>r[2])
  const previewRows=src.rows.map(([,line,id])=>id?'ID · '+id+'\nEN · '+line:line).join('\n')
- const guidance=languageNote27(src.style27,cv?src.entries27:[])+(paired?'AI membandingkan baris Inggris dengan teks Indonesia yang tersedia. Periksa saran makna satu per satu. ':'')
+ const guidance=(repaired?'Tanda persen ganda setelah angka telah dirapikan tanpa kredit. ':'')+languageNote27(src.style27,cv?src.entries27:[])+(paired?'AI membandingkan baris Inggris dengan teks Indonesia yang tersedia. Periksa saran makna satu per satu. ':'')
  if(cache.get(kind)===src.key)return next()
  let expected=src.key,changes=[],cost=0,quote,done=false
  const current=()=>model===draft&&route===location.hash&&collectProof24(kind).key===expected

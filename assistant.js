@@ -11,10 +11,37 @@ function experience17(rows,now=new Date()){
 }
 function evidence17(m){
  const jobs=m.rows[3]
- const parts=[experience17(jobs),m.rows[4].map(x=>x.skill).filter(Boolean).join(', ').slice(0,270),
- ...jobs.slice(0,4).map(x=>[x.position,x.result?.slice(0,220),x.note?.slice(0,210)].filter(Boolean).join(' • ')),
- ...m.rows[2].map(x=>x.major),...m.rows[5].map(x=>x.note),m.summary?.slice(0,300)]
- return parts.filter(Boolean).join('\n')
+ const terms=new Set((m.vacancy||'').toLowerCase().match(/[\p{L}]{4,}/gu)||[])
+ const lines=[]
+ function add(text,base){
+  for(const v of String(text||'').split(/\n|(?<=[.!?])\s+/)){
+   const t=v.trim().replace(/(\d)%(?:[ \t]*%)+/g,'$1%')
+   if(!t||lines.some(x=>x.t===t))continue
+   const score=base+(/\d\s*(?:%|tahun|unit|bulan|jam)|ISO\s*\d/i.test(t)?6:0)+Math.min(5,[...terms].filter(w=>t.toLowerCase().includes(w)).length)
+   lines.push({t,score})
+  }
+ }
+ add(experience17(jobs),30)
+ add(m.summary,5)
+ for(const j of jobs){
+  add(j.position,9)
+  const jobLabel=j.position?j.position+' · ':''
+  for(const [data,priority] of [[j.result,7],[j.note,4]])for(const line of (data||'').split(/\n|(?<=[.!?])\s+/))if(line.trim())add(jobLabel+line,priority)
+ }
+ for(const x of m.rows[4])add(x.skill,3)
+ for(const x of m.rows[2])add(x.major,5)
+ for(const x of m.rows[5])add(x.note,3)
+ let result=''
+ for(const {t} of lines.sort((a,b)=>b.score-a.score)){
+  if(result.length+t.length+1<=1400)result+=(result?'\n':'')+t
+ }
+ return result||lines[0]?.t.slice(0,1400).replace(/\s+\S*$/,'')||''
+}
+function evidenceNote7(evidence,proposal){
+ const metrics=t=>String(t).match(/\bISO\s+\d+(?::\d+)?|\b\d+(?:[.,]\d+)*\s*(?:%|tahun|bulan|unit|jam)(?![a-z])|\bnol kecelakaan\b/gi)||[]
+ const existing=metrics(proposal).map(x=>x.toLowerCase())
+ const missing=[...new Set(metrics(evidence).filter(x=>!existing.includes(x.toLowerCase())))]
+ return missing.length?note('Bukti yang belum disebut persis dalam usulan · '+esc(missing.slice(0,8).join(', '))+'. Pertahankan yang relevan setelah mencocokkan konteksnya dengan CV.'):''
 }
 let wallet=null,inFlight=null,proposalContext
 async function balance(){
@@ -126,6 +153,7 @@ function reviewIdeas23A(ctx,res){
 function reviewRewrite23A(ctx,res){
  show(ctx.heading,'<div class="writing23a"><b>'+ctx.section+'</b> · '+Number(res.cost??1)+' kredit digunakan.'+
   '<p>Periksa fakta dan angka. Tombol + mengganti seluruh isi '+(ctx.key==='summary'?'profil singkat':'kolom ini')+'.</p>'+
+  (ctx.tailor?evidenceNote7(ctx.evidence7,res.text):'')+
   (ctx.original?'<details><summary>Lihat teks awal</summary><p style="white-space:pre-wrap">'+esc(ctx.original)+'</p></details>':'')+
   '<label>Rekomendasi AI · bisa diedit<textarea id="suggestion">'+esc(res.text)+'</textarea></label>'+
   '<div class="actions23a">'+mini('Abaikan','d.close()')+btn('＋ Terapkan','acceptAI()')+'</div></div>')
@@ -146,6 +174,7 @@ async function requestAI(){
  if(!focusInput.reportValidity()||!input.reportValidity())return
  if(ctx.tailor&&(!text.includes('\nLOWONGAN:')||!text.split('\nLOWONGAN:')[1]?.trim()))return alert('Pertahankan penanda LOWONGAN: dan isi deskripsi posisi.')
  if(ctx.key==='skill')ctx.context=$('#aiCategory23').value
+ if(ctx.tailor)ctx.evidence7=text.split('\nLOWONGAN:')[0]
  const payload={context:ctx.context,action:ctx.action,intent:ctx.ideas?'ideas':ctx.tailor?'tailor':'rewrite',language:$('#aiLang23').value,focus,id:crypto.randomUUID(),text,consent:true}
  inFlight=payload
  show('Menyiapkan saran',note('Draf Anda tetap utuh.')+btn('Batalkan','cancelAI()'))
@@ -257,13 +286,13 @@ function localProfile19(ctx){
  const experience=rank(m.rows[3].map(x=>x.position?.trim()))[0]
  const major=m.rows[2].find(x=>x.major)?.major
  const examples=rank([...m.rows[3],...m.rows[5]].flatMap(r=>[r.result,r.note]).filter(Boolean).flatMap(s=>s.split(/\n+/)).map(s=>s.trim().replace(/^[-•*]\s*/,'').replace(/[.!?]+$/,'')).filter(s=>s.length<220&&!/\b(saya|aku|kami)\b/i.test(s)))
- const proof=examples[0]
+ const proof=examples.find(s=>/\d%/.test(s))||examples[0]
  if(!proof&&!skills.length&&!major&&!experience)return show('Lengkapi bukti CV',note('Tambahkan satu keahlian, pengalaman atau jurusan untuk membuat draf di perangkat.'))
  const list=new Intl.ListFormat('id',{type:'conjunction'}).format(skills)
  const opener=(target?'Kandidat '+target:'Kandidat')+(experience?' dengan pengalaman sebagai '+experience:major?' berlatar pendidikan '+major:' dengan keahlian dalam '+list)
  const closing=skills.length&&(experience||major)?'Siap memanfaatkan '+list+' untuk mendukung pelaksanaan tugas dan pencapaian target tim'+(target?' pada posisi '+target:''):'Siap menerapkan pengalaman tersebut untuk mendukung prioritas tim dan menjaga kualitas hasil kerja'
  const draft=[opener,proof,closing].filter(Boolean).join('. ')+'.'
- show('Draf lokal · Tanpa biaya',note('Hasil AI tidak lolos pemeriksaan. Kredit dikembalikan. Draf ini dirangkai di perangkat dari CV. Periksa jabatan, bukti dan kesesuaian dengan lowongan.')+'<textarea id=suggestion style="width:100%;height:230px">'+esc(draft)+'</textarea>'+row(btn('Abaikan','d.close()','')+btn('Terapkan draf','acceptAI()')))
+ show('Draf lokal · Tanpa biaya',note('Hasil AI tidak lolos pemeriksaan. Kredit dikembalikan. Draf ini dirangkai di perangkat dari CV. Periksa jabatan, bukti dan kesesuaian dengan lowongan.')+evidenceNote7(ctx.evidence7,draft)+'<textarea id=suggestion style="width:100%;height:230px">'+esc(draft)+'</textarea>'+row(btn('Abaikan','d.close()','')+btn('Terapkan draf','acceptAI()')))
  window.acceptAI=()=>{
   if(!validTarget23A(ctx))return show('Draf berubah',note('Buka kembali profil terbaru.'))
   const text=$('#suggestion').value.trim()
