@@ -606,7 +606,7 @@ function resumeEditor21(input){
     item.current=entry.current===true
     if(item.current)item.to=''
    }
-   for(const k of ['from','to'])if(item[k]&&!/^(?:19|20)\d\d(?:-(?:0[1-9]|1[0-2]))?$/.test(item[k]))throw Error('shape')
+   for(const k of ['from','to'])if(item[k]&&!(g===6&&k==='to'&&item[k]==='lifetime')&&!/^(?:19|20)\d\d(?:-(?:0[1-9]|1[0-2]))?$/.test(item[k]))throw Error('shape')
    if([item.school,item.major,item.company,item.position,item.skill,item.project,item.cert].some(Boolean)){
     rows.push(item);count++
    }

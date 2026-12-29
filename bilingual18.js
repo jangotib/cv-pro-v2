@@ -1,3 +1,20 @@
+// Local display labels, independent of the AI provider. Keep names like Java and Go intact.
+const lang282=new Map(Object.entries({
+ indonesia:'Indonesian',inggris:'English',jepang:'Japanese',korea:'Korean',mandarin:'Mandarin',tionghoa:'Chinese',cina:'Chinese',arab:'Arabic',jerman:'German',prancis:'French',perancis:'French',spanyol:'Spanish',italia:'Italian',portugis:'Portuguese',belanda:'Dutch',rusia:'Russian',melayu:'Malay',jawa:'Javanese',sunda:'Sundanese',bali:'Balinese',madura:'Madurese',minang:'Minangkabau',turki:'Turkish',thailand:'Thai',thai:'Thai',vietnam:'Vietnamese',hindi:'Hindi',kanton:'Cantonese'
+}))
+function label282(s,language=true){
+ const levels={'pemula':'Beginner','dasar':language?'Elementary':'Basic','menengah':'Intermediate','menengah atas':'Upper-intermediate','mahir':'Advanced','fasih':'Proficient','penutur asli':'Native','bahasa ibu':'Native','ahli':'Expert','terampil':'Skilled','sangat mahir':'Highly skilled','profesional tertulis':'Professional writing','lisan dan tulisan':'spoken and written','aktif':'Active use','pasif':'Passive'}
+ return s.replace(/\b(menengah atas|sangat mahir|penutur asli|bahasa ibu|profesional tertulis|lisan dan tulisan|pemula|dasar|menengah|mahir|fasih|ahli|terampil|aktif|pasif)\b/gi,w=>levels[w.toLowerCase()])
+}
+function language282(text,explicit=false){
+ return text.replace(/([·:–—(]\s*)(aktif|menengah atas|menengah|pemula|dasar|mahir|penutur asli|fasih|pasif)(?=\s*(?:\(|\)|$|[,;\n]))/gi,(_,sep,l)=>sep+label282(l)).split(/(\n|[,;])/).map(v=>{
+  const m=v.match(/^(\s*(?:[•*-]\s*)?)(?:(bahasa)\s+)?([a-z]+)(\s*(?:[(:·—–/-].*)?)$/i)
+  if(!m)return v
+  const name=lang282.get(m[3].toLowerCase())
+  if(!name||(!m[2]&&!explicit&&!/^(?:inggris|jepang|jerman|prancis|perancis|spanyol|arab|belanda|korea)$/i.test(m[3])))return v
+  return m[1]+name+label282(m[4])
+ }).join('')
+}
 // English entries travel with the source row, including when rows move.
 const titles18=['Job title','Professional summary','Education','Work experience','Skills','Organizations & Projects','Certifications']
 const keys18=[['roleidn'],['summary'],['major','note'],['position','team','note','result'],['skill'],['position','note'],['cert']]
@@ -5,11 +22,12 @@ const names18={roleidn:'Job title',summary:'Professional summary',major:'Field o
 function rows18(i){return i===0?[model.profile]:i===1?[model]:model.rows[i]}
 function legacy18(i){return model.english?.[i]?.trim()&&!model.fields18?.[i]}
 function field18(r,k){
- if(englishSource28())return {src:String(r[k]||'').trim(),text:String(r[k]||'').trim()}
- const cell=r.en18?.[k],src=String(r[k]||'').trim()
- if(cell?.manual)return {src,text:cell.text,changed:cell.src!==src}
+ const src=String(r[k]||'').trim(),cell=r.en18?.[k]
+ const local=v=>k==='skill'?language282(v,r.category==='language'):v
+ if(englishSource28())return {src,text:local(src)}
+ if(cell?.manual)return {src,text:local(cell.text),changed:cell.src!==src}
  const lines=src.split(/\n+/).filter(Boolean).map(s=>s.trim())
- const text=lines.map((s,j)=>cell?.lines?.[j]?.[0]===s?cell.lines[j][1]:'')
+ const text=lines.map((s,j)=>cell?.lines?.[j]?.[0]===s?local(cell.lines[j][1]):local(s)!==s?local(s):'')
  return {src,lines,text:text.join('\n'),unresolved:lines.filter((_,j)=>!text[j]),values:text}
 }
 function cells18(i){
@@ -20,14 +38,18 @@ function build18(i){
   const t={...r}
   for(const k of keys18[i])t[k]=field18(r,k).text
   if(t.degree)t.degree=t.degree.replace(/^([DS])-([1-4])$/,'$1$2')
-  if(t.level)t.level=t.level.replace(/\s*[—–-]\s*Profesional Tertulis$/i,' — Professional writing')
-  if(t.level)t.level=t.level.replace(/^[^(—–]+/,v=>({Pemula:'Beginner',Dasar:t.category==='language'?'Elementary':'Basic',Menengah:'Intermediate','Menengah atas':'Upper-intermediate',Mahir:'Advanced',Fasih:'Proficient','Penutur asli':'Native',Ahli:'Expert',Terampil:'Skilled','Sangat mahir':'Highly skilled'}[v.trim()]||v.trim())+(v.endsWith(' ')?' ':''))
+  if(t.level){
+   t.level=label282(t.level,t.category==='language')
+   if(i===4&&t.skill?.toLowerCase().endsWith(' · '+t.level.toLowerCase()))t.level=''
+  }
   return t
  })
  return i<2?rows[0][keys18[i][0]]:rows.map(r=>formatRecord(r,i,'en')).filter(Boolean).join('\n\n')
 }
 function sync18(){
  if(englishSource28())titles18.forEach((_,i)=>activate18(i))
+ if(model?.english?.[4]&&legacy18(4))model.english[4]=language282(model.english[4])
+ if(!model?.fields18?.[4]&&!legacy18(4)&&model?.rows?.[4]?.some(r=>r.skill)&&model.rows[4].every(r=>!r.skill||field18(r,'skill').text.trim()))activate18(4)
  if(!model?.fields18)return
  model.english??={}
  const pending=[]
@@ -202,7 +224,7 @@ async function askTranslation(index){
      const value=restore18(a,p,p.i===4)
      const j=p.keys.indexOf(line),type=p.types[j]
      const code=type==='employment-current'?7:type==='activity-current'?9:type==='achievement'?11:type==='employment-past'?3:type==='education'?2:[1,4,6].includes(p.i)?p.i:0
-     cache.set(line,english281(value,code,p.source.split('\n')[j].replace(/__CV(\d+)__/g,(_,k)=>p.originals[k])))
+     cache.set(line,english281(code===4?language282(value):value,code,p.source.split('\n')[j].replace(/__CV(\d+)__/g,(_,k)=>p.originals[k])))
     }
     else {issues.set(line,res.issues?.[n-1]||'FIELDS');details.set(line,res.details?.[n-1])}
    }

@@ -364,6 +364,14 @@ function english281(text,code,source=''){
  let s=polish28A(text,code)
  if(code===2&&/^(?:Praktik Kerja Lapangan|PKL|Magang)\b/i.test(source.trim())&&!/\b(?:SMK|SMA|industri)\b/i.test(source))
   s=s.replace(/,\s*(?:SMK|SMA)\s+[a-z &-]+,\s*[a-z &-]+ industry\.?$/i,'')
+ if(code===3||code===5){
+  const past={Perform:'Performed',Conduct:'Conducted',Prepare:'Prepared',Assist:'Assisted',Ensure:'Ensured',Contribute:'Contributed',Manage:'Managed',Monitor:'Monitored',Provide:'Provided',Operate:'Operated',Record:'Recorded',Document:'Documented',Coordinate:'Coordinated',Assess:'Assessed',Administer:'Administered'}
+  s=s.replace(/^([•*-]?\s*)([A-Z][a-z]+)\b(?! and | or )/,(_,p,w)=>p+(Object.hasOwn(past,w)?past[w]:w))
+ }
+ if([1,3,7,11].includes(code)){
+  s=s.replace(/\bpost-major surgery care\b/gi,'postoperative care following major surgery')
+   .replace(/\b(Record|Recorded) patient condition progress accurately and timely\b/g,(_,v)=>(v==='Record'?'Document':'Documented')+' patient progress accurately and on time')
+ }
  if(code===7||code===9){
   // Only routine duties. Do not convert a dated milestone or a completed result.
   const routine=/^(?:[•*-]\s*)?(?:mengoperasikan|melakukan|menjalankan|menyusun|membimbing|mengelola|memantau|menangani|memeriksa|melayani|menyiapkan|mengawasi|mengajar|menganalisis|memelihara|mengkoordinasikan|mengoordinasikan)\b/i.test(source.trim())
@@ -389,7 +397,7 @@ function english281(text,code,source=''){
  }
  if(code===4){
   s=s.replace(/\bIndustr(?:y|ial) K3 Procedures\b/g,'Industrial Health and Safety Procedures (K3)')
-    .replace(/\bUse of PPE\b/g,'Use of Personal Protective Equipment (PPE)')
+    .replace(/\bUse of PPE\b/g,'Proper Use of Personal Protective Equipment (PPE)')
     .replace(/\bOEE Recording\b/g,'OEE Tracking')
  }
  if(code===6){
