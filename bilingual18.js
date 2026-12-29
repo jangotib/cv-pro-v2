@@ -140,7 +140,15 @@ async function askTranslation(index){
  try{
  for(let i=0;i<7;i++){
   if(index!==undefined&&index!==i||index===undefined&&legacy18(i))continue
-  const fields=cells18(i).filter(c=>c.lines?.length)
+  const items=cells18(i)
+  if(index!==undefined&&items.some(c=>c.src&&c.r.en18?.[c.k]?.manual)&&confirm('Sertakan kolom yang disunting manual atau melalui Periksa Bahasa? Hanya hasil yang disetujui akan menggantikannya. Pilih Batal untuk tetap melindungi kolom manual.')){
+   for(const c of items)if(c.src&&c.r.en18?.[c.k]?.manual){
+    c.lines=c.src.split(/\n+/).map(v=>v.trim()).filter(Boolean)
+    c.values=c.text.split(/\n+/)
+    c.keepManual=true
+   }
+  }
+  const fields=items.filter(c=>c.lines?.length)
   const unique=[],types=[],keys=[],entries=[],locations=[]
   for(const c of fields){c.type=context27(i,c.k,c.r);c.entry=entry27(i,c.n,c.r)}
   for(const c of fields)for(const s of (index===undefined?c.unresolved:c.lines)){
@@ -192,7 +200,9 @@ async function askTranslation(index){
     if(a){
      if(res.review28?.[n-1])flagged28.add(line)
      const value=restore18(a,p,p.i===4)
-     cache.set(line,p.i===1||p.i===2?polish28A(value,p.i):value)
+     const j=p.keys.indexOf(line),type=p.types[j]
+     const code=type==='employment-current'?7:type==='activity-current'?9:type==='achievement'?11:type==='employment-past'?3:type==='education'?2:[1,4,6].includes(p.i)?p.i:0
+     cache.set(line,english281(value,code,p.source.split('\n')[j].replace(/__CV(\d+)__/g,(_,k)=>p.originals[k])))
     }
     else {issues.set(line,res.issues?.[n-1]||'FIELDS');details.set(line,res.details?.[n-1])}
    }
@@ -246,6 +256,7 @@ async function askTranslation(index){
     if(legacy18(p.i)&&p.fields.some(c=>c.lines.some(s=>!cache.has(lineKey27(c,s)))))continue
     activate18(p.i)
     for(const c of p.fields){
+     if(c.keepManual&&c.lines.some(s=>!cache.has(lineKey27(c,s))))continue
      c.r.en18??={}
      c.r.en18[c.k]={lines:c.lines.map((s,j)=>[s,cache.get(lineKey27(c,s))||c.values[j]||''])}
     }

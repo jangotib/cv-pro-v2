@@ -241,7 +241,7 @@ async function proof24(kind,next){
  const fixes=[]
  if(en&&cv&&saved?.key!==expected)for(const [i,[code]] of src.rows.entries()){
   const {f,offset}=src.refs[i],raw=f.text.slice(offset).split(/[\r\n]/)[0]
-  const fixed=polish28A(raw,code)
+  const fixed=english281(raw,code,src.refs[i].original)
   if(raw!==fixed)fixes.push({f,offset,raw,fixed})
  }
  window.fix28A=i=>{
@@ -296,7 +296,13 @@ async function proof24(kind,next){
     return
    }
    cost=res.cost
-   changes=JSON.parse(res.text).map(x=>materialize28A(x,src))
+   changes=JSON.parse(res.text).map(x=>materialize28A(x,src)).filter(x=>{
+    if(!en||!cv)return true
+    const ref=src.refs[x.i],code=src.rows[x.i][0],a=x.start-ref.offset,b=x.end-ref.offset
+    const proposed=ref.raw.slice(0,a)+x.after+ref.raw.slice(b)
+    if([7,9].includes(code)&&/^(?:[•*-]\s*)?(?:Operate|Conduct|Perform|Prepare|Train|Coach|Manage|Supervise|Maintain|Monitor|Handle|Review|Inspect|Assist|Lead|Serve|Coordinate|Analyze|Teach|Process|Provide|Develop|Oversee|Compile)\b/.test(ref.raw)&&/^(?:[•*-]\s*)?(?:[A-Za-z]+ed|Led|Taught|Oversaw)\b/.test(proposed))return false
+    return english281(proposed,code,ref.original)===proposed||english281(ref.raw,code,ref.original)!==ref.raw
+   })
    if(changes.some((x,i)=>changes.slice(0,i).some(y=>y.f===x.f&&x.start<y.end&&x.end>y.start)))throw Error('FORMAT')
    if(!waiting.isConnected||!d.open){
     cache.set(kind,{key:expected,changes,cost})
@@ -352,4 +358,43 @@ async function proof24(kind,next){
   changes=saved.changes;cost=saved.cost
   review()
  }
+}
+// Shared by translation preview and optional local review. Never mutate the source.
+function english281(text,code,source=''){
+ let s=polish28A(text,code)
+ if(code===2&&/^(?:Praktik Kerja Lapangan|PKL|Magang)\b/i.test(source.trim())&&!/\b(?:SMK|SMA|industri)\b/i.test(source))
+  s=s.replace(/,\s*(?:SMK|SMA)\s+[a-z &-]+,\s*[a-z &-]+ industry\.?$/i,'')
+ if(code===7||code===9){
+  // Only routine duties. Do not convert a dated milestone or a completed result.
+  const routine=/^(?:[•*-]\s*)?(?:mengoperasikan|melakukan|menjalankan|menyusun|membimbing|mengelola|memantau|menangani|memeriksa|melayani|menyiapkan|mengawasi|mengajar|menganalisis|memelihara|mengkoordinasikan|mengoordinasikan)\b/i.test(source.trim())
+  const completed=/\b(?:berhasil|telah|selesai|completed|successfully|once|previously|formerly|(?:in|pada|tahun|by) (?:19|20)\d\d|last year|tahun lalu)\b/i.test(source+' '+s)
+  if(routine&&!completed){
+   const verbs=new Map(('Operated:Operate Conducted:Conduct Performed:Perform Prepared:Prepare Trained:Train Coached:Coach Managed:Manage Supervised:Supervise Maintained:Maintain Monitored:Monitor Handled:Handle Reviewed:Review Inspected:Inspect Assisted:Assist Led:Lead Served:Serve Coordinated:Coordinate Analyzed:Analyze Taught:Teach Processed:Process Provided:Provide Developed:Develop Oversaw:Oversee Compiled:Compile').split(' ').map(t=>t.split(':')))
+   s=s.replace(/^([•*-]?\s*(?:[A-Za-z &/-]{2,45}:\s*)?)([A-Z][a-z]+)\b(?: and ([a-z]+)\b)?/,(all,p,a,b)=>{
+    if(!verbs.has(a))return all
+    const next=b&&verbs.get(b[0].toUpperCase()+b.slice(1))
+    if(b&&!next)return all
+    const first=a==='Trained'&&/membimbing/i.test(source)?'Coach':verbs.get(a)
+    return p+first+(next?' and '+next.toLowerCase():'')
+   })
+  }
+ }
+ if([1,3,7,10,11].includes(code)){
+  s=s.replace(/\broutine audit scores (?:of )?(5[RS](?:\/5[RS])?) (above|over) (\d+(?:\.\d+)?%)/gi,'routine $1 audit scores $2 $3')
+   .replace(/\bsafety-procedure standards \(K3\)/gi,'occupational health and safety procedures (K3)')
+   .replace(/\bmachine-issue logs\b/gi,'machine issue logs')
+   .replace(/\braw-material verification\b/gi,'raw material verification')
+   .replace(/\bstandard (ISO \d{4,5}:\d{4})\b/g,'$1 standards')
+  if(/troubleshooting|pemecahan masalah/i.test(source)&&/mesin|machine|equipment/i.test(source+' '+s))s=s.replace(/\bbasic problem-solving\b/g,'basic troubleshooting')
+ }
+ if(code===4){
+  s=s.replace(/\bIndustr(?:y|ial) K3 Procedures\b/g,'Industrial Health and Safety Procedures (K3)')
+    .replace(/\bUse of PPE\b/g,'Use of Personal Protective Equipment (PPE)')
+    .replace(/\bOEE Recording\b/g,'OEE Tracking')
+ }
+ if(code===6){
+  s=s.replace(/\bBasic Industry Safety (?:&|and) Health Training \(K3\)/gi,'Basic Industrial Safety and Health Training (K3)')
+   .replace(/^Implementation (5R\/5S|5S|5R) (&|and) (.+) Certificate$/,'Certificate in $1 Implementation $2 $3')
+ }
+ return s
 }
