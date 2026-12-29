@@ -1,3 +1,28 @@
+function job284(){
+ const job=clean27(role)
+ const saved=model.application23?.job284
+ if(saved?.key===JSON.stringify(subjectTarget27())&&saved.value)return saved.value
+ const known=new Map([['perawat senior icu','Senior ICU Nurse'],['perawat icu senior','Senior ICU Nurse'],['perawat icu','ICU Nurse'],['perawat','Nurse'],['operator produksi','Production Operator'],['staf keuangan','Finance Staff'],['staf administrasi','Administrative Staff']])
+ if(known.has(job.toLowerCase()))return known.get(job.toLowerCase())
+ if(!englishSource28()&&job&&clean27(model.profile.roleidn).toLowerCase()===job.toLowerCase()){
+  const cv=field18(model.profile,'roleidn')
+  if(!cv.changed&&cv.text.trim())return clean27(cv.text)
+ }
+ return job
+}
+function department284(name){
+ return new Map([['departemen sdm & keperawatan','HR & Nursing Department'],['departemen sdm dan keperawatan','HR & Nursing Department'],['departemen sdm','HR Department'],['departemen keperawatan','Nursing Department'],['bagian sdm','HR Department'],['divisi sdm','HR Division'],['tim rekrutmen','Recruitment Team']]).get(clean27(name).toLowerCase())||name
+}
+function localFields284(part,job,department){
+ const p=model.profile
+ part.values=part.originals.map((value,i)=>{
+  if([org,p.nama,p.hp,p.email,p.link,p.web].includes(value))return value
+  if(value===role)return job
+  if(value===recipient)return department
+  if([p.city,homeAddr,addr].includes(value))return place(value)
+  return part.values[i]
+ })
+}
 // The subject is local metadata, shared by both languages. Never trust legacy subjectLine.
 function clean27(value){return String(value||'').replace(/\s+/g,' ').trim()}
 function subjectTarget27(){
@@ -10,7 +35,7 @@ function customSubject27(){
 function mailSubject27(){
  const [job,name]=subjectTarget27(),special=customSubject27()
  if(special)return clean27(special.value)
- return job&&name?job+' – '+name:''
+ return job&&name?(english15?job284():job)+' – '+name:''
 }
 function mailBody27(text){
  // Migrate only a leading header. Leave quoted threads and the rest of the body intact.
@@ -75,7 +100,7 @@ function receiver27(){
  const title=name.match(/^(ibu|bapak|pak|bu)\s+(.+)/i)
  const ibu=title&&/^i?bu$/i.test(title[1])
  const english=title?(ibu?'Ms. ':'Mr. ')+title[2]:/^(hrd|tim (?:hrd|rekrutmen)|bapak\/ibu hrd)?$/i.test(name)?'Hiring Manager':name
- return {id:name||'Tim Rekrutmen',en:english,thanks:title?(ibu?'Ibu':'Bapak'):'Bapak/Ibu'}
+ return {id:name||'Tim Rekrutmen',en:/^(?:departemen|divisi|bagian|tim|HR\b|.*\bdepartment\b)/i.test(name)?'Hiring Manager':english,address:title?english:department284(name)||'Hiring Manager',thanks:title?(ibu?'Ibu':'Bapak'):'Bapak/Ibu'}
 }
 function list27(items){
  return items.length<2?items.join(''):items.slice(0,-1).join(', ')+(items.length>2?', dan ':' dan ')+items.at(-1)
@@ -104,26 +129,31 @@ function compose(email,body=''){
  remember18();sync();renderPage();pageHint()
 }
 // Translate only recognized template lines here. Send free prose through the existing review flow.
-function fixedLine27(line,mail,i){
+function fixedLine27(line,mail,i,job=job284(),department=receiver27().address){
  const to=receiver27(),p=model.profile,company=clean27(org)
  if(!line)return null
+ if(line===addr&&line!==company)return place(line)
+ if(/^Pendidikan:\s*Profesi Ners\b/i.test(line)){
+  const school=line.replace(/^Pendidikan:\s*Profesi Ners\b[, ]*/i,'')
+  return 'Education: Professional Degree in Nursing (Ners)'+(school?', '+school:'')
+ }
  if([company,addr,p.nama,p.hp,p.email,p.link,p.web].includes(line))return line
  if(i===0&&!mail&&/^(?:[^,\n]+, )?\d{1,2} [a-z]+ \d{4}$/i.test(line))return date27(line,true)
  if([to.id,recipient.trim()||'Bapak/Ibu HRD'].some(n=>[n,n+' '+company].includes(line.replace(/^Yth\. /,'').replace(/,$/,'')))&&line.startsWith('Yth. ')){
-  return mail?'Dear '+to.en+',':to.en+(company&&line.endsWith(' '+company)?'\n'+company:'')
+  return mail?'Dear '+to.en+',':department+(company&&line.endsWith(' '+company)?'\n'+company:'')
  }
  if(line==='Terima kasih atas waktu dan perhatian '+to.thanks+'.')return 'Thank you for your time and consideration.'
  if(line==='Dengan hormat,')return 'Dear '+to.en+','
  if(line==='Hormat saya,')return 'Sincerely,'
- if(line==='Data diri saya sebagai berikut.')return 'Contact and education details'
+ if(line==='Data diri saya sebagai berikut.')return 'Candidate Details:'
  if(line==='Dokumen yang saya lampirkan:')return 'Attachments:'
- if(line==='Saya berharap dapat membahas kontribusi saya dalam wawancara. Terima kasih atas waktu dan perhatian '+to.thanks+'.')return 'I would welcome the opportunity to discuss how I could contribute to your team. Thank you for your time and consideration.'
- if(line==='Perihal: Lamaran Pekerjaan – '+clean27(role))return 'Subject: Application for '+clean27(role)
+ if(line==='Saya berharap dapat membahas kontribusi saya dalam wawancara. Terima kasih atas waktu dan perhatian '+to.thanks+'.')return 'I would welcome the opportunity to discuss how I can contribute to your team. Thank you for your time and consideration.'
+ if(line==='Perihal: Lamaran Pekerjaan – '+clean27(role))return 'Subject: Application for '+job
  const count=line.match(/^Lampiran: (\d+) berkas$/)
  if(count)return 'Attachments: '+count[1]+(+count[1]===1?' document':' documents')
  const tag=line.match(/^(Nama|Domisili|Telepon|Email|Tempat, tanggal lahir): (.+)$/)
- if(tag)return ({Nama:'Name',Domisili:'Location',Telepon:'Phone',Email:'Email','Tempat, tanggal lahir':'Place and date of birth'})[tag[1]]+': '+date27(tag[2],true)
+ if(tag)return ({Nama:'Name',Domisili:'Location',Telepon:'Phone',Email:'Email','Tempat, tanggal lahir':'Place and date of birth'})[tag[1]]+': '+(tag[1]==='Domisili'?place(tag[2]):date27(tag[2],true))
  const doc=line.match(/^(\d+\. )(.+)$/)
- if(doc&&commonDocs.includes(doc[2]))return doc[1]+['CV','Copy of diploma','Academic transcript','Certificate of competency','Employment certificate','Portfolio','Passport photo','Copy of national ID card','Police clearance certificate (SKCK)','Health certificate'][commonDocs.indexOf(doc[2])]
+ if(doc&&commonDocs.includes(doc[2]))return doc[1]+['CV','Copy of diploma','Academic transcript','Competency Certificate','Certificate of Employment','Portfolio','Passport photo','Copy of national ID card','Police clearance certificate (SKCK)','Health certificate'][commonDocs.indexOf(doc[2])]
  return null
 }

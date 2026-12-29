@@ -3,11 +3,11 @@ const lang282=new Map(Object.entries({
  indonesia:'Indonesian',inggris:'English',jepang:'Japanese',korea:'Korean',mandarin:'Mandarin',tionghoa:'Chinese',cina:'Chinese',arab:'Arabic',jerman:'German',prancis:'French',perancis:'French',spanyol:'Spanish',italia:'Italian',portugis:'Portuguese',belanda:'Dutch',rusia:'Russian',melayu:'Malay',jawa:'Javanese',sunda:'Sundanese',bali:'Balinese',madura:'Madurese',minang:'Minangkabau',turki:'Turkish',thailand:'Thai',thai:'Thai',vietnam:'Vietnamese',hindi:'Hindi',kanton:'Cantonese'
 }))
 function label282(s,language=true){
- const levels={'pemula':'Beginner','dasar':language?'Elementary':'Basic','menengah':'Intermediate','menengah atas':'Upper-intermediate','mahir':'Advanced','fasih':'Proficient','penutur asli':'Native','bahasa ibu':'Native','ahli':'Expert','terampil':'Skilled','sangat mahir':'Highly skilled','profesional tertulis':'Professional writing','lisan dan tulisan':'spoken and written','aktif':'Active use','pasif':'Passive'}
+ const levels={'pemula':'Beginner','dasar':language?'Elementary':'Basic','menengah':'Intermediate','menengah atas':'Upper-intermediate','mahir':'Advanced','fasih':'Fluent','penutur asli':'Native','bahasa ibu':'Native','ahli':'Expert','terampil':'Skilled','sangat mahir':'Highly skilled','profesional tertulis':'Professional writing','lisan dan tulisan':'spoken and written','aktif':'Regular use','pasif':'Passive'}
  return s.replace(/\b(menengah atas|sangat mahir|penutur asli|bahasa ibu|profesional tertulis|lisan dan tulisan|pemula|dasar|menengah|mahir|fasih|ahli|terampil|aktif|pasif)\b/gi,w=>levels[w.toLowerCase()])
 }
 function language282(text,explicit=false){
- return text.replace(/([·:–—(]\s*)(aktif|menengah atas|menengah|pemula|dasar|mahir|penutur asli|fasih|pasif)(?=\s*(?:\(|\)|$|[,;\n]))/gi,(_,sep,l)=>sep+label282(l)).split(/(\n|[,;])/).map(v=>{
+ return text.replace(/\b(?:Bahasa Indonesia|Indonesian)\s*[·–—:-]\s*(?:aktif|active use|regular use)(?=\s*(?:$|[,;\n]))/gi,'Indonesian').replace(/([·:–—(]\s*)(aktif|menengah atas|menengah|pemula|dasar|mahir|penutur asli|fasih|pasif)(?=\s*(?:\(|\)|$|[,;\n]))/gi,(_,sep,l)=>sep+label282(l)).split(/(\n|[,;])/).map(v=>{
   const m=v.match(/^(\s*(?:[•*-]\s*)?)(?:(bahasa)\s+)?([a-z]+)(\s*(?:[(:·—–/-].*)?)$/i)
   if(!m)return v
   const name=lang282.get(m[3].toLowerCase())
@@ -39,7 +39,8 @@ function build18(i){
   for(const k of keys18[i])t[k]=field18(r,k).text
   if(t.degree)t.degree=t.degree.replace(/^([DS])-([1-4])$/,'$1$2')
   if(t.level){
-   t.level=label282(t.level,t.category==='language')
+   t.level=label282(t.level,t.category==='language').replace(/^Active use$/i,'Regular use')
+   if(i===4&&/^Indonesian$/i.test(t.skill?.trim())&&/^Regular use$/i.test(t.level.trim()))t.level=''
    if(i===4&&t.skill?.toLowerCase().endsWith(' · '+t.level.toLowerCase()))t.level=''
   }
   return t
@@ -327,8 +328,10 @@ function translateLetter15(){
  if(!original.trim())return alert('Buat atau isi draf Indonesia dahulu.')
  const raw=original.split(/\r?\n/),key=docKey18(mail,true)
  const style27=writingContext27(false)
- const target=JSON.stringify([role,org,recipient,addr,p.nama,style27]),prior=model.retry18?.[key]
- const done=prior?.src===original&&prior.target===target?prior.lines.slice():raw.map((s,i)=>fixedLine27(s.trim(),mail,i))
+ const target=JSON.stringify([role,org,recipient,addr,p.nama,style27,'028B4']),prior=model.retry18?.[key]
+ const retry284=prior?.src===original&&prior.target===target
+ let job=retry284?prior.job:job284(),department=retry284?prior.department:receiver27().address
+ const done=retry284?prior.lines.slice():raw.map((s,i)=>fixedLine27(s.trim(),mail,i))
  const positions=raw.map((s,i)=>s.trim()&&!done[i]?i:-1).filter(i=>i>=0)
  if(sourceCheck27(mail?'Email':'Surat lamaran',original,value=>{
   if(model!==draft||mail!==isMail||read18(mail,false)!==original)return alert('Draf berubah. Buka kembali terjemahan.')
@@ -339,9 +342,10 @@ function translateLetter15(){
  function preview27(){
    show('Tinjau versi Inggris',warnings28.map(i=>note('Periksa batas, satuan atau arah perubahan di baris '+(i+1)+'. Sumber · '+esc(raw[i]))).join('')+'<textarea id=en15 style="width:100%;height:300px">'+esc(done.map(v=>v||'').join('\n'))+'</textarea>'+btn('Terapkan terjemahan','applyLetter15()'))
    window.applyLetter15=()=>{
-    if(model!==draft||mail!==isMail||target!==JSON.stringify([role,org,recipient,addr,p.nama,writingContext27(false)])||read18(mail,false)!==original||read18(mail,true)!==before)return alert('Draf berubah. Terjemahan belum diterapkan.')
+    if(model!==draft||mail!==isMail||target!==JSON.stringify([role,org,recipient,addr,p.nama,writingContext27(false),'028B4'])||read18(mail,false)!==original||read18(mail,true)!==before)return alert('Draf berubah. Terjemahan belum diterapkan.')
     if(before&&!confirm('Ganti versi Inggris yang sudah ada?'))return
     if(model.retry18)delete model.retry18[key]
+    if(job)info23().job284={key:JSON.stringify(subjectTarget27()),value:job}
     english15=true;source15=original;letter=$('#en15').value;remember18();d.close();renderPage();pageHint()
    }
  }
@@ -366,10 +370,14 @@ function translateLetter15(){
   })
  }
  if(!positions.length)return preview27()
- show('Terjemahkan '+(mail?'email':'surat'),note(languageNote27(style27)+'Draf Indonesia tetap tersimpan. Angka profesional, nominal yang terlihat dan jenis penanda juga dikirim. Pertahankan urutan baris dan kode. Hapus data sensitif. Maksimal 2.400 karakter. '+(before?'Versi Inggris baru menggantikan versi lama hanya jika Anda setujui.':''))+'<textarea id=trans15 style="width:100%;height:240px">'+esc(part.text)+'</textarea>'+btn('Tinjau penyedia · cek tarif','sendLetter15()'))
+ show('Terjemahkan '+(mail?'email':'surat'),note(languageNote27(style27)+'Draf Indonesia tetap tersimpan. Angka profesional, nominal yang terlihat dan jenis penanda juga dikirim. Pertahankan urutan baris dan kode. Hapus data sensitif. Maksimal 2.400 karakter. '+(before?'Versi Inggris baru menggantikan versi lama hanya jika Anda setujui.':''))+(retry284?'':'<label>Posisi dalam bahasa Inggris<input id="job284" maxlength="180" value="'+esc(job)+'"></label>'+(!mail&&recipient.trim()?'<label>Tujuan surat dalam bahasa Inggris<input id="dept284" maxlength="180" value="'+esc(department)+'"></label>':''))+'<textarea id=trans15 style="width:100%;height:240px">'+esc(part.text)+'</textarea>'+btn('Tinjau penyedia · cek tarif','sendLetter15()'))
  window.sendLetter15=async()=>{
   const text=$('#trans15').value.trim()
   if(inFlight)return
+  job=clean27($('#job284')?.value)||job
+  department=clean27($('#dept284')?.value)||department
+  localFields284(part,job,department)
+  if(!retry284)raw.forEach((line,i)=>{if(done[i])done[i]=fixedLine27(line.trim(),mail,i,job,department)})
   if(!reviewCheck27($('#trans15'),part,mail?'Email':'Surat lamaran',3))return
   const warning=targetWarning6(text.replace(/__CV(\d+)__/g,(_,i)=>part.originals[i]))
   if(warning&&!confirm(warning+'\n\nLanjutkan sesuai teks saat ini? Pilih Batal untuk memperbaiki sumber.'))return
@@ -382,7 +390,7 @@ function translateLetter15(){
    positions.forEach((i,j)=>{if(r.review28?.[j])warnings28.push(i);if(out[j])done[i]=restore18(out[j],part)})
    model.retry18??={}
    if(r.partial){
-    model.retry18[key]={src:original,target,lines:done.slice(),warnings28}
+    model.retry18[key]={src:original,target,job,department,lines:done.slice(),warnings28}
     return pending27(r,text,true)
    }
    delete model.retry18[key]
@@ -515,10 +523,10 @@ function application28(email,body){
  if(read18(!!email,true)&&!confirm('Ganti draf Inggris yang ada?'))return
  const docs=info23().docs.map(x=>fixedLine27('1. '+x,false,1)?.slice(3)||x)
  const skills=model.rows[4].map(r=>r.skill).filter(Boolean).slice(0,2)
- const intro='I am applying for the '+job+' position at '+company+'.'
+ const intro='I am applying for the '+job284()+' position at '+company+'.'
  const date=new Date().toLocaleDateString('en-US',{dateStyle:'long',timeZone:'Asia/Jakarta'})
  const content=mailBody27(body).trim()||(skills.length?'My skills include '+skills.join(' and ').replace(/[.]+$/,'')+'.':'')
  english15=true;isMail=!!email
- letter=[email?'':[date,company,addr].filter(Boolean).join('\n'),'Dear '+receiver27().en+',',intro,content,docs.length?'Attachments: '+docs.join(', '):'','Thank you for your time and consideration.',['Sincerely,',name,p.hp,p.email].filter(Boolean).join('\n')].filter(Boolean).join('\n\n')
+ letter=[email?'':[date,company,place(addr)].filter(Boolean).join('\n'),'Dear '+receiver27().en+',',intro,content,docs.length?'Attachments: '+docs.join(', '):'','Thank you for your time and consideration.',['Sincerely,',name,p.hp,p.email].filter(Boolean).join('\n')].filter(Boolean).join('\n\n')
  remember18();sync();renderPage();pageHint()
 }
