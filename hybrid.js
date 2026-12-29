@@ -4,10 +4,10 @@ const degrees = {
   SMA: "High School Diploma",
   SMK: "Vocational High School Diploma",
   MA: "Islamic High School Diploma",
-  D1: "One-Year Diploma",
-  D2: "Two-Year Diploma",
-  D3: "Associate Degree",
-  D4: "Applied Bachelor’s Degree",
+  D1: "Diploma I (D1)",
+  D2: "Diploma II (D2)",
+  D3: "Diploma III (D3)",
+  D4: "Applied Bachelor’s Degree (D4)",
   S1: "Bachelor’s Degree",
   S2: "Master’s Degree",
   S3: "Doctoral Degree",
@@ -16,6 +16,24 @@ const degrees = {
   Lainnya: "Other",
 };
 const places = {
+  "kalimantan barat": "West Kalimantan",
+  "kalimantan tengah": "Central Kalimantan",
+  "kalimantan utara": "North Kalimantan",
+  "kalimantan selatan": "South Kalimantan",
+  "sulawesi barat": "West Sulawesi",
+  "sulawesi tengah": "Central Sulawesi",
+  "sulawesi tenggara": "Southeast Sulawesi",
+  "sulawesi utara": "North Sulawesi",
+  "nusa tenggara timur": "East Nusa Tenggara",
+  "nusa tenggara barat": "West Nusa Tenggara",
+  "kepulauan riau": "Riau Islands",
+  "kepulauan bangka belitung": "Bangka Belitung Islands",
+  "maluku utara": "North Maluku",
+  "papua barat": "West Papua",
+  "papua barat daya": "Southwest Papua",
+  "papua selatan": "South Papua",
+  "papua tengah": "Central Papua",
+  "papua pegunungan": "Highland Papua",
   "jawa barat": "West Java",
   "jawa timur": "East Java",
   "jawa tengah": "Central Java",
@@ -215,9 +233,9 @@ function downloadsFor(o){
 function protect14(text,extras=[]){
  const values=[],token=s=>'__CV'+(values.push(s)-1)+'__'
  if(/__CV\d+__/i.test(text))throw Error('TOKEN')
- const terms=[...extras,model.profile.nama,model.profile.city,...Object.values(model.rows).flat().flatMap(r=>[r.company,r.school,r.issuer,r.project,r.city]),'Google Workspace','Google Apps Script','Google Sheets','Microsoft Excel','VLOOKUP','PPh','PPN','BPJS']
+ const terms=[...extras,model.profile.nama,model.profile.city,...Object.values(model.rows).flat().flatMap(r=>[r.company,r.school,r.issuer,r.project,r.city]),'Google Workspace','Google Apps Script','Google Sheets','Microsoft Excel','VLOOKUP','PPh','PPN','BPJS','PSAK','BNSP','OJK','Kemenkes','UMKM']
  const names=[...new Set(terms.filter(t=>typeof t==='string'&&t.trim().length>1).map(t=>t.trim()))].sort((a,b)=>b.length-a.length)
- const degrees={S1:"Bachelor’s Degree",S2:"Master’s Degree",S3:"Doctoral Degree",D3:'Associate Degree',D4:'Applied Bachelor’s Degree'}
+
  const expr=names.map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')
  const protectedText=text.replace(new RegExp('(?<![\\p{L}\\d])(?:'+expr+'|[SD]-?[1-4])(?![\\p{L}\\d])','gu'),m=>token(names.includes(m)?m:degrees[m.replace('-','')]||m))
  return {values,text:protectedText}

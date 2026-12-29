@@ -121,7 +121,7 @@ function collectProof24(kind){
     warnings.push(label+' · Periksa istilah “thesis defense”. Apakah sumber menyebut sidang skripsi atau tesis?')
   }
  }
- return {fields,rows,refs,style27,entries27,warnings:[...new Set(warnings)],key:JSON.stringify(['027D7',kind,style27,entries27,fields.map(f=>f.text),rows,warnings,cv?null:[a.org,a.role,a.recipient,a.docs,a.addr,a.birth,a.homeAddr]])}
+ return {fields,rows,refs,style27,entries27,warnings:[...new Set(warnings)],key:JSON.stringify(['028',kind,style27,entries27,fields.map(f=>f.text),rows,warnings,cv?null:[a.org,a.role,a.recipient,a.docs,a.addr,a.birth,a.homeAddr]])}
 }
 async function fingerprint24(key){
  try{

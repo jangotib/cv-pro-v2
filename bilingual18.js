@@ -84,7 +84,12 @@ function guard18(text,extras=[]){
  })
  return {text:part.text,values,originals}
 }
-const restore18=(s,p)=>s.replace(/__CV(\d+)__/g,(_,i)=>p.values[i]).replace(/(\d)%(?:[ \t]*%|[ \t]+percent\b)+/gi,'$1%')
+function term28(value,line){
+ // Only expand unambiguous, standalone skill labels. Names and prose remain intact.
+ if(!/^__CV\d+__$/.test(line.trim()))return value
+ return new Map([['K3','Occupational Health and Safety (K3)'],['5R','5R (5S Workplace Organization)'],['PPN','Value-Added Tax (PPN)'],['PPh','Income Tax (PPh)']]).get(value)||value
+}
+const restore18=(s,p,skill=false)=>s.replace(/__CV(\d+)__/g,(_,i)=>skill?term28(p.values[i],s):p.values[i]).replace(/(\d)%(?:[ \t]*%|[ \t]+percent\b)+/gi,'$1%')
 // Identical text can require different verb forms in different roles.
 function context27(section,field,row){
  if(section===3||section===5){
@@ -165,7 +170,7 @@ async function askTranslation(index){
    let n=0
    for(const p of batch)for(const line of p.keys){
     const a=answers[n++]
-    if(a)cache.set(line,restore18(a,p))
+    if(a)cache.set(line,restore18(a,p,p.i===4))
     else {issues.set(line,res.issues?.[n-1]||'FIELDS');details.set(line,res.details?.[n-1])}
    }
   }catch(e){

@@ -79,7 +79,7 @@ function parseSource20A(text){
  const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&!/\|\s*professional cv\s*[•·-]\s*page\s*\d+(?:\s*of\s*\d+)?$/i.test(x)),m=createModel(0,false),p=m.profile
  p.email=text.match(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/i)?.[0]||''
  p.hp=text.match(/(?:\+62|08)[\d ()-]{7,17}/)?.[0]||''
- const heads=[/^(tentang saya|profil( singkat)?|ringkasan|summary|about me|profile)$/i,/^(pendidikan( formal)?|education)$/i,/^(pengalaman( kerja| profesional| magang)?|work experience|experience|employment history)$/i,/^(keahlian( utama)?|keterampilan|skills?|kompetensi)$/i,/^(proyek( dan organisasi)?|projects?|organisasi)$/i,/^(sertifikasi|certifications?|pelatihan)$/i]
+ const heads=[/^(tentang saya|profil( singkat)?|ringkasan|summary|about me|profile)$/i,/^(pendidikan( formal)?|education)$/i,/^(pengalaman( kerja| profesional| magang)?|work experience|experience|employment history)$/i,/^(keahlian( utama)?|keterampilan|skills?|kompetensi)$/i,/^(proyek( dan organisasi)?|projects?|organisasi)$/i,/^(sertifikasi|certifications?(?: & (?:training|awards))?|pelatihan)$/i]
  let section=0,parts=Array.from({length:7},()=>[])
  for(const line of lines){
  const h=heads.findIndex(r=>r.test(line.replace(/:$/,'')))
@@ -288,7 +288,7 @@ function structuredCV(text){
  for(const l of sections.tools||[])for(const x of l.split('|'))skills.push({skill:clean(x.trim()),category:/native|fluent|bahasa|english/i.test(x)?'language':'tech'})
  if(skills.length)m.rows[4]=skills
  if(sections.projects?.length)m.rows[5]=sections.projects.map(project=>({project:clean(project)}))
- 
+
  return m
 }
 function inspectImport(){
@@ -412,7 +412,7 @@ function parseCV(input){
 }
 function parseSections20C(input){
  const lines=input.normalize('NFC').replace(/\r/g,'').replace(/CERTIFICATIONS &\s*\nAWARDS/gi,'CERTIFICATIONS & AWARDS').split('\n').map(s=>s.trim()).filter(Boolean)
- const headings={work:/^(work experience|experience|pengalaman( kerja)?|professional experience|employment history|riwayat pekerjaan)$/i,edu:/^(education|pendidikan)$/i,train:/^training$/i,award:/^(sertifikasi & prestasi|certifications & awards)$/i,projects:/^(organisasi & proyek|projects & volunteering|organizations & projects)$/i,skills:/^(skills?|skill \(.+\)|keahlian)$/i,summary:/^(summary|ringkasan|profil singkat|professional summary)$/i}
+ const headings={work:/^(work experience|experience|pengalaman( kerja)?|professional experience|employment history|riwayat pekerjaan)$/i,edu:/^(education|pendidikan)$/i,train:/^training$/i,award:/^(sertifikasi & prestasi|certifications & (?:awards|training))$/i,projects:/^(organisasi & proyek|projects & volunteering|organizations & projects)$/i,skills:/^(skills?|skill \(.+\)|keahlian)$/i,summary:/^(summary|ringkasan|profil singkat|professional summary)$/i}
  let section='intro',groups={intro:[]},out=[]
  const year=/^(?:19|20)\d{2}(?:\s*[-–—]\s*(?:\d{4}|present|sekarang))?$/i
  const period=/^((?:[a-z]{3,9}\.? )?\d{4})\s*[-–—]\s*((?:[a-z]{3,9}\.? )?\d{4}|present|sekarang)$/i
@@ -509,7 +509,7 @@ function parseSections20C(input){
 function datedSections(lines,period,date){
  const sections={intro:[]}
  let key='intro'
- const labels={summary:/^(ringkasan profil|professional summary)$/i,work:/^(pengalaman kerja|work experience)$/i,edu:/^(pendidikan|education)$/i,skills:/^(skills|keahlian|keterampilan)$/i,lang:/^(bahasa|languages)$/i,cert:/^(sertifikasi( & pelatihan)?|certifications)$/i,org:/^pengalaman organisasi.*$/i,project:/^proyek( kuliah)?$/i,mix:/^proyek pilihan & sertifikasi$/i,contact:/^(kontak|contact)$/i}
+ const labels={summary:/^(ringkasan profil|professional summary)$/i,work:/^(pengalaman kerja|work experience)$/i,edu:/^(pendidikan|education)$/i,skills:/^(skills|keahlian|keterampilan)$/i,lang:/^(bahasa|languages)$/i,cert:/^(sertifikasi( & pelatihan)?|certifications(?: & (?:training|awards))?)$/i,org:/^pengalaman organisasi.*$/i,project:/^proyek( kuliah)?$/i,mix:/^proyek pilihan & sertifikasi$/i,contact:/^(kontak|contact)$/i}
  const separated=lines.flatMap(s=>{
   const joined=s.match(/^(.+?) ((?:(?:Jan|Feb|Mar|Apr|May|Mei|Jun|Jul|Aug|Agu|Sep|Oct|Okt|Nov|Dec|Des)[a-z]* )?\d{4}\s*[–—-]\s*(?:[a-z]+ \d{4}|\d{4}|sekarang|present))$/i)
   return joined&&!period.test(s)&&!s.includes(' — ')?joined.slice(1):[s]

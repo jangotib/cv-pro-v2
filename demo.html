@@ -1,0 +1,53 @@
+<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=referrer content=no-referrer><meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'"><title>CV Pro · Demo TikTok</title><style>body{margin:0}iframe{display:block;border:0;width:100%;height:100dvh}</style><iframe sandbox="allow-scripts" title="Presentasi CV Pro" srcdoc="&lt;!doctype html&gt;&lt;html lang=id&gt;&lt;meta charset=utf-8&gt;&lt;meta name=viewport content=&quot;width=device-width,initial-scale=1&quot;&gt;
+&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#x27;none&#x27;; style-src &#x27;unsafe-inline&#x27;; script-src &#x27;unsafe-inline&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;; connect-src &#x27;none&#x27;&quot;&gt;
+&lt;style&gt;
+*{box-sizing:border-box}body{margin:0;background:#f2f5fb;color:#112346;font:16px/1.55 system-ui,sans-serif}
+main,header{max-width:1040px;margin:auto;padding:22px}header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #ccd8ec}header b{font-size:21px;letter-spacing:-1px}strong{color:#1546d4}small,footer{font-size:14px;color:#425979}header span{color:#04675b;background:#d4f6ec;padding:5px 12px;border-radius:30px;font-weight:700;font-size:13px}
+main{display:grid;grid-template-columns:30% 1fr;gap:28px}aside{min-width:0}label,h2{font-weight:650;font-size:15px;display:block}select,button{background:white;color:#16337d;max-width:100%;border:1px solid #bfceed;font:600 15px system-ui;border-radius:11px;padding:12px;cursor:pointer}select,#activate{width:100%;margin:6px 0 12px}button:hover{border-color:#1241c9}button[aria-pressed=true],#activate{background:#1546d4;color:white}button:focus-visible,select:focus-visible{outline:3px solid #de7600;outline-offset:3px}nav{margin-bottom:16px;gap:6px}nav button{flex:1}
+article{background:white;padding:clamp(22px,4vw,48px);box-shadow:0 8px 30px #15224d0c;border-radius:18px;border-top:6px solid #1546d4}h1{font-size:clamp(27px,4vw,40px);letter-spacing:-1px;line-height:1.2;margin:9px 0}article h2{margin-top:30px;font-size:13px;color:#1546d4;letter-spacing:1.4px;text-transform:uppercase;border-bottom:1px solid #dae4fa;padding-bottom:7px}p{margin:8px 0 16px}footer{margin-top:18px}#status{font-size:14px;font-weight:600;color:#04675b}
+@media(max-width:740px){main{grid-template-columns:1fr;gap:12px}main,header{padding:14px}header button{padding:9px}header b{font-size:18px}aside{display:grid;grid-template-columns:1fr 1fr;gap:8px}aside label:first-child,#status{grid-column:1/-1}#activate{margin-top:24px}select,#activate{margin-bottom:0}nav button{padding:12px 5px;font-size:14px}}
+&lt;/style&gt;
+&lt;header&gt;&lt;b&gt;CV &lt;strong&gt;Pro&lt;/strong&gt;&lt;/b&gt;&lt;span&gt;DEMO · Data fiktif&lt;/span&gt;&lt;button id=reset&gt;Reset sesi&lt;/button&gt;&lt;/header&gt;
+&lt;main&gt;&lt;aside&gt;
+&lt;label&gt;Profil contoh&lt;select id=profile&gt;&lt;/select&gt;&lt;/label&gt;
+&lt;label&gt;Simulasi paket&lt;select id=plan&gt;&lt;option&gt;Gratis&lt;/option&gt;&lt;option&gt;Express&lt;/option&gt;&lt;option&gt;Basic&lt;/option&gt;&lt;option&gt;Complete&lt;/option&gt;&lt;option&gt;Pejuang Kerja&lt;/option&gt;&lt;/select&gt;&lt;/label&gt;
+&lt;button id=activate&gt;Simulasikan&lt;/button&gt;&lt;p id=status role=status&gt;&lt;/p&gt;
+&lt;/aside&gt;&lt;section&gt;&lt;nav&gt;&lt;button id=id&gt;ID&lt;/button&gt;&lt;button id=en&gt;EN&lt;/button&gt;&lt;button id=mail&gt;Email&lt;/button&gt;&lt;/nav&gt;&lt;article aria-live=polite&gt;&lt;/article&gt;
+&lt;footer&gt;Contoh siap pakai untuk presentasi. Kredit simulasi tanpa batas. Tidak ada panggilan AI, penyimpanan data, atau pembayaran.&lt;/footer&gt;&lt;/section&gt;&lt;/main&gt;
+&lt;script&gt;
+const samples=[
+[&#x27;Tara Nirmala&#x27;,&#x27;Semarang&#x27;,&#x27;Lulusan Baru Akuntansi&#x27;,&#x27;Accounting Graduate&#x27;,&#x27;Mencocokkan 120 faktur dengan pesanan pembelian selama magang.&#x27;,&#x27;Matched 120 invoices to purchase orders during an internship.&#x27;,&#x27;Excel · Accurate&#x27;,&#x27;Staf Akuntansi&#x27;,&#x27;Accounting Assistant&#x27;],
+[&#x27;Dimas Sagara&#x27;,&#x27;Karawang&#x27;,&#x27;Operator Produksi&#x27;,&#x27;Production Operator&#x27;,&#x27;Memeriksa dimensi komponen dan mencatat hasil inspeksi sesuai ISO 9001:2015.&#x27;,&#x27;Check component dimensions and record inspection results in line with ISO 9001:2015.&#x27;,&#x27;CNC · 5R/5S · K3&#x27;],
+[&#x27;Laras Nindya&#x27;,&#x27;Bandung&#x27;,&#x27;Pengembang Web&#x27;,&#x27;Web Developer&#x27;,&#x27;Memangkas waktu muat halaman dari 3,2 detik menjadi 1,5 detik.&#x27;,&#x27;Reduced page load time from 3.2 to 1.5 seconds.&#x27;,&#x27;Laravel · JavaScript&#x27;],
+[&#x27;Seno Aksa&#x27;,&#x27;Surabaya&#x27;,&#x27;Staf Gudang&#x27;,&#x27;Warehouse Clerk&#x27;,&#x27;Mencocokkan hasil penghitungan fisik dengan catatan persediaan setiap minggu.&#x27;,&#x27;Reconcile weekly physical counts with inventory records.&#x27;,&#x27;SAP · Excel&#x27;],
+[&#x27;Mira Ayuni&#x27;,&#x27;Bogor&#x27;,&#x27;Perawat&#x27;,&#x27;Nurse&#x27;,&#x27;Memantau tanda vital pasien dan menyampaikan perubahan saat serah terima sif.&#x27;,&#x27;Monitor vital signs and report changes during shift handovers.&#x27;,&#x27;BLS · EMR&#x27;],
+[&#x27;Gita Aruna&#x27;,&#x27;Denpasar&#x27;,&#x27;Resepsionis Hotel&#x27;,&#x27;Hotel Receptionist&#x27;,&#x27;Mengelola reservasi dan membantu tamu mengubah jadwal menginap.&#x27;,&#x27;Manage reservations and help guests reschedule their stays.&#x27;,&#x27;Opera PMS&#x27;],
+[&#x27;Rangga Nala&#x27;,&#x27;Medan&#x27;,&#x27;Staf Layanan Nasabah&#x27;,&#x27;Bank Customer Service Officer&#x27;,&#x27;Membantu nasabah mengaktifkan layanan perbankan seluler.&#x27;,&#x27;Help customers activate mobile banking services.&#x27;,&#x27;CRM · KYC&#x27;],
+[&#x27;Rani Anindya&#x27;,&#x27;Malang&#x27;,&#x27;Guru Matematika&#x27;,&#x27;Mathematics Teacher&#x27;,&#x27;Menyusun latihan aljabar untuk tiga kelas dengan tingkat kemampuan berbeda.&#x27;,&#x27;Design algebra exercises for three classes at different proficiency levels.&#x27;,&#x27;GeoGebra · Moodle&#x27;],
+[&#x27;Wira Raditya&#x27;,&#x27;Solo&#x27;,&#x27;Spesialis Pemasaran Digital&#x27;,&#x27;Digital Marketing Specialist&#x27;,&#x27;Menurunkan biaya per klik sebesar 12% melalui pengujian materi iklan.&#x27;,&#x27;Reduced cost per click by 12% by testing ad creatives.&#x27;,&#x27;Google Ads · GA4&#x27;],
+[&#x27;Kenanga Ratri&#x27;,&#x27;Bekasi&#x27;,&#x27;Staf Rekrutmen&#x27;,&#x27;Recruitment Officer&#x27;,&#x27;Mengatur jadwal wawancara dan memberikan informasi hasil seleksi kepada kandidat.&#x27;,&#x27;Schedule interviews and notify candidates of hiring decisions.&#x27;,&#x27;ATS · Excel&#x27;],
+[&#x27;Bagas Arga&#x27;,&#x27;Makassar&#x27;,&#x27;Supervisor Penjualan&#x27;,&#x27;Sales Supervisor&#x27;,&#x27;Membimbing delapan staf penjualan dan meninjau pencapaian target mingguan.&#x27;,&#x27;Coach eight sales representatives and review progress against weekly targets.&#x27;,&#x27;Salesforce · Power BI&#x27;],
+[&#x27;Dewi Kirana&#x27;,&#x27;Jakarta&#x27;,&#x27;Manajer Keuangan&#x27;,&#x27;Finance Manager&#x27;,&#x27;Mempercepat proses tutup buku bulanan dari tujuh menjadi lima hari.&#x27;,&#x27;Shortened the month-end close from seven days to five.&#x27;,&#x27;SAP · PSAK&#x27;]
+]
+const $=id=&gt;document.getElementById(id)
+samples.forEach((r,i)=&gt;$(&#x27;profile&#x27;).add(new Option(String(i+1).padStart(2,&#x27;0&#x27;)+&#x27; · &#x27;+r[2],i)))
+let en=false,mail=false,plan=&#x27;Gratis&#x27;
+function render(){
+ const [name,city,ri,re,di,de,skills,ti=ri,te=re]=samples[$(&#x27;profile&#x27;).selectedIndex]
+ const role=en?re:ri,task=en?de:di,target=en?te:ti
+ $(&#x27;status&#x27;).textContent=plan+&#x27; · &#x27;+({&#x27;Gratis&#x27;:&#x27;CV bercap air&#x27;,&#x27;Express&#x27;:&#x27;Akses contoh 1 hari&#x27;,&#x27;Basic&#x27;:&#x27;Akses contoh 7 hari&#x27;,&#x27;Complete&#x27;:&#x27;CV dan surat · 7 hari&#x27;,&#x27;Pejuang Kerja&#x27;:&#x27;CV dan surat · 30 hari&#x27;})[plan]
+ for(const [key,value] of [[&#x27;id&#x27;,!en],[&#x27;en&#x27;,en],[&#x27;mail&#x27;,mail]])$(key).setAttribute(&#x27;aria-pressed&#x27;,value)
+ $(&#x27;mail&#x27;).textContent=mail?&#x27;Lihat CV&#x27;:&#x27;Email&#x27;
+ const box=document.querySelector(&#x27;article&#x27;)
+ box.lang=en?&#x27;en&#x27;:&#x27;id&#x27;
+ box.innerHTML=mail?&#x27;&lt;small&gt;&#x27;+(en?&#x27;Subject&#x27;:&#x27;Subjek&#x27;)+&#x27;&lt;/small&gt;&lt;h2 style=&quot;text-transform:none;margin-top:8px;font-size:17px&quot;&gt;&#x27;+target+&#x27; – &#x27;+name+&#x27;&lt;/h2&gt;&#x27;+(en?&#x27;&lt;p&gt;Dear Hiring Team,&lt;/p&gt;&lt;p&gt;I am applying for the &#x27;+target+&#x27; position. Please find my CV attached for your review.&lt;/p&gt;&lt;p&gt;Thank you for your consideration.&lt;/p&gt;Best regards,&#x27;:&#x27;&lt;p&gt;Yth. Tim Rekrutmen,&lt;/p&gt;&lt;p&gt;Saya mengajukan lamaran untuk posisi &#x27;+target+&#x27;. Bersama email ini saya lampirkan CV untuk dipertimbangkan.&lt;/p&gt;&lt;p&gt;Terima kasih atas perhatian Anda.&lt;/p&gt;Hormat saya,&#x27;)+&#x27;&lt;br&gt;&#x27;+name:
+ &#x27;&lt;small&gt;&#x27;+city+&#x27; · Indonesia&lt;/small&gt;&lt;h1&gt;&#x27;+name+&#x27;&lt;/h1&gt;&lt;strong&gt;&#x27;+role+&#x27;&lt;/strong&gt;&lt;h2&gt;&#x27;+(en?&#x27;Experience&#x27;:&#x27;Pengalaman&#x27;)+&#x27;&lt;/h2&gt;&lt;p&gt;&#x27;+task+&#x27;&lt;/p&gt;&lt;h2&gt;&#x27;+(en?&#x27;Skills&#x27;:&#x27;Keahlian&#x27;)+&#x27;&lt;/h2&gt;&lt;p&gt;&#x27;+skills+&#x27;&lt;/p&gt;&#x27;
+}
+$(&#x27;id&#x27;).onclick=()=&gt;{en=false;render()}
+$(&#x27;en&#x27;).onclick=()=&gt;{en=true;render()}
+$(&#x27;mail&#x27;).onclick=()=&gt;{mail=!mail;render()}
+$(&#x27;profile&#x27;).onchange=render
+$(&#x27;activate&#x27;).onclick=()=&gt;{plan=$(&#x27;plan&#x27;).value;render()}
+$(&#x27;reset&#x27;).onclick=()=&gt;{en=mail=false;$(&#x27;profile&#x27;).selectedIndex=$(&#x27;plan&#x27;).selectedIndex=0;plan=&#x27;Gratis&#x27;;render()}
+render()
+&lt;/script&gt;&lt;/html&gt;"></iframe></html>

@@ -61,14 +61,65 @@ async function load(){
  try{data=await api('/manage');for(const k of ['users','orders','events','settings','usage','templatesUsed'])data[k]??=[]
  catalogUpdate(data);draw()}catch{e.textContent='Data admin tidak tersedia. Periksa akses admin, SQL 008 dan versi Worker.'}
 }
+let from28='',until28='',cost28=''
+const day28=s=>new Date(s).toLocaleDateString('sv-SE',{timeZone:'Asia/Jakarta'})
+function range28(s){
+ const d=day28(s)
+ return (!from28||d>=from28)&&(!until28||d<=until28)
+}
+function recovery28(history){
+ const all=new Map()
+ for(const x of [...history].sort((a,b)=>Date.parse(a.started)-Date.parse(b.started))){
+  const t=Date.parse(x.started)
+  if(!Number.isFinite(t)||!range28(t))continue
+  if(!all.has(x.provider))all.set(x.provider,{success:0,fail:0,open:0,since:null,last:null})
+  const g=all.get(x.provider)
+  if(x.status==='started'){g.open++;continue}
+  if(x.status==='ok'){
+   g.success++
+   if(g.since!==null){g.last=Math.round((t-g.since)/1000);g.since=null}
+  }else{g.fail++;g.since??=t}
+ }
+ return [...all].map(([provider,g])=>list(safe(provider),g.success+' berhasil · '+g.fail+' gagal · '+g.open+' belum selesai · '+(g.since!==null?'Belum ada keberhasilan berikutnya':g.last===null?'Tidak ada jeda terukur':'Jeda terakhir '+g.last+' detik'))).join('')
+}
+function summary28(orders,total){
+ const report=recovery28(data.report?.history||[])
+ const count=orders.filter(o=>o.status==='refunded').length
+ return '<p>'+count+' pesanan dikembalikan · '+orders.filter(o=>o.voucher).length+' memakai voucher</p>'+
+ '<label>Total biaya periode ini (Rp)<input id="expenses28" type="number" min="0" step="1" value="'+safe(cost28)+'" placeholder="Masukkan total biaya aktual"></label><p id="net28" aria-live="polite" data-total="'+total+'"></p>'+
+ '<small>Biaya hanya untuk simulasi di layar. CSV memuat rekap pesanan.</small>'+
+ '<h3>Keandalan AI</h3><p>Dari maksimal 200 panggilan terakhir dalam rentang pilihan. Jeda dihitung dari awal kegagalan pertama hingga awal panggilan berhasil berikutnya di penyedia yang sama. Jeda mencakup waktu tanpa permintaan.</p>'+(report||'<p>Belum ada aktivitas AI dalam periode ini.</p>')+
+ '<p><a href="./demo.html" target="_blank" rel="noopener noreferrer">Buka Mode Demo TikTok ↗</a> · Profil fiktif, tanpa akses akun. Untuk siaran, buka demo.html di profil peramban terpisah.</p>'
+}
+function filters28(){
+ return '<form id="range28" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><label>Dari (WIB)<input type="date" name="since" value="'+from28+'"></label><label>Sampai (WIB)<input type="date" name="until" value="'+until28+'"></label><button>Terapkan</button><button type="reset">Semua tanggal</button></form>'
+}
+function bind28(el){
+ const f=el.querySelector('#range28')
+ f.onsubmit=e=>{
+  e.preventDefault()
+  const a=f.elements.since.value,b=f.elements.until.value
+  if(a&&b&&a>b)return alert('Tanggal awal harus sama dengan atau sebelum tanggal akhir.')
+  if(a!==from28||b!==until28)cost28=''
+  from28=a;until28=b;page=0;query=filter='';draw()
+ }
+ f.onreset=e=>{e.preventDefault();from28=until28=cost28='';page=0;query=filter='';draw()}
+ const input=el.querySelector('#expenses28'),out=el.querySelector('#net28'),total=Number(out.dataset.total)
+ input.oninput=()=>{
+  cost28=input.value
+  const net=total-Number(cost28)
+  out.textContent=!input.validity.valid?'Gunakan rupiah bulat minimal 0.':cost28===''?'Isi biaya untuk melihat margin.':'Selisih '+money(net)+' · Margin '+(total?(net/total*100).toLocaleString('id-ID',{maximumFractionDigits:1})+'%':'tidak tersedia')
+ }
+ input.oninput()
+}
 function stats(){
- const orders=data.orders,paid=orders.filter(x=>['paid','ready'].includes(x.status))
+ const orders=data.orders.filter(o=>range28(o.created_at)),paid=orders.filter(x=>['paid','ready'].includes(x.status))
  const groups={}
  for(const x of orders){let k=new Date(x.created_at).toLocaleDateString('sv-SE',{timeZone:'Asia/Jakarta'}).slice(0,period)
  const g=groups[k]??={periode:k,pesanan:0,lunas:0,refund:0,rupiah:0};g.pesanan++;if(paid.includes(x)){g.lunas++;g.rupiah+=x.amount}if(x.status==='refunded')g.refund++}
  rows=Object.values(groups).sort((a,b)=>b.periode.localeCompare(a.periode))
  const max=Math.max(1,...rows.map(x=>x.rupiah))
- return '<div class="opsCards">'+[['Pengguna',data.users.length],['Pesanan',orders.length],['Menunggu',orders.filter(o=>o.status==='pending').length],['Lunas & siap',money(paid.reduce((s,x)=>s+x.amount,0))]].map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</div><h3>Nilai pesanan lunas</h3>'+opbtn('Harian','period(10)')+opbtn('Bulanan','period(7)')+(rows.length?rows.slice(0,10).reverse().map(r=>'<div class="opsBar" title="'+r.lunas+' lunas dari '+r.pesanan+' pesanan">'+r.periode+'<meter value="'+r.rupiah+'" max="'+max+'"></meter>'+money(r.rupiah)+'</div>').join(''):'<p>Belum ada transaksi.</p>')
+ return filters28()+'<div class="opsCards">'+[['Pendaftar',data.users.filter(u=>range28(u.created_at)).length],['Pesanan',orders.length],['Menunggu',orders.filter(o=>o.status==='pending').length],['Lunas & siap',money(paid.reduce((s,x)=>s+x.amount,0))]].map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</div><h3>Nilai pesanan lunas</h3>'+opbtn('Harian','period(10)')+opbtn('Bulanan','period(7)')+(rows.length?rows.slice(0,10).reverse().map(r=>'<div class="opsBar" title="'+r.lunas+' lunas dari '+r.pesanan+' pesanan">'+r.periode+'<meter value="'+r.rupiah+'" max="'+max+'"></meter>'+money(r.rupiah)+'</div>').join(''):'<p>Belum ada transaksi.</p>')+summary28(orders,paid.reduce((s,x)=>s+Number(x.amount),0))
 }
 function aiPanel(){
  const r=data.routing
@@ -242,7 +293,7 @@ function readRouting(f){
 function draw(){
  const el=$('#records');if(!el)return
  let html='',table=false;rows=[]
- if(tab===0||tab===7){html=stats();table=tab===7;if(!tab)html+='<h3>Versi CV tersimpan per template</h3>'+data.templatesUsed.map(t=>list(safe(titles[t.template_no-1]),t.versions)).join('')+'<h3>Aktivitas AI</h3>'+data.usage.map(u=>list(safe(u.action)+' · '+safe(u.state),u.calls+' permintaan')).join('')}
+ if(tab===0||tab===7){html=stats();table=tab===7;if(!tab)html+='<h3>Seluruh periode · Versi CV tersimpan per template</h3>'+data.templatesUsed.map(t=>list(safe(titles[t.template_no-1]),t.versions)).join('')+'<h3>Seluruh periode · Aktivitas AI</h3>'+data.usage.map(u=>list(safe(u.action)+' · '+safe(u.state),u.calls+' permintaan')).join('')}
  if(tab===1){table=true;rows=data.users.map(u=>({email:u.email,uid:u.owner_id,kredit:u.balance,status:settings('account',u.owner_id).blocked?'Diblokir':u.review_required?'Tinjau':'Aktif',paket:data.orders.find(o=>o.owner_id===u.owner_id&&['paid','ready'].includes(o.status))?.package_code||'—',terdaftar:date(u.created_at)}))}
  if(tab===2){html='<details id="hooks27"><summary>Sinkronisasi Midtrans · 50 terbaru</summary><p>Webhook terverifikasi, pemeriksaan terjadwal dan cek status pesanan. Cek saat masih menunggu tidak dicatat. Muat ulang hanya membaca log.</p><button type="button">Muat ulang</button><div aria-live="polite"></div></details>';table=true;rows=data.orders.map(o=>({pesanan:o.id,status:o.status,rupiah:o.amount,paket:o.package_code,pengguna:o.owner_id,dibuat:date(o.created_at),lunas:date(o.paid_at),berakhir:date(o.expires_at),voucher:o.voucher}))}
  if(tab===3)html='<div id=margin27></div>'+'<p>Gratis tetap ATS Klasik bercap air. Perubahan berlaku untuk pesanan baru.</p>'+data.packages.filter(p=>p.price&&p.code!=='ai50-v1').sort((a,b)=>a.price-b.price).map(p=>form('package',p.code,'<b>'+safe(p.title)+'</b>'+field('price','Harga Rp',p.price,'number')+field('credits','Kredit AI',p.credits,'number')+field('days','Hari akses',p.access_days,'number')+field('enabled','Aktif',p.enabled,'check'))).join('')
@@ -254,6 +305,7 @@ function draw(){
  if(tab===10)html=list('Cloudflare Worker','Merespons')+list('Supabase','Data terbaca')+list('Kunci AI',safe(data.configured?.join(', ')||'Belum diatur'))+list('Midtrans Sandbox',data.sandbox?'Terkonfigurasi':'Nonaktif')+opbtn('Perbarui','load()')
  const states=[...new Set(rows.map(x=>x.status).filter(Boolean))]
  el.innerHTML='<div class="ops"><aside>'+menus.map((s,i)=>'<button class="'+(tab===i?'on':'')+'" onclick="Ops.go('+i+')">'+s+'</button>').join('')+'</aside><section><h3>'+menus[tab]+'</h3><p>Sandbox · WIB · Maks. 1.000 akun dan pesanan terbaru, 500 aktivitas admin. Laporan berdasarkan tanggal pesanan.</p>'+html+(table?'<div class="opsTools"><input placeholder="Cari…" oninput="Ops.search(this.value)">'+(states.length?'<select onchange="Ops.filter(this.value)"><option value="">Semua status</option>'+states.map(x=>'<option>'+safe(x)+'</option>').join('')+'</select>':'')+opbtn('Ekspor CSV','csv()')+'</div><div id="opsTable"></div>':'')+'<div id="opsEdit"></div></section></div>'
+ if(tab===0||tab===7)bind28(el)
  if(tab===3)margin27(el.querySelector('#margin27'),data.packages)
  if(tab===5&&aiForm()){
   sequences()
