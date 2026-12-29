@@ -84,6 +84,14 @@ function guard18(text,extras=[]){
  })
  return {text:part.text,values,originals}
 }
+function tokenHints28A(text,p){
+ return text.split('\n').map(line=>[...line.matchAll(/__CV(\d+)__/g)].map(m=>{
+  const v=p.originals[m[1]]
+  return /^\d+(?:[.,]\d+)*%$/.test(v)?'P':/^\d+(?:[.,]\d+)*$/.test(v)?'N':
+   /^(?:Rp\.?|IDR)\s*\d/i.test(v)?'M':/^(?:ISO|IATF|IEC|OHSAS|SNI)\b/i.test(v)?'S':
+   /^(?:5[RS]|K3|P3K|SMK3|B2[BC]|HTML5|CSS3)/i.test(v)?'C':'X'
+ }).join(''))
+}
 function term28(value,line){
  // Only expand unambiguous, standalone skill labels. Names and prose remain intact.
  if(!/^__CV\d+__$/.test(line.trim()))return value
@@ -144,7 +152,7 @@ async function askTranslation(index){
  if(!labels?.length)throw Error('503')
  if(model!==draft||inFlight)return
  const style27=writingContext27(true),entries27=parts.flatMap(p=>p.entries)
- show('Terjemahkan CV',note(languageNote27(style27,entries27)+esc(labels.join(' → '))+' · '+quoteF(quote)+' Pengulangan internal tanpa biaya kredit tambahan. Jenis kolom dan status periode juga dikirim agar bentuk kata kerja sesuai. Periksa data sensitif. Pertahankan kode dan urutan baris.')+parts.map(p=>p.unique.length?'<label>'+titles18[p.i]+'<textarea style="width:100%;min-height:95px" id=tr'+p.i+'>'+esc(p.text)+'</textarea></label>':'').join('')+btn('Setuju dan terjemahkan','send14(this)')+'<p id=progress14 aria-live=polite></p>')
+ show('Terjemahkan CV',note(languageNote27(style27,entries27)+esc(labels.join(' → '))+' · '+quoteF(quote)+' Pengulangan internal tanpa biaya kredit tambahan. Jenis penanda, kolom dan status periode juga dikirim agar bentuk kata kerja sesuai. Periksa data sensitif. Pertahankan kode dan urutan baris.')+parts.map(p=>p.unique.length?'<label>'+titles18[p.i]+'<textarea style="width:100%;min-height:95px" id=tr'+p.i+'>'+esc(p.text)+'</textarea></label>':'').join('')+btn('Setuju dan terjemahkan','send14(this)')+'<p id=progress14 aria-live=polite></p>')
  window.send14=async button=>{
   if(inFlight||draft!==model||button.disabled)return
   for(const p of parts){
@@ -159,7 +167,7 @@ async function askTranslation(index){
   progress.scrollIntoView({block:'center'})
   const failed=[],issues=new Map(),details=new Map();let cost=0,received=false
   const batch=parts.filter(p=>p.unique.length)
-  const req={action:'translate',context:'cv18',style27,entries27,types27:batch.flatMap(p=>p.types),text:batch.map(p=>p.source).join('\n'),id:crypto.randomUUID(),approved:labels,consent:true,cost:quote.cost}
+  const req={action:'translate',context:'cv18',style27,entries27,types27:batch.flatMap(p=>p.types),hints28:batch.flatMap(p=>tokenHints28A(p.source,p)),text:batch.map(p=>p.source).join('\n'),id:crypto.randomUUID(),approved:labels,consent:true,cost:quote.cost}
   inFlight=req
   progress.textContent='Menerjemahkan CV…'
   try{
@@ -170,7 +178,10 @@ async function askTranslation(index){
    let n=0
    for(const p of batch)for(const line of p.keys){
     const a=answers[n++]
-    if(a)cache.set(line,restore18(a,p,p.i===4))
+    if(a){
+     const value=restore18(a,p,p.i===4)
+     cache.set(line,p.i===1||p.i===2?polish28A(value,p.i):value)
+    }
     else {issues.set(line,res.issues?.[n-1]||'FIELDS');details.set(line,res.details?.[n-1])}
    }
   }catch(e){
@@ -302,14 +313,14 @@ function translateLetter15(){
   })
  }
  if(!positions.length)return preview27()
- show('Terjemahkan '+(mail?'email':'surat'),note(languageNote27(style27)+'Draf Indonesia tetap tersimpan. Pertahankan urutan baris dan kode. Hapus data sensitif. Maksimal 2.400 karakter. '+(before?'Versi Inggris baru menggantikan versi lama hanya jika Anda setujui.':''))+'<textarea id=trans15 style="width:100%;height:240px">'+esc(part.text)+'</textarea>'+btn('Tinjau penyedia · cek tarif','sendLetter15()'))
+ show('Terjemahkan '+(mail?'email':'surat'),note(languageNote27(style27)+'Draf Indonesia tetap tersimpan. Jenis penanda juga dikirim. Pertahankan urutan baris dan kode. Hapus data sensitif. Maksimal 2.400 karakter. '+(before?'Versi Inggris baru menggantikan versi lama hanya jika Anda setujui.':''))+'<textarea id=trans15 style="width:100%;height:240px">'+esc(part.text)+'</textarea>'+btn('Tinjau penyedia · cek tarif','sendLetter15()'))
  window.sendLetter15=async()=>{
   const text=$('#trans15').value.trim()
   if(inFlight)return
   if(!reviewCheck27($('#trans15'),part,mail?'Email':'Surat lamaran',3))return
   const warning=targetWarning6(text.replace(/__CV(\d+)__/g,(_,i)=>part.originals[i]))
   if(warning&&!confirm(warning+'\n\nLanjutkan sesuai teks saat ini? Pilih Batal untuk memperbaiki sumber.'))return
-  const req={id:crypto.randomUUID(),action:'translate',context:mail?'email18':'letter18',style27,text,consent:true}
+  const req={id:crypto.randomUUID(),action:'translate',context:mail?'email18':'letter18',style27,hints28:tokenHints28A(text,part),text,consent:true}
   inFlight=req
   try{
    const r=await api('/ai',req)

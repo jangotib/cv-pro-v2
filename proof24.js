@@ -6,6 +6,66 @@ function targetWarning6(text){
 }
 // Build 027D3. No text leaves the browser until the user chooses AI.
 const proofCache24=new WeakMap()
+// Typed placeholders are local to one line. No original value accompanies an AI request.
+const marker28A=/\[\[(?:NUM|PCT|MONEY|STD|CODE)_[A-Z]+\]\]/g
+function protect28A(text,values){
+ if(text.includes('[[')||text.includes(']]'))return text.replace(/[\[\]\d%$€£]/g,'■')
+ const pattern=/\b(?:ISO(?:\/(?:IEC|TS))?|IATF|OHSAS|IEC|SNI)\s*\d{3,6}(?:-\d+)?(?::\d{4})?\b|\b(?:5[RS](?:\s*\/\s*5[RS])?|K3(?:LH)?|SMK3|P3K|B2[BC]|HTML5|CSS3)\b|(?:\b(?:Rp\.?|IDR|USD|EUR|GBP)\s*|[$€£]\s*)\d+(?:[.,]\d+)*|\d+(?:[.,]\d+)*(?:[ \t]*%)?/gi
+ return text.replace(pattern,(v,index)=>{
+  if(/[\p{L}\d_]/u.test(text[index-1]||'')||/[\p{L}\d_]/u.test(text[index+v.length]||''))return '■'.repeat(v.length)
+  const type=/%$/.test(v)?'PCT':/^(?:Rp|IDR|USD|EUR|GBP|[$€£])/i.test(v)?'MONEY':/^(?:ISO|IATF|OHSAS|IEC|SNI)/i.test(v)?'STD':/[a-z]/i.test(v)?'CODE':'NUM'
+  let id='',n=values.size
+  do{id=String.fromCharCode(65+n%26)+id;n=Math.floor(n/26)-1}while(n>=0)
+  const key='[['+type+'_'+id+']]'
+  values.set(key,v)
+  return key
+ })
+}
+function materialize28A(x,src){
+ const ref=src.refs[x.i],line=src.rows[x.i]?.[1]
+ if(!ref||!Number.isInteger(x.start)||!Number.isInteger(x.end)||x.start<0||x.end>line.length||x.start>=x.end||line.slice(x.start,x.end)!==x.before)throw Error('FORMAT')
+ const tokens=t=>t.match(marker28A)||[]
+ const clear=t=>t.replace(marker28A,'')
+ const invalid=t=>/[\[\]■\p{N}%$€£]/u.test(clear(t))
+ if(invalid(x.before)||invalid(x.after)||tokens(x.before).join()!==tokens(x.after).join())throw Error('FORMAT')
+ for(const m of line.matchAll(marker28A)){
+  if([x.start,x.end].some(pos=>pos>m.index&&pos<m.index+m[0].length))throw Error('FORMAT')
+ }
+ const expand=t=>t.replace(marker28A,k=>{if(!ref.values.has(k))throw Error('FORMAT');return ref.values.get(k)})
+ const start=ref.offset+expand(line.slice(0,x.start)).length,before=expand(x.before),after=expand(x.after),end=start+before.length
+ if(ref.f.text.slice(start,end)!==before)throw Error('FORMAT')
+ return {...x,before,after,f:ref.f,start,end,source:src.rows[x.i][2]?.replace(marker28A,'■')}
+}
+// Only offer precise, reversible repairs. Never infer a quantity, denominator or credential.
+function polish28A(text,code){
+ let value=text
+ if(code===1)value=value.replace(/^(?:Experienced\s+)?([A-Z][a-zA-Z&/-]*(?:\s+(?:[A-Z][a-zA-Z&/-]*|of|and)){0,7})\s+((?:(?:over|more than|nearly|at least) )?\d{1,2}\+? years?) (?:of experience )?(in|as|working|managing|supporting)\b/,
+ (all,role,duration,prep)=>/\b(?:With|For|Of|Over|Nearly|Has|Spent|During|Last|Past|Since|After|Within|In|Than|The|Every)\b/i.test(role)?all:role+' with '+duration+' of experience '+prep)
+ if(code===2)value=value.replace(/^Field[ -]?work Internship\b/i,'Internship')
+ if([1,3,7,10,11].includes(code)){
+  value=value.replace(/\b(reduc(?:e|ing|ed|es)|lower(?:ed|ing|s)?) (defect|reject|rejection|error|turnover) rate (?=(?:from|to|below|by|under)\b)/gi,'$1 the $2 rate ')
+   .replace(/\b(Operated|Operate) ((?:[a-z-]+ ){0,4}assembly line)(?=,|\.|$)/g,(all,verb,obj)=>/^(?:a|an|the|our|one|each|this|their)\b/.test(obj)?all:verb+(/^[aeiou]/.test(obj)?' an ':' a ')+obj)
+   .replace(/\broutine audit scores of (5[RS]) (above|over) (\d+(?:\.\d+)?%)/g,'scores $2 $3 on routine $1 audits')
+ }
+ return value
+}
+function compare28A(rows,refs,warnings){
+ const limits=t=>[...t.matchAll(/\b(\d+(?:[.,]\d+)?)\s*%/g)].map(m=>{
+  const s=t.slice(0,m.index).split(/[.!?;\n]/).pop().slice(-95).toLowerCase()
+  const topic=(s.match(/\b(downtime|waktu henti|defect|cacat|reject|rejection|sales|penjualan|revenue|pendapatan|turnover|biaya|costs?|changeover|productivity|produktivitas|latency|latensi|efficiency|efisiensi|target|output|conversion|konversi)\b/g)||[]).pop()
+  const bound=/\b(?:up to|as much as|hingga|maksimal|sampai|at most)\s*$/.test(s)
+  return {n:Number(m[1].replace(',','.')),topic,bound}
+ })
+ const read=i=>limits(refs[i].f.text.slice(refs[i].offset).split(/[\r\n]/)[0])
+ const work=rows.flatMap(([code],i)=>[3,7,10,11].includes(code)?read(i):[])
+ for(const [i,[code]] of rows.entries()){
+  if(code!==1)continue
+  for(const x of read(i)){
+   if(x.topic&&!x.bound&&work.some(y=>y.topic===x.topic&&y.n===x.n&&y.bound))
+    warnings.push('Ringkasan · '+x.topic+' '+x.n+'% ditulis sebagai angka pasti. Di pengalaman ada batas maksimum. Jika merujuk hasil yang sama, pertahankan “hingga” atau “up to” di ringkasan.')
+  }
+ }
+}
 function collectProof24(kind){
  const en=kind.endsWith('_en'),cv=kind.startsWith('cv'),mail=kind.startsWith('email')
  const a=model.application23||{},p=model.profile,fields=[],rows=[],refs=[],warnings=[]
@@ -13,10 +73,13 @@ function collectProof24(kind){
  const hidden=[p.nama,p.hp,p.email,p.city,p.link,p.web,a.org,a.recipient,a.addr,a.homeAddr,a.birth,a.role,a.recipient?.replace(/^(ibu|bapak|pak|bu)\s+/i,''),...(a.docs||[]),...Object.values(model.rows).flat().flatMap(r=>[r.school,r.company,r.project,r.issuer,r.city]),'Google Sheets','Google Workspace','Microsoft Excel','Accurate Online','Coretax','e-Faktur','Ortax','PPh','PPN','SAP']
  const names=hidden.filter(x=>typeof x==='string'&&x.trim().length>1).sort((a,b)=>b.length-a.length).map(x=>x.trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&'))
  const locked=new RegExp('(?<![\\p{L}\\d])(?:'+names.join('|')+')(?![\\p{L}\\d])','giu')
- function mask(s){
+ function mask(s,values=new Map()){
   const hide=x=>'■'.repeat(x.length)
   if(/^(?:location|phone|education|name|address|residence|place and date of birth|tempat, tanggal lahir)\s*:/i.test(s.trim())||/\b(?:Jl\.|Jln\.|RT\s*\d|RW\s*\d|KTP\s*[:#])/i.test(s)||/^(?:subjek|subject|lampiran|perihal|nama|alamat|domisili|telepon|email|pendidikan|tempat|yth\.|dear |kepada|attachments?|enclosures?)\s*[:., ]|^\d+[.)]\s|\b(?:nik|ttl|tanggal lahir|jalan|jl\.|dob)\b/i.test(s.trim()))return hide(s)
-  return s.replace(/\S+@\S+|(?:https?:\/\/|www\.)\S+|(?:\+?\d[ .()-]*){8,}/gi,hide).replace(locked,hide).replace(/\b[A-Z]{2,}\b|\b(?:Rp|IDR|USD)\s*[\d.,]+|\d+(?:[.,]\d+)*%?|[%$€£]/g,hide)
+  const redacted=s.replace(/\S+@\S+|(?:https?:\/\/|www\.)\S+|(?:\+?\d[ .()-]*){8,}/gi,hide).replace(locked,hide)
+  // Mask names and private abbreviations first. Fixed widths preserve local offsets.
+  const safe=redacted.replace(/\b[A-Z]{2,}\b/g,(word,i)=>/^(?:ISO|IATF|OHSAS|IEC|SNI|IDR|USD|EUR|GBP|RP)$/.test(word)&&/^\s*\d/.test(redacted.slice(i+word.length))?word:hide(word))
+  return protect28A(safe,values).replace(/[%$€£]/g,hide)
  }
  function add(label,code,text,set,original='',stale=false,entry='0-0/Umum'){
   if(typeof text!=='string'||!text.trim())return
@@ -26,12 +89,12 @@ function collectProof24(kind){
   const paired=!stale&&source.length===lines.length
   if(en&&(original||stale)&&!paired)warnings.push(label+(stale?' · Sumber berubah.':' · Jumlah baris berbeda.')+' Periksa kesesuaian makna secara manual.')
   for(const [j,m] of lines.entries()){
-   const s=mask(m[0])
-   if(!/\p{L}/u.test(s))continue
+   const values=new Map(),s=mask(m[0],values)
+   if(!/\p{L}/u.test(s.replace(marker28A,'')))continue
    const ref=paired?mask(source[j].trim()):''
    const row=[code,s]
    if(/\p{L}/u.test(ref)&&ref!==s)row.push(ref)
-   rows.push(row);entries27.push(entry);refs.push({f,offset:m.index})
+   rows.push(row);entries27.push(entry);refs.push({f,offset:m.index,values,raw:m[0],original:paired?source[j].trim():''})
   }
  }
  if(cv){
@@ -82,11 +145,13 @@ function collectProof24(kind){
   }
  }
  for(const {text,label} of fields){
-  if(/\b\d+(?:[.,]\d+)?%\s+(?:per (?:shift|day|sif|hari)|setiap sif)/i.test(text))warnings.push(label+' · Persentase per periode belum menjelaskan acuannya. Jika sesuai fakta, tambahkan “dari target produksi” atau “of the production target”.')
+  if(/\b\d+(?:[.,]\d+)?%\s+(?:per (?:shift|day|sif|hari)|setiap sif)/i.test(text.replace(/\b(?:by(?: up to)?|sebesar|hingga|under|below|di bawah)\s+\d+(?:[.,]\d+)?%/gi,'')))warnings.push(label+' · Persentase per periode belum menjelaskan acuannya. Jika sesuai fakta, tambahkan “dari target produksi” atau “of the production target”.')
   if(/\b(?:hingga|sampai)\s+\d+(?:[.,]\d+)?%/i.test(text)||/\b(?:reduc\w*|decreas\w*|lower\w*)\b[^.!?]{0,55}\bto \d+(?:[.,]\d+)?%/i.test(text))warnings.push(label+' · Pastikan arti persentase. “Menjadi” (to) menyatakan hasil akhir, “sebesar” (by) menyatakan perubahan, dan “hingga sebesar” (by up to) menyatakan batas perubahan.')
   if(/\b([\p{L}]{3,})[ \t]+\1\b/iu.test(text))warnings.push(label+' · Periksa kemungkinan kata berulang.')
   if(/[ \t]{3,}|[,;]{2,}|\uFFFD/.test(text))warnings.push(label+' · Periksa spasi, tanda baca berulang atau karakter rusak.')
   if(en&&/\b\d{1,2},\d{1,2}%/.test(text)||!en&&/\b\d{1,2}\.\d{1,2}%/.test(text))warnings.push(label+' · Periksa tanda desimal pada persentase sesuai bahasa dokumen.')
+  if(en&&/\bSOPs?\s+ISO\s*\d/i.test(text))warnings.push(label+' · Periksa hubungan SOP dengan standar ISO. Bila keduanya berlaku, gunakan “in accordance with standard operating procedures and ISO … requirements”.')
+  if(en&&/\b(?:daily|weekly|monthly)\s+output[^.!?\n]{0,45}\bper shift\b/i.test(text))warnings.push(label+' · Periksa periode output. Gunakan “per shift” untuk per sif atau “daily” untuk per hari sesuai sumber.')
   const warning=targetWarning6(text)
   if(warning)warnings.push(label+' · '+warning)
   if(/\b([a-z]{4,})\b[^().,!?\n]{0,35}\(\1\)/i.test(text))warnings.push(label+' · Ada istilah yang berulang dalam kurung. Pertahankan padanan teknis bila diperlukan.')
@@ -107,6 +172,7 @@ function collectProof24(kind){
   const duplicate=(r.note||'').split(/\n|[.!?]\s+/).some(x=>(r.result||'').split(/\n|[.!?]\s+/).some(y=>similar(x,y)))
   if(duplicate||topics.some(re=>re.test(r.note)&&re.test(r.result)))warnings.push('Pengalaman '+(i+1)+' · Tanggung jawab dan pencapaian membahas topik serupa. Periksa apakah ada pengulangan.')
  }
+ if(cv)compare28A(rows,refs,warnings)
  if(en&&cv){
   // Keep the existing input budget. Remove reference text first, never truncate the CV.
   if(JSON.stringify(rows).length>20000&&rows.some(r=>r.length===3)){
@@ -115,13 +181,18 @@ function collectProof24(kind){
   }
   for(const [i,[,line,id]] of rows.entries()){
    const label=refs[i].f.label
+   if(refs[i].original){
+    const years=refs[i].original.match(/\b(?:lebih dari|lebih dr\.?|di atas)\s+(\d{1,2})\s+tahun\b/i)
+    if(years&&new RegExp('\\b'+years[1]+' years?\\b','i').test(refs[i].raw)&&!new RegExp('(?:more than|over)\\s+'+years[1]+' years?\\b','i').test(refs[i].raw))
+     warnings.push(label+' · Sumber menyebut “lebih dari '+years[1]+' tahun”. Periksa apakah perlu “over '+years[1]+' years” agar durasinya tetap sesuai.')
+   }
    if(id&&/\bmahasiswa\s+(?:tingkat|tahun|semester)\s+akhir\b/i.test(id)&&!/\b(final[\s\u2010-\u2014-]+(?:year|semester)|senior|last (?:year|semester))\b/i.test(line))
     warnings.push(label+' · Pastikan status mahasiswa tingkat akhir tetap disebutkan.')
    if(id&&/\bthesis defen[cs]e\b/i.test(line)&&!/\b(skripsi|tesis|thesis|disertasi|tugas akhir)\b/i.test(id))
     warnings.push(label+' · Periksa istilah “thesis defense”. Apakah sumber menyebut sidang skripsi atau tesis?')
   }
  }
- return {fields,rows,refs,style27,entries27,warnings:[...new Set(warnings)],key:JSON.stringify(['028',kind,style27,entries27,fields.map(f=>f.text),rows,warnings,cv?null:[a.org,a.role,a.recipient,a.docs,a.addr,a.birth,a.homeAddr]])}
+ return {fields,rows,refs,style27,entries27,warnings:[...new Set(warnings)],key:JSON.stringify(['028A',kind,style27,entries27,fields.map(f=>f.text),rows,warnings,cv?null:[a.org,a.role,a.recipient,a.docs,a.addr,a.birth,a.homeAddr]])}
 }
 async function fingerprint24(key){
  try{
@@ -160,6 +231,20 @@ async function proof24(kind,next){
  let checked=false
  try{checked=id&&localStorage.getItem(id)==='1'}catch{}
  if(checked){cache.set(kind,expected);return next()}
+ const fixes=[]
+ if(en&&cv&&saved?.key!==expected)for(const [i,[code]] of src.rows.entries()){
+  const {f,offset}=src.refs[i],raw=f.text.slice(offset).split(/[\r\n]/)[0]
+  const fixed=polish28A(raw,code)
+  if(raw!==fixed)fixes.push({f,offset,raw,fixed})
+ }
+ window.fix28A=i=>{
+  if(done||!current()||inFlight||!fixes[i])return
+  const {f,offset,raw,fixed}=fixes[i]
+  done=true
+  f.set(f.text.slice(0,offset)+fixed+f.text.slice(offset+raw.length))
+  sync();renderPage();d.close()
+  return proof24(kind,next)
+ }
  const title=(cv?'CV':mail?'Email':'Surat lamaran')+' · '+(en?'English':'Bahasa Indonesia')
  const end=mail?'Salin badan email':'Lanjut Unduh PDF'
  function proceed(){
@@ -173,8 +258,9 @@ async function proof24(kind,next){
  show(mail?'Periksa sebelum menyalin?':'Periksa sebelum mengunduh?',
  '<div style="overflow-wrap:anywhere"><b>'+title+'</b><p>'+guidance+'AI memeriksa ejaan, tata bahasa, konsistensi dan gaya profesional. Anda memilih koreksi yang diterapkan.</p>'+
  src.warnings.map(note).join('')+
+ (fixes.length?'<h3>Saran bahasa tanpa kredit</h3><p>Pilih perbaikan sebelum pemeriksaan AI. Teks asli tetap dipakai jika Anda melewati saran.</p>'+fixes.map(({f,raw,fixed},i)=>'<div class=item><b>'+esc(f.label)+'</b><p><del>'+esc(raw)+'</del></p><p>'+esc(fixed)+'</p>'+mini('Terapkan saran','fix28A('+i+')')+'</div>').join(''):'')+
  '<div id=quote24 role=status>Memeriksa saldo…</div><details><summary>Tinjau teks untuk AI</summary><p style="white-space:pre-wrap">'+esc(previewRows)+'</p></details>'+
- '<p>Dengan memilih Periksa, Anda menyetujui pengiriman teks di atas ke penyedia yang tertera. Jenis bagian dan status periode dapat disertakan. Tanda ■ menyamarkan data. Periksa kembali data pribadi. Hasil valid tanpa temuan tetap dikenai tarif.</p>'+row('<span id=check24></span>'+skip())+'</div>')
+ '<p>Dengan memilih Periksa, Anda menyetujui pengiriman teks di atas ke penyedia yang tertera. Jenis bagian dan status periode dapat disertakan. Tanda ■ menyamarkan data. Kode dalam kurung siku mewakili angka, persentase, nominal, standar atau kode teknis. Nilai disimpan di perangkat Anda. Periksa kembali data pribadi. Hasil valid tanpa temuan tetap dikenai tarif.</p>'+row('<span id=check24></span>'+skip())+'</div>')
  const status=$('#quote24'),button=$('#check24')
  if(!auth||!cfg.ai){status.textContent='AI memerlukan akun aktif. Anda tetap bisa melanjutkan.';return}
  if(!src.rows.length||src.rows.length>450||text.length>(cv?20000:8000)){status.textContent='Teks kosong atau melampaui batas pemeriksaan. Silakan lanjut tanpa AI.';return}
@@ -203,11 +289,8 @@ async function proof24(kind,next){
     return
    }
    cost=res.cost
-   changes=JSON.parse(res.text).map(x=>{
-    const ref=src.refs[x.i],start=ref.offset+x.start,end=ref.offset+x.end
-    if(ref.f.text.slice(start,end)!==x.before||x.before.includes('■'))throw Error()
-    return {...x,f:ref.f,start,end,source:src.rows[x.i][2]}
-   })
+   changes=JSON.parse(res.text).map(x=>materialize28A(x,src))
+   if(changes.some((x,i)=>changes.slice(0,i).some(y=>y.f===x.f&&x.start<y.end&&x.end>y.start)))throw Error('FORMAT')
    if(!waiting.isConnected||!d.open){
     cache.set(kind,{key:expected,changes,cost})
     return
@@ -228,7 +311,11 @@ async function proof24(kind,next){
   const individual=pending.some(x=>!bulk(x))
   const card=x=>{
    const i=changes.indexOf(x)
-   return '<div class=item style="overflow-wrap:anywhere"><b>'+esc(x.category)+' · '+esc(x.f.label)+'</b>'+(x.source?'<p><small>Sumber Indonesia · '+esc(x.source)+'</small></p>':'')+'<p><del>'+esc(x.before)+'</del> → <strong>'+esc(x.after)+'</strong></p><p>'+esc(x.reason)+'</p>'+row(btn('Terapkan','decide24('+i+',true)')+mini('Abaikan','decide24('+i+',false)'))+'</div>'
+   const from=x.f.text.lastIndexOf('\n',x.start-1)+1,to=x.f.text.indexOf('\n',x.end)
+   let context=x.f.text.slice(from,to===-1?undefined:to)
+   for(const edit of changes.filter(y=>y.f===x.f&&(x===y||y.state==='yes')&&y.start>=from&&y.end<=from+context.length).sort((a,b)=>b.start-a.start))
+    context=context.slice(0,edit.start-from)+edit.after+context.slice(edit.end-from)
+   return '<div class=item style="overflow-wrap:anywhere"><b>'+esc(x.category)+' · '+esc(x.f.label)+'</b>'+(x.source?'<p><small>Sumber Indonesia · '+esc(x.source)+'</small></p>':'')+'<p><del>'+esc(x.before)+'</del> → <strong>'+esc(x.after)+'</strong></p><p>'+esc(x.reason)+'</p><details><summary>Lihat dalam kalimat</summary><p>'+esc(context)+'</p></details>'+row(btn('Terapkan','decide24('+i+',true)')+mini('Abaikan','decide24('+i+',false)'))+'</div>'
   }
   show('Hasil pemeriksaan',note(title+' · '+cost+' kredit · '+(changes.length?pending.length+' saran tersisa':'AI tidak menemukan koreksi pada teks yang diperiksa.'))+
    collectProof24(kind).warnings.map(note).join('')+(individual?note('Tinjau saran satu per satu. Hanya koreksi ejaan satu kata yang dapat diterapkan sekaligus.'):'')+pending.map(card).join('')+row((pending.some(bulk)?btn(individual?'Terapkan semua ejaan':'Terapkan Semua','decide24(-1,true)'):'')+btn(end,'finishProof24()','')))
