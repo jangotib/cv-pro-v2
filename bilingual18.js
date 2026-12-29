@@ -146,6 +146,8 @@ async function askTranslation(index){
    p.source=$('#tr'+p.i)?.value.trim()||''
    if(p.unique.length&&!reviewCheck27($('#tr'+p.i),p,titles18[p.i]))return
   }
+  const warning=parts.map(p=>targetWarning6(p.source.replace(/__CV(\d+)__/g,(_,i)=>p.originals[i]))).find(Boolean)
+  if(warning&&!confirm(warning+'\n\nLanjutkan sesuai teks saat ini? Pilih Batal untuk memperbaiki sumber.'))return
   button.disabled=true
   const progress=$('#progress14')
   progress.setAttribute('role','status')
@@ -300,6 +302,8 @@ function translateLetter15(){
   const text=$('#trans15').value.trim()
   if(inFlight)return
   if(!reviewCheck27($('#trans15'),part,mail?'Email':'Surat lamaran',3))return
+  const warning=targetWarning6(text.replace(/__CV(\d+)__/g,(_,i)=>part.originals[i]))
+  if(warning&&!confirm(warning+'\n\nLanjutkan sesuai teks saat ini? Pilih Batal untuk memperbaiki sumber.'))return
   const req={id:crypto.randomUUID(),action:'translate',context:mail?'email18':'letter18',style27,text,consent:true}
   inFlight=req
   try{

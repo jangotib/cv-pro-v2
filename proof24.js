@@ -1,3 +1,9 @@
+function targetWarning6(text){
+ const m=String(text).match(/\b(?:melampaui|melebihi|exceed(?:s|ed|ing)?|surpass(?:es|ed|ing)?)\b[^.!?\n%]{0,65}\b(?:targets?|kuota|quota)\b[^.!?\n%]{0,35}?\b(\d{3}(?:[.,]\d+)?)\s*%/i)
+ if(!m)return ''
+ const n=Number(m[1].replace(',','.'))
+ return 'Periksa angka '+m[1]+'%. “Melampaui target sebesar '+m[1]+'%” berarti mencapai '+Number((100+n).toFixed(6))+'% dari target. Jika angka itu adalah realisasi, tulis “mencapai '+m[1]+'% dari target” atau “achieved '+n+'% of the target”. Cocokkan dengan rincian pengalaman.'
+}
 // Build 027D3. No text leaves the browser until the user chooses AI.
 const proofCache24=new WeakMap()
 function collectProof24(kind){
@@ -76,18 +82,24 @@ function collectProof24(kind){
   }
  }
  for(const {text,label} of fields){
+  const warning=targetWarning6(text)
+  if(warning)warnings.push(label+' · '+warning)
+  if(/\b([a-z]{4,})\b[^().,!?\n]{0,35}\(\1\)/i.test(text))warnings.push(label+' · Ada istilah yang berulang dalam kurung. Pertahankan padanan teknis bila diperlukan.')
+  if(en&&/,\s*(?:achieve|lower|reduce)\s+(?:an?|the|machine|reject)\b/i.test(text))warnings.push(label+' · Jika bagian setelah koma menunjukkan hasil, gunakan achieving, lowering atau reducing.')
+  if(en&&/accelerated (?:mold )?changeover time/i.test(text))warnings.push(label+' · Jika durasi berkurang, gunakan “reduced changeover time”.')
+
   if(/\d%\s*%/.test(text))warnings.push(label+' · Ada tanda persen ganda. Cocokkan angka dengan sumber.')
   if(/(?<!\b(?:rp\.?|idr|usd|\$)\s*)\b\d+(?:[.,]\d+)?\s+(?:miliar|milyar|billion|juta|million)\b(?!\s*(?:rp|idr|usd|rupiah|dollars?))/i.test(text)&&/transaksi|transactions?|revenue|omzet|sales|anggaran|budget/i.test(text))warnings.push(label+' · Periksa satuan atau mata uang nominal transaksi.')
   if(/\b(?:pekerja keras|sangat berdedikasi|siap bekerja di bawah tekanan|results[- ]driven|highly motivated|go[- ]getter|proven track record)\b/i.test(text))warnings.push(label+' · Pertimbangkan mengganti klaim umum dengan contoh tindakan atau hasil yang dapat dibuktikan.')
   if(en&&/\b(?:berpengalaman|laporan keuangan|tutup buku|perpajakan|menengah|rekonsiliasi|dengan|sebagai)\b/i.test(text))warnings.push(label+' · Periksa kemungkinan teks Indonesia yang belum diterjemahkan.')
  }
  if(cv)for(const [i,r] of model.rows[3].entries()){
-  const topics=[/tutup buku|month.end clos/i,/spt masa|pelaporan pajak|tax (?:return|filing)/i]
+  const topics=[/changeover|pergantian cetakan/i,/downtime|waktu henti/i,/tingkat reject|reject rate|defect rate/i,/audit 5R|5R audit/i,/tutup buku|month.end clos/i,/spt masa|pelaporan pajak|tax (?:return|filing)/i]
   const similar=(a,b)=>{
    const x=terms27(a),y=terms27(b),common=[...x].filter(w=>y.has(w)).length
    return common>=3&&common>=Math.min(x.size,y.size)*0.7
   }
-  const duplicate=(r.note||'').split('\n').some(x=>(r.result||'').split('\n').some(y=>similar(x,y)))
+  const duplicate=(r.note||'').split(/\n|[.!?]\s+/).some(x=>(r.result||'').split(/\n|[.!?]\s+/).some(y=>similar(x,y)))
   if(duplicate||topics.some(re=>re.test(r.note)&&re.test(r.result)))warnings.push('Pengalaman '+(i+1)+' · Tanggung jawab dan pencapaian membahas topik serupa. Periksa apakah ada pengulangan.')
  }
  if(en&&cv){
@@ -104,7 +116,7 @@ function collectProof24(kind){
     warnings.push(label+' · Periksa istilah “thesis defense”. Apakah sumber menyebut sidang skripsi atau tesis?')
   }
  }
- return {fields,rows,refs,style27,entries27,warnings:[...new Set(warnings)],key:JSON.stringify([kind,style27,entries27,fields.map(f=>f.text),rows,warnings,cv?null:[a.org,a.role,a.recipient,a.docs,a.addr,a.birth,a.homeAddr]])}
+ return {fields,rows,refs,style27,entries27,warnings:[...new Set(warnings)],key:JSON.stringify(['027D6',kind,style27,entries27,fields.map(f=>f.text),rows,warnings,cv?null:[a.org,a.role,a.recipient,a.docs,a.addr,a.birth,a.homeAddr]])}
 }
 async function fingerprint24(key){
  try{
