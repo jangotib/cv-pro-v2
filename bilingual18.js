@@ -270,6 +270,7 @@ async function askTranslation(index){
    for(const [i,key] of [...flagged28].entries()){
     const edited=$('#metric28-'+i)?.value.trim()
     if(!edited||/[\r\n]/.test(edited))return alert('Lengkapi angka dan terjemahan pada satu baris.')
+    if(cache.get(key)!==edited)manual=true
     cache.set(key,edited)
    }
    if(!manual&&rows.some(row=>$('#manual27-'+row.id)?.value.trim()))return window.manualCV27()
@@ -284,7 +285,9 @@ async function askTranslation(index){
      c.r.en18[c.k]={lines:c.lines.map((s,j)=>[s,cache.get(lineKey27(c,s))||c.values[j]||''])}
     }
    }
-   lang=1;sync();d.close();go('editor')
+   lang=1;sync18()
+   mark285('cv_en',!manual&&!missing&&received&&titles18.every((_,i)=>!legacy18(i)&&cells18(i).every(c=>!c.src||!c.r.en18?.[c.k]?.manual)))
+   sync();d.close();go('editor')
   }
  }
  }catch(e){show('Terjemahan belum siap',note(aiMessage15(e.message)))}
@@ -339,14 +342,14 @@ function translateLetter15(){
  }))return
  const part=guard18(positions.map(i=>raw[i].trim()).join('\n'),[org,recipient,addr,homeAddr,birth,p.hp,p.link,p.email,p.web,role,sourceJob])
  const warnings28=prior?.src===original&&prior.target===target?[...(prior.warnings28||[])]:[]
- function preview27(){
+ function preview27(manual=false){
    show('Tinjau versi Inggris',warnings28.map(i=>note('Periksa batas, satuan atau arah perubahan di baris '+(i+1)+'. Sumber · '+esc(raw[i]))).join('')+'<textarea id=en15 style="width:100%;height:300px">'+esc(done.map(v=>v||'').join('\n'))+'</textarea>'+btn('Terapkan terjemahan','applyLetter15()'))
    window.applyLetter15=()=>{
     if(model!==draft||mail!==isMail||target!==JSON.stringify([role,org,recipient,addr,p.nama,writingContext27(false),'028B4'])||read18(mail,false)!==original||read18(mail,true)!==before)return alert('Draf berubah. Terjemahan belum diterapkan.')
     if(before&&!confirm('Ganti versi Inggris yang sudah ada?'))return
     if(model.retry18)delete model.retry18[key]
     if(job)info23().job284={key:JSON.stringify(subjectTarget27()),value:job}
-    english15=true;source15=original;letter=$('#en15').value;remember18();d.close();renderPage();pageHint()
+    english15=true;source15=original;letter=$('#en15').value;remember18();mark285(key,!manual&&letter===done.map(v=>v||'').join('\n'),letter);sync();d.close();renderPage();pageHint()
    }
  }
  function pending27(result,text,partial){
@@ -366,7 +369,7 @@ function translateLetter15(){
   window.manualDoc27=()=>useManual27(rows,values=>{
    if(values.length!==rows.length)return alert('Lengkapi semua baris tertunda untuk meninjau hasil manual.')
    for(const [row,value] of values)done[row.pos]=value
-   preview27()
+   preview27(true)
   })
  }
  if(!positions.length)return preview27()
@@ -453,6 +456,7 @@ function reverse28(doc=false){
  if(inFlight)return
  if(doc)remember18()
  const mail=isMail,original=model,groups=[],keep=[org,recipient,role,addr,sourceJob,birth,homeAddr,model.profile.hp,model.profile.email,model.profile.link,model.profile.web]
+ let mixed285=false
  const add=(raw,apply)=>{
   const parts=raw.split(/(\r?\n)/),idx=[]
   parts.forEach((v,i)=>{if(v.trim()&&!keep.includes(v.trim())&&v.trim()!==model.profile.nama)idx.push(i)})
@@ -463,6 +467,7 @@ function reverse28(doc=false){
   if(!read18(mail,true).trim())return alert('Isi draf Inggris dahulu.')
   add(read18(mail,true),s=>{english15=false;letter=mail?mailBody27(s):s;remember18()})
  }else titles18.forEach((_,i)=>cells18(i).forEach(({r,k,src})=>{
+  if(src&&r.id28?.[k]?.trim())mixed285=true
   if(src&&!r.id28?.[k]?.trim())add(src,s=>{r.id28??={};r.id28[k]=s})
  }))
  const lines=groups.flatMap(g=>g.idx.length?g.part.text.split('\n'):[])
@@ -510,6 +515,7 @@ function reverse28(doc=false){
     }
     if(doc&&read18(mail,false)&&!confirm('Ganti draf Indonesia yang ada?'))return
     groups.forEach(g=>g.apply(g.result))
+    mark285(doc?docKey18(mail,false):'cv_id',!mixed285&&!res.partial&&groups.every(g=>g.result===g.parts.join('')),doc?letter:undefined)
     if(!doc)lang=0
     sync();d.close();renderPage()
    }
