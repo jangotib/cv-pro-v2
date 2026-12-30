@@ -1,5 +1,9 @@
+// Only explicitly labeled financial amounts are exempt from phone-like digit filtering.
+function amount287(s,replace){
+ return s.replace(/\b(?:Rp\.?|IDR|USD|EUR|GBP)[ \t]*[1-9]\d{0,2}(?:[.,]\d{3}){2,4}(?:[.,]\d{1,2})?(?![\d.,]\d|\w)/gi,replace)
+}
 function spelling285(text,en){
- const map=en?{experiance:'experience',managment:'management',recieve:'receive',responsiblities:'responsibilities',succesful:'successful',proffesional:'professional',maintainance:'maintenance',seperate:'separate',acheived:'achieved',teh:'the',acommodate:'accommodate',enviroment:'environment',developement:'development',sucessfully:'successfully'}:{aktifitas:'aktivitas',analisa:'analisis',karir:'karier',resiko:'risiko',praktek:'praktik',ijin:'izin',mengoprasikan:'mengoperasikan',tanggungjawab:'tanggung jawab',kerjasama:'kerja sama',dikantor:'di kantor',dirumah:'di rumah',diperusahaan:'di perusahaan',kwalitas:'kualitas',efektifitas:'efektivitas',apotik:'apotek',sistim:'sistem',profesionalismee:'profesionalisme'}
+ const map=en?{experiance:'experience',managment:'management',recieve:'receive',responsiblities:'responsibilities',succesful:'successful',proffesional:'professional',maintainance:'maintenance',seperate:'separate',acheived:'achieved',teh:'the',acommodate:'accommodate',enviroment:'environment',developement:'development',sucessfully:'successfully'}:{portoflio:'portofolio',portofollio:'portofolio',restrukturiasi:'restrukturisasi',komersil:'komersial',debiturrr:'debitur',kualtas:'kualitas',menejemen:'manajemen',pengelolaanan:'pengelolaan',aktifitas:'aktivitas',analisa:'analisis',karir:'karier',resiko:'risiko',praktek:'praktik',ijin:'izin',mengoprasikan:'mengoperasikan',tanggungjawab:'tanggung jawab',kerjasama:'kerja sama',dikantor:'di kantor',dirumah:'di rumah',diperusahaan:'di perusahaan',kwalitas:'kualitas',efektifitas:'efektivitas',apotik:'apotek',sistim:'sistem',profesionalismee:'profesionalisme'}
  let result=text.replace(/(?<![\p{L}\d_-])\p{L}+(?![\p{L}\d_-])/gu,w=>{
   const k=w.toLowerCase()
   if(!Object.hasOwn(map,k)||w===w.toUpperCase())return w
@@ -8,11 +12,23 @@ function spelling285(text,en){
  if(!en)result=result.replace(/\b([Dd]i) (lakukan|kelola|gunakan|peroleh|susun|terapkan|buat|berikan|kembangkan)\b/g,'$1$2')
  return result.replace(/\b(the|and|of|to|dan|di|dari|atas|yang|untuk) +\1\b/gi,'$1').replace(/(\p{L}) {2,}(?=\p{L})/gu,'$1 ').replace(/(\p{L}),+(?=\p{L})/gu,'$1, ').replace(/(\p{L}),{2,} /gu,'$1, ')
 }
+// New, close spelling candidates always require individual confirmation.
+function near286(a,b,en){
+ if(typeof a!=='string'||typeof b!=='string'||!/^[A-Z]?[a-z]{4,31}$/.test(a)||!/^[A-Z]?[a-z]{4,31}$/.test(b)||a===b||a[0]!==b[0])return false
+ if(en&&/^(?:s|ed|d|ing|es)$/.test(b.startsWith(a)?b.slice(a.length):a.startsWith(b)?a.slice(b.length):''))return false
+ if(en&&a.replace(/(?:e|ed|ing|s)$/,'')===b.replace(/(?:e|ed|ing|s)$/,''))return false
+ if(!en&&a.replace(/(?:an|kan|i|nya)$/,'')===b.replace(/(?:an|kan|i|nya)$/,''))return false
+ let i=0
+ while(a[i]===b[i])i++
+ if(a.length!==b.length)return a.slice(i+1)===b.slice(i)||b.slice(i+1)===a.slice(i)
+ return a.slice(i+1)===b.slice(i+1)||(a[i]===b[i+1]&&a[i+1]===b[i]&&a.slice(i+2)===b.slice(i+2))
+}
 function safe285(x,en,line){
+ if(/\b(?:[A-Z]{2,}|[a-z]+[A-Z]\w*)\b/.test(x.before+' '+x.after)||/\b(?:monitoring|cross-selling|payroll|trade finance|cash management|relationship manager|kaizen|troubleshooting|management|marketing|sales|accounting|finance|million|billion|juta|miliar|ribu|persen|percent)\b/i.test(x.before))return false
  if(x.category!=='Ejaan'||!x.before||!x.after||/[\d■@<>\[\]_%]/.test(x.before+x.after))return false
  if(/[\p{L}\d_-]/u.test(line[x.start-1]||'')||/[\p{L}\d_-]/u.test(line[x.end]||''))return false
  const pairs=en?{accomodate:'accommodate',sucess:'success',responsibilites:'responsibilities',liason:'liaison',achievment:'achievement',proficent:'proficient',speeling:'spelling',commited:'committed',knowlege:'knowledge',langauge:'language',hospitl:'hospital',mangement:'management',prodcution:'production',reponsible:'responsible'}:{kariernyaa:'kariernya',sekedar:'sekadar',standarisasi:'standardisasi',kreatifitas:'kreativitas',ketrampilan:'keterampilan',terimakasih:'terima kasih',kerjasamanya:'kerja samanya',profesionil:'profesional',kwalifikasi:'kualifikasi',kordinasi:'koordinasi'}
- return x.before!==x.after&&(spelling285(x.before,en)===x.after||Object.hasOwn(pairs,x.before)&&pairs[x.before]===x.after)
+ return near286(x.before,x.after,en)||x.before!==x.after&&(spelling285(x.before,en)===x.after||Object.hasOwn(pairs,x.before)&&pairs[x.before]===x.after)
 }
 // Compact change detector for UI only. Billing and PDF rights remain server-side.
 function stamp285(kind,body){
@@ -108,16 +124,21 @@ function collectProof24(kind){
  const en=kind.endsWith('_en'),cv=kind.startsWith('cv'),mail=kind.startsWith('email')
  const a=model.application23||{},p=model.profile,fields=[],rows=[],refs=[],warnings=[]
  const style27=writingContext27(cv),entries27=[]
- const hidden=[p.nama,p.hp,p.email,p.city,p.link,p.web,a.org,a.recipient,a.addr,a.homeAddr,a.birth,a.role,a.recipient?.replace(/^(ibu|bapak|pak|bu)\s+/i,''),...(a.docs||[]),...Object.values(model.rows).flat().flatMap(r=>[r.school,r.company,r.project,r.issuer,r.city]),'Google Sheets','Google Workspace','Microsoft Excel','Accurate Online','Coretax','e-Faktur','Ortax','PPh','PPN','SAP']
- const names=hidden.filter(x=>typeof x==='string'&&x.trim().length>1).sort((a,b)=>b.length-a.length).map(x=>x.trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&'))
- const locked=new RegExp('(?<![\\p{L}\\d])(?:'+names.join('|')+')(?![\\p{L}\\d])','giu')
- function mask(s,values=new Map()){
+ const hidden=[p.nama,p.hp,p.email,p.city,p.link,p.web,p.birth,p.address,a.recipient,a.addr,a.homeAddr,a.birth,a.recipient?.replace(/^(ibu|bapak|pak|bu)\s+/i,''),...Object.values(model.rows).flat().flatMap(r=>[r.number,r.url])]
+ const literal287=x=>x.trim().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
+ const matcher287=xs=>new RegExp('(?<![\\p{L}\\d])(?:'+(xs.filter(x=>typeof x==='string'&&x.trim().length>1).sort((a,b)=>b.length-a.length).map(literal287).join('|')||'(?!)')+')(?![\\p{L}\\d])','giu')
+ const locked=matcher287(hidden)
+ const official=matcher287([a.org,...Object.values(model.rows).flat().flatMap(r=>[r.school,r.company,r.issuer,r.project]),'Google Sheets','Microsoft Excel','Coretax','Cross-Selling','Monitoring','Cash Management','Payroll','Trade Finance','Relationship Manager'])
+ function mask(s){
   const hide=x=>'■'.repeat(x.length)
-  if(/^(?:location|phone|education|name|address|residence|place and date of birth|tempat, tanggal lahir)\s*:/i.test(s.trim())||/\b(?:Jl\.|Jln\.|RT\s*\d|RW\s*\d|KTP\s*[:#])/i.test(s)||/^(?:subjek|subject|lampiran|perihal|nama|alamat|domisili|telepon|email|pendidikan|tempat|yth\.|dear |kepada|attachments?|enclosures?)\s*[:., ]|^\d+[.)]\s|\b(?:nik|ttl|tanggal lahir|jalan|jl\.|dob)\b/i.test(s.trim()))return hide(s)
-  const redacted=s.replace(/\S+@\S+|(?:https?:\/\/|www\.)\S+|(?:\+?\d[ .()-]*){8,}/gi,hide).replace(locked,hide)
-  // Mask names and private abbreviations first. Fixed widths preserve local offsets.
-  const safe=redacted.replace(/\b[A-Z]{2,}\b/g,(word,i)=>/^(?:ISO|IATF|OHSAS|IEC|SNI|IDR|USD|EUR|GBP|RP)$/.test(word)&&/^\s*\d/.test(redacted.slice(i+word.length))?word:hide(word))
-  return protect28A(safe,values).replace(/[%$€£]/g,hide)
+  if(/^(?:location|phone|name|address|residence|place and date of birth|tempat, tanggal lahir|nama|alamat|domisili|telepon|email|subjek|subject|dear|yth\.|kepada)\s*[:., ]|\b(?:nik|npwp|ktp|ttl|tanggal lahir|dob|paspor|passport|nomor rekening|no\.? rekening|rekening(?=\s*[:\d])|password|kata sandi|rahasia|confidential|jalan|jl\.|jln\.|rt\s*\d|rw\s*\d)\s*[:.\d -]/i.test(s.trim()))return hide(s)
+  const clean=s.replace(locked,hide).replace(/\b(?:lahir|born|birth date|birthdate|tanggal lahir|tanggal kelahiran)\b.*$/gi,hide).replace(/\S+@\S+|(?:https?:\/\/|www\.)\S+|\b\d{1,2}[/-]\d{1,2}[/-]\d{4}\b|\[\[.*?\]\]/gi,hide)
+  const check=amount287(clean,x=>' '.repeat(x.length).replace(/ /g,'~'))
+  return check.replace(/(?:\+?\d[ .()-]*){8,}/g,hide).replace(/~+/g,(v,i)=>clean.slice(i,i+v.length))
+ }
+ function editable287(s){
+  const hide=x=>'■'.repeat(x.length)
+  return s.replace(official,hide).replace(/\b(?:[A-Z]{2,}[A-Z\d/-]*|\w*\d\w*)\b|\b[a-z]+[A-Z]\w*\b|\b\w+(?:[-/]\w+)+\b/g,hide)
  }
  function add(label,code,text,set,original='',stale=false,entry='0-0/Umum'){
   if(typeof text!=='string'||!text.trim())return
@@ -132,7 +153,7 @@ function collectProof24(kind){
    const ref=paired?mask(source[j].trim()):''
    const row=[code,s]
    if(/\p{L}/u.test(ref)&&ref!==s)row.push(ref)
-   rows.push(row);entries27.push(entry);refs.push({f,offset:m.index,values,raw:m[0],original:paired?source[j].trim():''})
+   rows.push(row);entries27.push(entry);refs.push({visible:editable287(s),f,offset:m.index,values,raw:m[0],original:paired?source[j].trim():''})
   }
  }
  if(cv){
@@ -237,7 +258,12 @@ function collectProof24(kind){
     warnings.push(label+' · Periksa istilah “thesis defense”. Apakah sumber menyebut sidang skripsi atau tesis?')
   }
  }
- return {fields,rows,refs,style27,entries27,warnings:[...new Set(warnings)],key:JSON.stringify(['028B5',kind,style27,entries27,fields.map(f=>f.text),rows,warnings,cv?null:[a.org,a.role,a.recipient,a.docs,a.addr,a.birth,a.homeAddr]])}
+ const context287=[]
+ if(cv)for(const i of [2,3,5,6])model.rows[i].forEach((r,n)=>{
+  const label=mask([r.company||r.school||r.issuer||r.project,r.from,r.current?'Present':r.to].filter(Boolean).join(' · ').replace(/\s+/g,' '))
+  if(label&&/\p{L}/u.test(label))context287.push({line:label,entry:entry27(i,n,r)})
+ })
+ return {context287,fields,rows,refs,style27,entries27,warnings:[...new Set(warnings)],key:JSON.stringify(['028B7',context287,kind,style27,entries27,fields.map(f=>f.text),rows,warnings,cv?null:[a.org,a.role,a.recipient,a.docs,a.addr,a.birth,a.homeAddr]])}
 }
 async function fingerprint24(key){
  try{
@@ -255,12 +281,13 @@ async function proof24(kind,next,force=false){
  proofCache24.set(model,cache)
  let src=collectProof24(kind)
  for(const r of src.rows)r.length=2
-  const text=JSON.stringify(src.rows)
+
  const paired=src.rows.some(r=>r[2])
- const previewRows=src.rows.map(([,line,id])=>id?'ID · '+id+'\nEN · '+line:line).join('\n')
+ const offered=src.rows.map((row,i)=>({row,i,entry:src.entries27[i]})).concat(src.context287.map(c=>({row:[14,c.line],i:-1,entry:c.entry})))
+ const previewRows=offered.map(({row,i},n)=>'<label style="display:flex;align-items:flex-start;gap:10px;padding:8px 0"><input type="checkbox" style="width:auto" checked id="send287-'+n+'"><span>'+(i<0?'<b>Konteks saja · </b>':'')+esc(row[1])+'</span></label>').join('')
  const guidance=en?'Spelling dan typo saja. ':'Mengacu pada EYD V dan kata baku KBBI. '
  if(!force&&cache.get(kind)===src.key)return next()
-  let expected=src.key,changes=[],cost=0,quote,done=false
+  let partial287=false,expected=src.key,changes=[],cost=0,quote,done=false
  const current=()=>model===draft&&route===location.hash&&collectProof24(kind).key===expected
  function remember(key){
   cache.set(kind,key)
@@ -275,8 +302,10 @@ async function proof24(kind,next,force=false){
  const fixes=[]
  if(saved?.key!==expected)for(const [i,[code]] of src.rows.entries()){
   const {f,offset}=src.refs[i],raw=f.text.slice(offset).split(/[\r\n]/)[0]
-  const fixed=spelling285(raw,en)
-  if(src.rows[i][1].includes('■')||/https?:|@|www\./i.test(raw))continue
+  // Check visible fragments. Restore private spans from the original, never from AI.
+  const visible=src.refs[i].visible
+  if(visible.length!==raw.length)continue
+  const fixed=visible.replace(/■+|[^■]+/g,(v,pos)=>v.startsWith('■')?raw.slice(pos,pos+v.length):spelling285(v,en))
   if(raw!==fixed)fixes.push({f,offset,raw,fixed})
  }
  window.fix28A=i=>{
@@ -292,7 +321,7 @@ async function proof24(kind,next,force=false){
  function proceed(){
   if(done)return
   if(!current())return show('Dokumen berubah',note('Buka kembali dokumen terbaru.'))
-  if(cache.get(kind)?.key===expected)remember(expected)
+  if(cache.get(kind)?.key===expected&&!partial287)remember(expected)
   done=true;d.close();next()
  }
  const skip=()=>btn(force?'Tutup':mail?'Lewati & Langsung Salin':'Lewati & Langsung Unduh','finishProof24()','')
@@ -300,14 +329,15 @@ async function proof24(kind,next,force=false){
  show(en?'Periksa Ejaan & Typo':'Periksa Ejaan & Kata Baku',
  '<div style="overflow-wrap:anywhere"><b>'+title+'</b><p>'+guidance+'Periksa ejaan, spasi dan tanda baca tanpa menulis ulang kalimat. Anda memilih koreksi yang diterapkan.</p>'+
  src.warnings.filter(w=>/spasi|kata berulang|tanda baca/i.test(w)).map(note).join('')+
- (fixes.length?'<h3>Saran ejaan tanpa kredit</h3><p>Pilih perbaikan sebelum pemeriksaan AI. Teks asli tetap dipakai jika Anda melewati saran.</p>'+fixes.map(({f,raw,fixed},i)=>'<div class=item><b>'+esc(f.label)+'</b><p><del>'+esc(raw)+'</del></p><p>'+esc(fixed)+'</p>'+mini('Terapkan saran','fix28A('+i+')')+'</div>').join(''):'')+
- '<div id=quote24 role=status>Memeriksa saldo…</div><details><summary>Tinjau teks untuk AI</summary><p style="white-space:pre-wrap">'+esc(previewRows)+'</p></details>'+
- '<p>Dengan memilih Periksa, Anda menyetujui pengiriman teks di atas ke penyedia yang tertera. Jenis bagian dan status periode dapat disertakan. Tanda ■ menyamarkan data. Kode dalam kurung siku mewakili angka, persentase, nominal, standar atau kode teknis. Nilai disimpan di perangkat Anda. Periksa kembali data pribadi. Hasil valid tanpa temuan tetap dikenai tarif.</p>'+row('<span id=check24></span>'+skip())+'</div>')
+ (fixes.length?'<h3>Saran ejaan tanpa kredit</h3><p>Pilih perbaikan sebelum pemeriksaan AI. Bagian yang disamarkan tetap dipertahankan. Teks asli tetap dipakai jika Anda melewati saran.</p>'+fixes.map(({f,raw,fixed},i)=>'<div class=item><b>'+esc(f.label)+'</b><p><del>'+esc(raw)+'</del></p><p>'+esc(fixed)+'</p>'+mini('Terapkan saran','fix28A('+i+')')+'</div>').join(''):'')+
+ '<div id=quote24 role=status>Memeriksa saldo…</div><details open><summary>Tinjau data untuk AI</summary><p>Hapus centang baris berisi data pribadi atau rahasia. Baris yang tidak dicentang tetap ada di dokumen.</p><div style="max-height:32vh;overflow:auto">'+previewRows+'</div></details>'+
+ '<p>AI menerima teks terpilih termasuk angka, nominal, istilah teknis, konteks industri dan jenis bagian. Tanda ■ menyamarkan data yang dikenali. Periksa kembali sebelum mengirim. Hasil valid tanpa temuan tetap dikenai tarif.</p>'+row('<span id=check24></span>'+skip())+'</div>')
  const status=$('#quote24'),button=$('#check24')
  if(!auth||!cfg.ai){status.textContent='AI memerlukan akun aktif. Anda tetap bisa melanjutkan.';return}
- if(!src.rows.length||src.rows.length>450||text.length>(cv?20000:8000)){status.textContent='Teks kosong atau melampaui batas pemeriksaan. Silakan lanjut tanpa AI.';return}
+ if(!src.rows.length){status.textContent='Teks kosong atau melampaui batas pemeriksaan. Silakan lanjut tanpa AI.';return}
  if(saved?.key!==expected)api('/selection',{action:'ats',context}).then(q=>{
   if(!status.isConnected||done)return
+  if(!q.proof287){status.textContent='Perbarui Worker ke 028B7 untuk memeriksa ejaan.';return}
   if((paired&&!cv&&!q.pairedDocs27)||(q.context27!==true&&(paired||src.rows.some(r=>r[0]>8)))){status.textContent='Perbarui Worker ke 027D3 untuk pemeriksaan ini. Anda tetap bisa melanjutkan.';return}
   if(q.proof24&&!q.labels?.length){status.textContent='Tidak ada model tersedia. Periksa urutan fitur, kunci dan kuota di Manajemen AI.';return}
   if(!q.proof24||!(q.unlimited?q.cost===0:Number.isInteger(q.cost)&&q.cost>=1&&q.cost<=250))throw Error()
@@ -320,7 +350,12 @@ async function proof24(kind,next,force=false){
  window.runProof24=async()=>{
   if(done||!quote||inFlight||!status.isConnected)return
   if(!current())return show('Dokumen berubah',note('Buka kembali dokumen terbaru.'))
-  const req={id:crypto.randomUUID(),action:'ats',context,text,style27:src.style27,...(cv?{entries27:src.entries27}:{}),consent:true,cost:quote.cost,approved:quote.labels}
+  const selected=offered.filter((o,n)=>$('#send287-'+n)?.checked)
+  if(!selected.some(o=>o.i>=0))return alert('Pilih minimal satu baris teks untuk diperiksa.')
+  partial287=selected.length!==offered.length
+  const payload=JSON.stringify(selected.map(o=>o.row))
+  if(selected.length>450||payload.length>(cv?20000:8000))return alert('Kurangi jumlah baris yang dipilih.')
+  const req={id:crypto.randomUUID(),action:'ats',context,text:payload,style27:src.style27,...(cv?{entries27:selected.map(o=>o.entry)}:{}),consent:true,cost:quote.cost,approved:quote.labels}
   inFlight=req
   show('Memeriksa bahasa',note(title+' · Mohon tunggu. Dokumen belum diubah.')+'<div id=waiting24></div>')
   const waiting=$('#waiting24')
@@ -331,24 +366,29 @@ async function proof24(kind,next,force=false){
     return
    }
    cost=res.cost
-   changes=JSON.parse(res.text).filter(x=>src.rows[x.i]&&safe285(x,en,src.rows[x.i][1])).map(x=>materialize28A(x,src))
+   changes=JSON.parse(res.text).map(x=>({...x,i:selected[x.i]?.i})).filter(x=>src.rows[x.i]&&!src.refs[x.i].visible.slice(x.start,x.end).includes('■')&&safe285(x,en,src.rows[x.i][1])).map(x=>materialize28A(x,src))
    if(changes.some((x,i)=>changes.slice(0,i).some(y=>y.f===x.f&&x.start<y.end&&x.end>y.start)))throw Error('FORMAT')
    if(!waiting.isConnected||!d.open){
-    cache.set(kind,{key:expected,changes,cost})
+    if(!partial287)cache.set(kind,{key:expected,changes,cost})
     return
    }
    review()
   }catch(e){
    const code=e.message
-   const detail=({FORMAT:'AI tidak mengirim koreksi yang dapat dicocokkan dengan aman.',TRUNCATED:'Jawaban AI terpotong.',RATE:'Batas permintaan penyedia tercapai.',LIMIT:'Kuota model atau anggaran harian tercapai.',KEY:'Penyedia menolak kunci atau akses API.',MODEL:'Model tidak tersedia.',NETWORK:'Koneksi Worker ke penyedia gagal atau melewati batas waktu.',PROVIDER:'Penyedia tidak memberi hasil.',UPSTREAM:'Penyedia mengalami gangguan.',HTTP_400:'Model menolak format permintaan.',HTTP_422:'Model menolak parameter pemeriksaan.'})[code]||(/^HTTP_\d{3}$/.test(code)?'Kesalahan layanan penyedia.':'')
+   if(code==='FILTERED'){
+    if(waiting.isConnected&&d.open)show('Tidak ada saran yang bisa diterapkan',note('AI mengirim saran yang tidak dapat diterapkan dengan aman. Teks tidak berubah. Kredit dikembalikan.')+row(btn('Kembali ke pemeriksaan','retry286()')+skip()))
+    window.retry286=()=>{d.close();proof24(kind,next,true)}
+    return
+   }
+   const detail=({FORMAT:'Format jawaban AI tidak dapat dibaca. Teks asli tetap tersimpan.',TRUNCATED:'Jawaban AI terpotong.',RATE:'Batas permintaan penyedia tercapai.',LIMIT:'Kuota model atau anggaran harian tercapai.',KEY:'Penyedia menolak kunci atau akses API.',MODEL:'Model tidak tersedia.',NETWORK:'Koneksi Worker ke penyedia gagal atau melewati batas waktu.',PROVIDER:'Penyedia tidak memberi hasil.',UPSTREAM:'Penyedia mengalami gangguan.',HTTP_400:'Model menolak format permintaan.',HTTP_422:'Model menolak parameter pemeriksaan.'})[code]||(/^HTTP_\d{3}$/.test(code)?'Kesalahan layanan penyedia.':'')
    const msg=detail?detail+' ('+code+') '+(quote.unlimited?'Saldo admin tidak dipotong.':'Kredit dikembalikan.'):({'402':'Saldo tidak cukup.','409':'Tarif atau status berubah. Buka kembali pemeriksaan.','422':'Permintaan ditolak. Periksa isi atau pengaturan model.','503':'Tidak ada model aktif untuk pemeriksaan ini.'})[code]||'Koneksi terputus atau hasil tidak dapat dibaca. Periksa saldo dan riwayat.'
    if(waiting.isConnected&&d.open)show('Pemeriksaan tertunda',note(esc(msg))+skip())
   }finally{if(inFlight===req)inFlight=null}
  }
- const bulk=x=>x.category==='Ejaan'&&
+ const bulk=x=>x.category==='Ejaan'&&spelling285(x.before,en)===x.after&&
    /^\p{L}+$/u.test(x.before)&&/^\p{L}+$/u.test(x.after)
  function review(){
-  cache.set(kind,{key:expected,changes,cost})
+  if(!partial287)cache.set(kind,{key:expected,changes,cost})
   const pending=changes.filter(x=>!x.state)
   const individual=pending.some(x=>!bulk(x))
   const card=x=>{
@@ -359,7 +399,7 @@ async function proof24(kind,next,force=false){
     context=context.slice(0,edit.start-from)+edit.after+context.slice(edit.end-from)
    return '<div class=item style="overflow-wrap:anywhere"><b>'+esc(x.category)+' · '+esc(x.f.label)+'</b>'+(x.source?'<p><small>Sumber Indonesia · '+esc(x.source)+'</small></p>':'')+'<p><del>'+esc(x.before)+'</del> → <strong>'+esc(x.after)+'</strong></p><p>'+esc(x.reason)+'</p><details><summary>Lihat dalam kalimat</summary><p>'+esc(context)+'</p></details>'+row(btn('Terapkan','decide24('+i+',true)')+mini('Abaikan','decide24('+i+',false)'))+'</div>'
   }
-  show('Hasil pemeriksaan',note(title+' · '+cost+' kredit · '+(changes.length?pending.length+' saran tersisa':'Tidak ada saran ejaan yang lolos pemeriksaan.'))+
+  show('Hasil pemeriksaan',note(title+' · '+cost+' kredit · '+(changes.length?pending.length+' saran tersisa':'Tidak ada koreksi ejaan yang disarankan.'))+
    collectProof24(kind).warnings.filter(w=>/spasi|kata berulang|tanda baca/i.test(w)).map(note).join('')+(individual?note('Tinjau saran satu per satu. Hanya koreksi ejaan satu kata yang dapat diterapkan sekaligus.'):'')+pending.map(card).join('')+row((pending.some(bulk)?btn(individual?'Terapkan semua ejaan':'Terapkan Semua','decide24(-1,true)'):'')+btn(end,'finishProof24()','')))
  }
  window.decide24=(i,apply)=>{
