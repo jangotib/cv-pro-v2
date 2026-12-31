@@ -78,17 +78,6 @@ function top23(){
  return '<section class="modes23">'+draft23.bar()+'</section>'
 }
 const flowC=[0,2,1,3,4,5,6,7], groupsC=[[0],[2],[1],[3],[4,5],[6,7]]
-function missingC(){
- const p=model.profile
- return [['nama','Nama lengkap'],['email','Email'],['hp','Nomor telepon']].filter(([k])=>!String(p[k]||'').trim()).map(x=>x[1])
-}
-function warnC(){
- const e=document.getElementById('warningC')
- if(!e)return
- const a=missingC()
- e.hidden=!a.length
- e.textContent=a.length?'Belum lengkap · '+a.join(', ')+'. Anda bisa melengkapinya nanti.':'';if(englishSource28()&&lang)e.textContent=uiC2(e.textContent)
-}
 document.addEventListener('input',warnC)
 function move23(n){
  if(n===8)return go('paket')
@@ -130,12 +119,12 @@ function step23(){
  const icons=['M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2','M3 7h18v13H3zM8 7V4h8v3M3 12h18M12 11v3','M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v8','M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z','M4 4h16v16H4zM12 8v8M8 12h8','M5 2h10l4 4v16H5zM8 13l3 3 5-6']
  const nav=groupsC.map((a,i)=>'<button '+(i===g?'aria-current="step"':'')+' onclick="move23('+(i===g?tab:a[0])+')"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg>'+labels[i]+(a.some(t=>flags[t])?' ⚠':'')+'</button>').join('')
  const sub=g<4?'':row(groupsC[g].map(t=>btn(['Organisasi & proyek','Sertifikasi','Ringkasan','Pratinjau'][t-4],'move23('+t+')',tab===t?'blue':'')).join(''))
- const a=missingC()
- return '<section class="progress23" id="step23" tabindex="-1"><b>Langkah '+(g+1)+' dari 6 · '+steps[tab]+'</b><progress max="6" value="'+(g+1)+'" aria-label="Tahap"></progress><div class="quickC">'+nav+'</div><div role="status" id="warningC" '+(!a.length||(!tab&&!model.profile.nama&&!model.profile.email&&!model.profile.hp)?'hidden':'')+'>Belum lengkap · '+a.join(', ')+'. Anda bisa melengkapinya nanti.</div></section>'+
+
+ return '<section class="progress23" id="step23" tabindex="-1"><b>Langkah '+(g+1)+' dari 6 · '+steps[tab]+'</b><progress max="6" value="'+(g+1)+'" aria-label="Tahap"></progress><div class="quickC">'+nav+'</div><div role="status" id="warningC" hidden></div></section>'+
  split(panel(sub+'<h3>'+steps[tab]+'</h3>'+(flags[tab]?note(flags[tab]):'')+body23()+navigation23()),preview())
 }
 function fields23(fields,r,i=0,first=''){
- const optional=['team','contract','mode','grade','link','web','url','number']
+ const optional=['team','contract','mode','grade','url','number']
  const group=xs=>xs.length?'<div class="fields">'+xs.map(f=>control(f,i)).join('')+'</div>':''
  if(manual23)return first+group(fields)
  const extra=fields.filter(f=>optional.includes(f[0]))
@@ -418,4 +407,87 @@ function localizeC2(){
  W.querySelectorAll('input,textarea,progress').forEach(el=>{
   for(const a of ['placeholder','aria-label'])if(el.hasAttribute(a))el.setAttribute(a,uiC2(el.getAttribute(a)))
  })
+}
+const simC3=['A','A Umum','B I','B I Umum','B II','B II Umum','C','C I','C II','D','D I']
+function licencesC3(){
+ const list=model.pref21?.sim
+ return '<fieldset class="simC3"><legend>'+tr('Golongan SIM (opsional)','Indonesian driving licence classes (optional)')+'</legend><small>'+tr('Pilih semua yang ingin ditampilkan di CV.','Select the classes to show on your CV.')+'</small><div>'+simC3.map((s,i)=>'<label><input type="checkbox" onchange="changeSIMC3(this)" value="'+i+'" '+(Array.isArray(list)&&list.includes(s)?'checked':'')+'>SIM '+s+'</label>').join('')+'</div></fieldset>'
+}
+function changeSIMC3(el){
+ const pref=model.pref21??={}
+ pref.sim=Array.from(el.closest('fieldset').querySelectorAll(':checked'),x=>simC3[x.value])
+ if(!pref.sim.length)delete pref.sim
+ refresh()
+}
+function reqC3(t,r){
+ return [['nama','email','hp'],['school','degree'],['company','position','from',...(r.current?[]:['to'])],['skill'],['project'],['cert']][t]||[]
+}
+function periodC3(i,key,title){
+ const r=at(i),id='input23-'+tab+'-'+i+'-'+key,ending=key==='to',life=tab===5
+ const hidden=ending&&(life?r.to==='lifetime':r.current)
+ const label=title+(reqC3(tab,r).includes(key)?tr(' (Wajib)',' (Required)'):'')
+ const check=!ending?'':'<label class="tick"><input type="checkbox" '+(hidden?'checked ':'')+'onchange="'+(life?'setValidity283('+i+',this.checked)':"updateRecord(this,"+i+",'current')")+'">'+(life?tr('Berlaku seumur hidup','Valid for life'):tab===1?tr('Masih belajar','Currently studying'):tab===2?tr('Masih bekerja di sini','I currently work here'):tr('Masih aktif','Ongoing'))+'</label>'
+ const [year,mo]=String(r[key]||'').split('-')
+ const max=new Date().getFullYear()+(ending?30:0)
+ const years=Array.from({length:max-1899},(_,n)=>String(max-n))
+ if(/^\d{4}$/.test(year)&&!years.includes(year))years.unshift(year)
+ const months=tr('Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des','Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec').split(' ')
+ const select=(y,name,opts)=>'<select id="'+id+(y?'':'-mo')+'" aria-label="'+esc(label+' · '+name)+'" '+(!y&&!year?'disabled ':'')+'onchange="changePeriodC3('+i+',\''+key+'\')"><option value="">'+name+'</option>'+opts.map((s,n)=>{const v=y?s:String(n+1).padStart(2,'0');return '<option value="'+v+'" '+(v===(y?year:mo)?'selected':'')+'>'+s+'</option>'}).join('')+'</select>'
+ return '<div class="periodC3"><strong>'+esc(label)+'</strong>'+check+(hidden?'':'<div>'+select(true,tr('Tahun','Year'),years)+select(false,tr('Bulan','Month'),months)+'</div>')+'</div>'
+}
+function changePeriodC3(i,k){
+ const id='input23-'+tab+'-'+i+'-'+k,y=document.getElementById(id),m=document.getElementById(id+'-mo')
+ m.disabled=!y.value
+ if(!y.value)m.value=''
+ at(i)[k]=y.value+(m.value?'-'+m.value:'')
+ fold23(i);refresh();warnC()
+}
+function checkC3(){
+ const en=englishSource28(),issues=[],used=new Set()
+ const labels={nama:['Nama lengkap','Full name'],hp:['Nomor telepon','Phone'],email:['Email','Email'],school:['Sekolah','School'],degree:['Jenjang','Degree'],position:['Jabatan','Job title'],company:['Perusahaan','Company'],from:['Mulai','Start'],to:['Selesai','End'],skill:['Keahlian','Skill'],project:['Proyek atau organisasi','Project or organization'],cert:['Sertifikasi','Certificate']}
+ const word=(a,b)=>en?b:a
+ for(const t of [0,2,1,3,4,5]){
+  const entries=t?model.rows[t+1]:[model.profile]
+  entries.forEach((r,i)=>{
+   if(t&&!Object.entries(r).some(([k,v])=>!['category','kind','en18','id28'].includes(k)&&(v===true||typeof v==='string'&&v.trim())))return
+   used.add(t)
+   const add=(key,title)=>issues.push({t,i,key,title:(t?word(steps[t],['','Education','Experience','Skills','Projects','Certificates'][t])+' '+(i+1)+' · ':'')+title})
+   for(const k of reqC3(t,r))if(!String(r[k]||'').trim())add(k,labels[k][+en])
+   if(!t&&r.email?.trim()&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email.trim()))add('email',word('Periksa email','Check email'))
+   if(!t&&r.hp?.trim()&&(!/^[+\d ().-]+$/.test(r.hp.trim())||!/^\d{6,15}$/.test(r.hp.replace(/\D/g,''))))add('hp',word('Periksa nomor telepon','Check phone number'))
+   if(r.from&&r.to&&r.to!=='lifetime'&&!r.current&&r.from.slice(0,Math.min(r.from.length,r.to.length))>r.to)add('to',word('Tanggal akhir mendahului awal','End precedes start'))
+   if(t===2&&r.from&&r.from>new Date().toISOString().slice(0,7))add('from',word('Periksa tanggal mulai di masa depan','Check future start date'))
+  })
+ }
+ if(model.summary?.trim())used.add(6)
+ return {issues,used}
+}
+function warnC(){
+ const e=document.getElementById('warningC')
+ if(!e)return
+ const {issues,used}=checkC3(),en=englishSource28()
+ document.querySelectorAll('.quickC button').forEach((b,j)=>{
+  const group=groupsC[j],count=issues.filter(x=>group.includes(x.t)).length
+  b.dataset.mark=count?'!':group.some(t=>used.has(t))?'✓':''
+  b.setAttribute('aria-label',b.textContent+(count?' · '+count+(en?' to review':' perlu diperiksa'):b.dataset.mark?(en?' · Filled':' · Terisi'):''))
+ })
+ const list=tab>=6?issues:issues.filter(x=>x.t===tab)
+ e.hidden=!list.length&&tab<6
+ e.replaceChildren()
+ if(!list.length){if(tab>=6)e.textContent=en?'No missing required fields.':'Kolom wajib sudah lengkap.';return}
+ e.append(en?'Review these fields when ready. You can continue.':'Periksa saat siap. Anda tetap bisa melanjutkan.')
+ const links=document.createElement('div')
+ for(const item of list){
+  const b=document.createElement('button')
+  b.type='button';b.textContent=item.title
+  b.onclick=()=>{
+   const {t,i,key}=item
+   if(t)folded23.set(model.rows[t+1][i],true)
+   move23(t)
+   const field=document.getElementById('input23-'+t+'-'+i+'-'+key)
+   if(field){field.closest('details')?.setAttribute('open','');field.focus({preventScroll:true});field.scrollIntoView({block:'center'})}
+  }
+  links.append(b)
+ }
+ e.append(links)
 }
