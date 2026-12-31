@@ -1,5 +1,5 @@
 let direct20B=null
-function importer(){return split(panel('<h3>Impor CV</h3><input type=file id=uploadCV accept=".pdf,.docx,.jpg,.jpeg,.png" onchange="extractCV(this.files[0])"><p id=msg>PDF, DOCX, JPG atau PNG hingga 5 MB. Untuk hasil pindai gunakan OCR lokal.</p><button class="btn" id=scan onclick="scanCV()">Baca dengan OCR · Gratis</button>'+resumeTools()),panel('<details open id=source20><summary>Tempel atau koreksi sumber CV</summary><label>Teks sumber<textarea style="min-height:88px" id=raw oninput="inspectImport()"></textarea></label></details><div id=importReview aria-live=polite></div>'+row(btn('Isi editor dari teks · Gratis','applyText()')+btn('Kenali bagian dengan AI · cek tarif','prepareImportAI()','')+btn('Perbaiki manual',"document.getElementById('source20').open=true;document.getElementById('raw').focus()",''))+note('Periksa nama, tanggal, dan pembagian entri di editor. Format dua kolom dapat terbaca tidak berurutan.')))}
+function importer(){return (importC2?note('Bahasa CV yang dipilih · '+(importC2==='en'?'English':'Indonesia')):'')+split(panel('<h3>Impor CV</h3><input type=file id=uploadCV accept=".pdf,.docx,.jpg,.jpeg,.png" onchange="extractCV(this.files[0])"><p id=msg>PDF, DOCX, JPG atau PNG hingga 5 MB. Untuk hasil pindai gunakan OCR lokal.</p><button class="btn" id=scan onclick="scanCV()">Baca dengan OCR · Gratis</button>'+resumeTools()),panel('<details open id=source20><summary>Tempel atau koreksi sumber CV</summary><label>Teks sumber<textarea style="min-height:88px" id=raw oninput="inspectImport()"></textarea></label></details><div id=importReview aria-live=polite></div>'+row(btn('Isi editor dari teks · Gratis','applyText()')+btn('Kenali bagian dengan AI · cek tarif','prepareImportAI()','')+btn('Perbaiki manual',"document.getElementById('source20').open=true;document.getElementById('raw').focus()",''))+note('Periksa nama, tanggal, dan pembagian entri di editor. Format dua kolom dapat terbaca tidak berurutan.')))}
 async function extractCV(file){
  if(!file)return
  direct20B=null
@@ -617,8 +617,9 @@ function resumeEditor21(input){
  return m
 }
 let reviewedG
-function commitResume21(next,english=document.getElementById('localLangG')?document.getElementById('localLangG').value==='en':detectSource28(next)){
- cleanG(next)
+function commitResume21(next,english=document.getElementById('localLangG')?document.getElementById('localLangG').value==='en':(importC2?importC2==='en':detectSource28(next)),approved=false){
+ if(!approved&&english!==detectSource28(next)){window.acceptLangC2=()=>{d.close();commitResume21(next,english,true)};return show('Periksa bahasa CV',note('Hasil deteksi berbeda. Tetap gunakan '+(english?'English':'Bahasa Indonesia')+' tanpa menerjemahkan isi?')+row(mini('Kembali','d.close()')+btn('Gunakan pilihan saya','acceptLangC2()')))}
+ importC2='';cleanG(next)
  reviewedG=next
  const result=flatten(next)
  model=next;data=result;active=pending=null;tab=0;review=false;lang=0
@@ -734,7 +735,10 @@ function detectSource28(m){
  return en>=2&&en>indo*2
 }
 function languageG(m,id){
- return '<label>Bahasa isi CV · periksa hasil deteksi<select id="'+id+'"><option value="id">Indonesia / campuran</option><option value="en" '+(detectSource28(m)?'selected':'')+'>English</option></select></label><small>English memakai isi asli tanpa biaya terjemahan. Pilihan Indonesia tidak menerjemahkan isi.</small>'
+ const detected=detectSource28(m)?'en':'id'
+ const selected=importC2||detected
+ const conflict=selected!==detected
+ return (conflict?note('Bahasa terdeteksi mungkin berbeda ('+(detected==='en'?'Inggris':'Indonesia atau campuran')+'). Periksa pilihan sebelum melanjutkan.'):'')+'<label>Bahasa asli CV<select id="'+id+'" onchange="importC2=this.value"><option value="id">Indonesia / campuran</option><option value="en" '+(selected==='en'?'selected':'')+'>English</option></select></label><small>Pilihan ini mengatur editor tanpa menerjemahkan isi.</small>'
 }
 // Only reconstruct a group when all its contents match a source line in order.
 function sourceGroups24(lines){

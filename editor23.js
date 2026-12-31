@@ -14,7 +14,7 @@ const draft23=(()=>{
  }
  function status(){
   const el=document.getElementById('status23')
-  if(el)el.textContent=state()
+  if(el)el.textContent=englishSource28()&&lang?uiC2(state()):state()
  }
  function write(force=false){
   if(!ready||paused||pendingCopy||(!force&&!error&&previous===data[10]))return
@@ -63,7 +63,7 @@ const draft23=(()=>{
  function bar(){
   return '<div class="save23"><span id="status23" role="status">'+esc(state())+'</span>'+
    (pendingCopy?mini('Pulihkan','draft23.resume()'):'')+
-   '<details><summary>Kelola draf</summary><div>Salinan CV dan foto disimpan sementara di tab ini. Muat ulang lalu pilih Pulihkan. Sebelum menutup tab, simpan ke akun. Hapus salinan di perangkat bersama.'+
+   '<details><summary>Kelola draf</summary>'+mini('Bahasa dokumen','changeC2()')+'<div>Salinan CV dan foto disimpan sementara di tab ini. Muat ulang lalu pilih Pulihkan. Sebelum menutup tab, simpan ke akun. Hapus salinan di perangkat bersama.'+
    row((paused||pendingCopy||error?mini(pendingCopy?'Gunakan isi sekarang':'Aktifkan simpan otomatis','draft23.enable()'):'')+(!paused?mini('Hapus draf lokal','draft23.remove()'):'')+mini('Simpan ke akun',"login('akun')"))+'</div></details></div>'
  }
  return {init,reconnect,loginState,write,clear,resume,remove,enable,bar,remember(){if(time)write(true)}}
@@ -87,7 +87,7 @@ function warnC(){
  if(!e)return
  const a=missingC()
  e.hidden=!a.length
- e.textContent=a.length?'Belum lengkap · '+a.join(', ')+'. Anda bisa melengkapinya nanti.':''
+ e.textContent=a.length?'Belum lengkap · '+a.join(', ')+'. Anda bisa melengkapinya nanti.':'';if(englishSource28()&&lang)e.textContent=uiC2(e.textContent)
 }
 document.addEventListener('input',warnC)
 function move23(n){
@@ -107,7 +107,9 @@ function full23(){
  modal.setAttribute('aria-label','Pratinjau CV')
  modal.innerHTML='<div class="head23"><strong>'+esc(titles[idx])+' · '+(lang?'EN':'ID')+'</strong><button class=mini aria-pressed="false">Perbesar</button><button class=mini>Tutup</button></div><div class=scroll23><div class=pages23>'+paper()+'</div></div>'
  const [zoom,close]=modal.querySelectorAll('button')
- zoom.onclick=()=>{const big=modal.classList.toggle('zoom23');zoom.textContent=big?'Perkecil':'Perbesar';zoom.setAttribute('aria-pressed',big)}
+ const en=englishSource28()&&lang
+ if(en){modal.setAttribute('aria-label','CV preview');zoom.textContent='Zoom in';close.textContent='Close'}
+ zoom.onclick=()=>{const big=modal.classList.toggle('zoom23');zoom.textContent=en?(big?'Zoom out':'Zoom in'):(big?'Perkecil':'Perbesar');zoom.setAttribute('aria-pressed',big)}
  close.onclick=()=>modal.close()
  modal.onclose=()=>modal.remove()
  document.body.append(modal);modal.showModal()
@@ -272,4 +274,148 @@ function tools23A(i,key){
  const rewrite=key!=='skill'?ai('Rekomendasi Penulisan Ulang',"assist("+i+",'"+key+"')"):''
  const second=key==='summary'?ai('Sesuaikan CV dengan Lowongan',"assist(0,'summary',true)"):ai('Saran Ide',"assist("+i+",'"+key+"',false,true)")
  return '<div class="tools23a">'+rewrite+second+'</div>'
+}
+
+let importC2='', renderingC2=false
+function startC2(uploading){
+ if(inFlight)return
+ const filled=active||Object.values(model.profile).some(Boolean)||model.summary||model.photo||model.vacancy||Object.values(model.rows).flat().some(r=>Object.values(r).some(Boolean))||model.english&&Object.values(model.english).some(Boolean)
+ show(uploading?'Apa bahasa CV lama Anda?':'Pilih bahasa CV Anda',
+ '<p>'+(uploading?'Periksa kembali bahasa setelah berkas dibaca.':'Bahasa editor mengikuti pilihan ini. Tidak ada biaya terjemahan.')+'</p>'+
+ '<div style="display:grid;gap:12px">'+btn('Bahasa Indonesia','chooseC2(false)')+btn('English','chooseC2(true)','')+mini('Batal','d.close()')+'</div>')
+ const draft=model
+ window.chooseC2=en=>{
+  if(inFlight||draft!==model)return
+  if(uploading){importC2=en?'en':'id';d.close();if(location.hash==='#impor')renderPage();else go('impor');return}
+  const begin=()=>{
+   if(inFlight||draft!==model)return
+   d.close();active=pending=reviewedG=null;review=false;tab=idx=plan=0
+   model=createModel(0,false);lang=+en;model.source28=en?'en':'id';owner18=null;sync()
+   if(location.hash==='#editor')renderPage();else go('editor')
+  }
+  if(!filled)return begin()
+  window.newC2=begin
+  show('Mulai CV baru?',note('Isi editor saat ini akan diganti. Simpan perubahan ke akun terlebih dahulu jika masih diperlukan.')+row(btn('Batal','d.close()','')+btn('Mulai CV baru','newC2()')))
+ }
+}
+function changeC2(){
+ show('Bahasa dokumen / Document language',sourceBar28()+mini('Tutup / Close','d.close()'))
+}
+function editEN2(i,n,k){
+ const m=model,r=rows18(i)[n],before=r[k]||''
+ show('Edit teks Inggris',note('Perubahan disimpan di CV Inggris. Periksa kembali teks Indonesia setelah menyimpan.')+'<textarea id="editEN2" style="width:100%;min-height:160px">'+esc(before)+'</textarea>'+row(mini('Batal','d.close()')+btn('Simpan perubahan','saveEN2()')))
+ window.saveEN2=()=>{
+  const value=$('#editEN2').value.trim()
+  if(!value)return $('#editEN2').focus()
+  if(m!==model||inFlight||r!==rows18(i)[n]||before!==(r[k]||''))return d.close()
+  if(value!==before){r[k]=value;if(m.translated285)delete m.translated285.cv_id;sync()}
+  d.close();redraw()
+ }
+}
+const dictionaryC2=new Map(`Periksa nama dan email.|Check your name and email.
+Nama institusi belum ditemukan. Isi jika tersedia.|Institution name missing. Add it if available.
+Periksa jabatan, perusahaan dan periode.|Check your job title, employer and dates.
+Editor CV|CV editor
+Unggah CV|Upload CV
+Pratinjau|Preview
+Simpan ke akun|Save to account
+Kelola draf|Manage draft
+Pulihkan|Restore
+Bahasa dokumen|Document language
+Hapus draf lokal|Delete local draft
+Aktifkan simpan otomatis|Enable autosave
+Gunakan isi sekarang|Use current draft
+Salinan CV dan foto disimpan sementara di tab ini. Muat ulang lalu pilih Pulihkan. Sebelum menutup tab, simpan ke akun. Hapus salinan di perangkat bersama.|This tab temporarily stores your CV and photo. Reload and select Restore to recover your work. Save to your account before closing this tab. Delete local copies on shared devices.
+Otomatis tersimpan di tab ini|Autosaved in this tab
+Draf lama tersedia · Simpan otomatis dijeda|Previous draft available · Autosave paused
+Simpan otomatis nonaktif|Autosave off
+Gagal menyimpan di tab. Simpan ke akun.|Could not save locally. Save to your account.
+Pribadi|Personal
+Data pribadi|Personal details
+Pengalaman|Experience
+Pengalaman kerja|Work experience
+Pendidikan|Education
+Keahlian|Skills
+Tambahan|More
+Hasil|Review
+Organisasi & proyek|Organizations & projects
+Sertifikasi|Certifications
+Ringkasan|Summary
+Profil singkat|Professional summary
+Detail tambahan|More details
+Data tambahan jika diminta|Additional personal details
+Tampilkan di CV dan PDF|Show on CV and PDF
+Isi hanya sesuai permintaan. Menonaktifkan akan menghapus isian tambahan pada draf ini.|Only provide these details if requested. Turning this off clears them from this draft.
+Tanpa data lahir|No birth information
+Usia saja|Age only
+Tahun lahir|Year of birth
+Tempat dan tanggal lahir|Place and date of birth
+Isian|Details
+Status (opsional)|Status (optional)
+Template ini tanpa foto. Pilih Fresh Graduate Formal untuk memakai foto.|This template has no photo. Select Fresh Graduate Formal to include one.
+Foto opsional · Atur foto setelah memilih berkas|Optional photo · Adjust after selecting a file
+Hapus foto|Remove photo
+Kosongkan|Clear CV
+Pilih|Select
+Profesi|Professional degree
+Sertifikat|Certificate
+Lainnya|Other
+Hapus|Remove
+↑ Naik|↑ Move up
+↓ Turun|↓ Move down
+Masih belajar|Currently studying
+Masih bekerja di sini|I currently work here
+Masih aktif|Ongoing
+Berlaku seumur hidup|Valid for life
+Jenis pengalaman|Experience type
+Pilih jenis|Select type
+Organisasi|Organization
+Proyek|Project
+Tuliskan masalah, peran pribadi, alat, hasil nyata dan tautan jika ada.|Describe the problem, your role, tools and results. Include a link if available.
+Jelaskan peran, koordinasi, skala kegiatan dan perubahan yang terukur.|Describe your role, coordination, scope and measurable impact.
+Periksa tanggal akhir. Periode terbalik.|Check the end date. It comes before the start date.
+✦ Rekomendasi Penulisan Ulang|✦ Rewrite suggestions
+✦ Saran Ide|✦ Suggest ideas
+✦ Sesuaikan CV dengan Lowongan|✦ Tailor CV to job
+Tes Bahasa Inggris|English proficiency test
+Ringkasan disusun setelah riwayat lengkap. Tampil di bagian atas CV.|Complete your work history first. Your summary appears at the top of your CV.
+Lowongan tujuan · untuk penyesuaian profil|Target job description
+Tempel deskripsi lowongan|Paste the job description
+Tuliskan ringkasan Anda|Write your summary
+Paket|Plan
+Gratis|Free
+Periksa isi dan semua halaman sebelum memilih paket.|Review all pages before selecting a plan.
+Terjemahkan ke Indonesia|Translate into Indonesian
+Cek ATS|ATS check
+Surat & Email|Cover letter & email
+← Kembali|← Back
+Lanjut →|Continue →
+Paket →|Plans →
+Periksa ejaan|Check spelling
+Ganti template →|Change template →
+Nama lengkap hanya bisa diganti satu kali.|Your full name can only be changed once.
+Revisi nama lengkap|Correct full name
+Komunitas Data|Data Community
+Posisi langkah|Current step
+Nama terkunci|Locked name
+Unduh CV Indonesia (PDF)|Download Indonesian CV (PDF)
+Unduh CV Inggris (PDF)|Download English CV (PDF)
+Unduh Surat Indonesia (PDF)|Download Indonesian letter (PDF)
+Unduh Surat Inggris (PDF)|Download English letter (PDF)`.split('\n').map(x=>x.split('|')))
+function uiC2(s){
+ if(s.startsWith('Langkah ')){const [a,b]=s.split(' · ');return a.replace('Langkah','Step').replace(' dari ',' of ')+' · '+uiC2(b)}
+ if(s.startsWith('Belum lengkap ·'))return s.replace('Belum lengkap','Missing').replace('Nama lengkap','Full name').replace('Nomor telepon','Phone').replace('Anda bisa melengkapinya nanti.','You can complete these later.')
+ return dictionaryC2.get(s)??s.replace(' (Wajib)',' (Required)').replace(/^\+ Tambah /,'+ Add ').replace(/^Tersimpan di tab ini/,'Saved in this tab').replace(' · Tanpa cap air',' · No watermark').replace(' · Dengan cap air',' · Watermarked').replace(/^Warna · Asli/,'Color · Original').replace(/^Organisasi atau proyek /,'Organization or project ').replace(/^Proyek /,'Project ').replace(/^Organisasi /,'Organization ')
+}
+function localizeC2(){
+ const walker=document.createTreeWalker(W,NodeFilter.SHOW_TEXT)
+ while(walker.nextNode()){
+  const node=walker.currentNode,p=node.parentElement
+  if(p.closest('textarea,svg,#live,.fold23>summary,script,style'))continue
+  const original=node.data.trim(),translated=uiC2(original)
+  if(original!==translated)node.data=node.data.replace(original,()=>translated)
+ }
+ W.querySelectorAll('input,textarea,progress').forEach(el=>{
+  for(const a of ['placeholder','aria-label'])if(el.hasAttribute(a))el.setAttribute(a,uiC2(el.getAttribute(a)))
+ })
 }

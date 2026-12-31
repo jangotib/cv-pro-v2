@@ -433,7 +433,7 @@ function translateLetter15(){
 // 028B. The primary editor stores the original text. Translations belong to the same row.
 function englishSource28(){return model?.source28==='en'}
 function sourceBar28(){
- return '<label>Bahasa penulisan CV<select id="writing28" onchange="source28(this.value)"><option value="id">Bahasa Indonesia</option><option value="en" '+(englishSource28()?'selected':'')+'>English</option></select></label><small>Pilih bahasa teks asli. Untuk melihat versi lain gunakan tombol bahasa di pratinjau. Nama, institusi, tanggal dan susunan entri digunakan bersama.</small>'
+ return '<label>Bahasa penulisan CV<select id="writing28" onchange="d.close();source28(this.value)"><option value="id">Bahasa Indonesia</option><option value="en" '+(englishSource28()?'selected':'')+'>English</option></select></label><small>Pilih bahasa teks asli. Untuk melihat versi lain gunakan tombol bahasa di pratinjau. Nama, institusi, tanggal dan susunan entri digunakan bersama.</small>'
 }
 function source28(next){
  if(inFlight||titles18.some((_,i)=>legacy18(i))){renderPage();return alert('Selesaikan proses atau simpan salinan versi lama sebelum mengganti bahasa sumber.')}
@@ -468,7 +468,7 @@ function changeID28(i,n,k,s){
 }
 function idEditor28(){
  const inputs=titles18.map((label,i)=>cells18(i).filter(c=>c.src||c.r.id28?.[c.k]).map(({r,k,n,src})=>
- '<label>'+esc(names18[k])+' · '+(n+1)+'<small style="display:block;white-space:pre-wrap">'+esc(src)+'</small><textarea style="width:100%" oninput="changeID28('+i+','+n+',\''+k+'\',this.value)">'+esc(r.id28?.[k]||'')+'</textarea></label>').join('')).join('')
+ '<label>'+esc(names18[k])+' · '+(n+1) +mini('Edit teks Inggris',"editEN2("+i+","+n+",'"+k+"')")+'<small style="display:block;white-space:pre-wrap">'+esc(src)+'</small><textarea style="width:100%" oninput="changeID28('+i+','+n+',\''+k+'\',this.value)">'+esc(r.id28?.[k]||'')+'</textarea></label>').join('')).join('')
  return split(panel('<h3>CV Bahasa Indonesia</h3>'+note('Lengkapi kolom kosong atau terjemahkan dengan AI. Periksa kembali terjemahan jika sumber diubah.')+row(btn('Terjemahkan bagian kosong','reverse28()')+btn('Kembali ke English','open18()',''))+inputs+btn('Simpan draf',"login('akun')")),preview())
 }
 function idValue28(v){
