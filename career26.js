@@ -15,9 +15,7 @@ const career26=(()=>{
  let sequence=0
  function extract(m){
   const history=[m.summary,...[3,2,4,5,6].map(s=>(m.rows[s]||[]).map(r=>formatRecord({...r,number:'',city:'',url:''},s,'idn')).filter(Boolean).join('\n'))].filter(Boolean).join('\n\n').trim()
-  const jobs=(m.rows[3]||[]).filter(r=>r.position?.trim()).sort((a,b)=>Number(!!b.current)-Number(!!a.current)||String(b.to||b.from||'').localeCompare(String(a.to||a.from||'')))
-  const target=m.profile?.roleidn?.trim()||m.profile?.roleen?.trim()||jobs[0]?.position||''
-  return {target:target.slice(0,100),industry:m.pref21?.industry||'',cv:history}
+  return {target:'',industry:m.pref21?.industry||'',cv:history}
  }
  async function init(selected){
   const ticket=++sequence

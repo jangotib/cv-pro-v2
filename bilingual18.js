@@ -39,9 +39,9 @@ function language282(text,explicit=false){
  }).join('')
 }
 // English entries travel with the source row, including when rows move.
-const titles18=['Job title','Professional summary','Education','Work experience','Skills','Organizations & Projects','Certifications']
+const titles18=['Professional Title','Professional summary','Education','Work experience','Skills','Organizations & Projects','Certifications']
 const keys18=[['roleidn'],['summary'],['major','note'],['position','team','note','result'],['skill'],['position','note'],['cert']]
-const names18={roleidn:'Job title',summary:'Professional summary',major:'Field of study',position:'Position',team:'Department',skill:'Skill',cert:'Certificate',result:'Achievements',note:'Description'}
+const names18={roleidn:'Professional Title',summary:'Professional summary',major:'Field of study',position:'Position',team:'Department',skill:'Skill',cert:'Certificate',result:'Achievements',note:'Description'}
 function rows18(i){return i===0?[model.profile]:i===1?[model]:model.rows[i]}
 function legacy18(i){return model.english?.[i]?.trim()&&!model.fields18?.[i]}
 function field18(r,k){
@@ -70,7 +70,38 @@ function build18(i){
  })
  return i<2?rows[0][keys18[i][0]]:rows.map(r=>formatRecord(r,i,'en')).filter(Boolean).join('\n\n')
 }
+// Convert only the active draft. Keep the importer schema and opaque legacy sections intact.
+function mergeJobsC4(m){
+ const join=items=>items.filter(Boolean).join('\n')
+ for(const r of m?.rows?.[3]||[]){
+  if(!r.result&&!r.id28?.result&&!r.en18?.result)continue
+  const src=[r.note||'',r.result||'']
+  if(r.en18?.note||r.en18?.result){
+   const cells=[r.en18.note,r.en18.result]
+   const parts=src.map((v,i)=>v.trim().split(/\n+/).filter(Boolean).map(s=>s.trim()))
+   const pairs=parts.map((lines,i)=>lines.map((line,n)=>{
+    const old=cells[i]?.lines?.[n]
+    return old?.[0]===line?old:[line,'']
+   }))
+   if(cells.some(c=>c?.manual)){
+    const text=join(cells.map((c,i)=>c?.manual?c.text:pairs[i].map(p=>p[1]).join('\n')))
+    const partial=cells.some((c,i)=>c?.manual?src[i].trim()&&!c.text?.trim():pairs[i].some(p=>!p[1]))
+    const stale=cells.some((c,i)=>c?.manual?c.src!==src[i].trim():pairs[i].some(p=>!p[1]))
+    r.en18.note={manual:true,text,partial,src:stale?null:join(src).trim()}
+   }else r.en18.note={lines:pairs.flat()}
+   delete r.en18.result
+  }
+  if(m.source28==='en'&&src.some((s,i)=>s.trim()&&!r.id28?.[['note','result'][i]]?.trim())&&(r.id28?.note||r.id28?.result))r.reviewIDC4=true
+  if(r.id28?.result){
+   r.id28.note=join([r.id28.note,r.id28.result])
+   delete r.id28.result
+  }
+  r.note=join(src)
+  delete r.result
+ }
+}
 function sync18(){
+ mergeJobsC4(model)
  if(englishSource28())titles18.forEach((_,i)=>activate18(i))
  if(model?.english?.[4]&&legacy18(4))model.english[4]=language282(model.english[4])
  if(!model?.fields18?.[4]&&!legacy18(4)&&model?.rows?.[4]?.some(r=>r.skill)&&model.rows[4].every(r=>!r.skill||field18(r,'skill').text.trim()))activate18(4)
@@ -80,7 +111,7 @@ function sync18(){
  titles18.forEach((name,i)=>{
   if(!model.fields18[i])return
   model.english[i]=build18(i)
-  if(cells18(i).some(c=>c.unresolved?.length))pending.push(name)
+  if(cells18(i).some(c=>c.unresolved?.length||c.r.en18?.[c.k]?.partial&&!englishSource28()))pending.push(name)
  })
  model.pending18=pending
 }
@@ -107,7 +138,7 @@ function editor18(){
    return (fixed?'<p><b>'+esc(fixed)+'</b></p>':'')+keys18[i].map(k=>{
     const c=field18(r,k)
     if(!c.src&&!c.text&&i>=2)return ''
-    return '<label style="display:block;margin:12px 0">'+names18[k]+(c.changed?' · Source changed':c.unresolved?.length?' · Pending':r.en18?.[k]?.manual?' · Manual':'')+'<small style="display:block;white-space:pre-line">'+esc(c.src)+'</small><textarea style="width:100%;min-height:65px" oninput="write18('+i+','+n+',\''+k+'\',this.value)">'+esc(c.text)+'</textarea></label>'+sourceButton286(i,n,k)
+    return '<label style="display:block;margin:12px 0">'+(i===3&&k==='note'?'Job description and achievements':names18[k])+(r.en18?.[k]?.partial?' · Partial translation — complete this field':c.changed?' · Source changed':c.unresolved?.length?' · Pending':r.en18?.[k]?.manual?' · Manual':'')+'<small style="display:block;white-space:pre-line">'+esc(c.src)+'</small><textarea style="width:100%;min-height:65px" oninput="write18('+i+','+n+',\''+k+'\',this.value)">'+esc(c.text)+'</textarea></label>'+sourceButton286(i,n,k)
    }).join('')
   }).join('')
   return '<details '+(manual23||i===0?'open':'')+' class="item english23"><summary><b>'+name+(model===reviewedG&&i===2&&flagsG(model)[1]?' ⚠ Institution missing':'')+'</b></summary>'+fields+mini(old?'Replace saved text with translated fields':'Translate section','askTranslation('+i+')')+'</details>'
@@ -461,14 +492,14 @@ function idPreview28(m){
  return [field(m,'summary'),...[2,3,4,5,6].map(i=>m.rows[i].map(r=>formatRecord({...r,...Object.fromEntries(keys18[i].map(k=>[k,field(r,k)]))},i,'idn')).filter(Boolean).join('\n\n'))]
 }
 function missing28(){
- return englishSource28()&&titles18.some((_,i)=>cells18(i).some(c=>c.src&&!c.r.id28?.[c.k]?.trim()))
+ return englishSource28()&&titles18.some((_,i)=>cells18(i).some(c=>c.src&&(!c.r.id28?.[c.k]?.trim()||c.k==='note'&&c.r.reviewIDC4)))
 }
 function changeID28(i,n,k,s){
- const r=rows18(i)[n];r.id28??={};r.id28[k]=s;refresh()
+ const r=rows18(i)[n];r.id28??={};r.id28[k]=s;if(k==='note')delete r.reviewIDC4;refresh()
 }
 function idEditor28(){
  const inputs=titles18.map((label,i)=>cells18(i).filter(c=>c.src||c.r.id28?.[c.k]).map(({r,k,n,src})=>
- '<label>'+esc(names18[k])+' · '+(n+1) +mini('Edit teks Inggris',"editEN2("+i+","+n+",'"+k+"')")+'<small style="display:block;white-space:pre-wrap">'+esc(src)+'</small><textarea style="width:100%" oninput="changeID28('+i+','+n+',\''+k+'\',this.value)">'+esc(r.id28?.[k]||'')+'</textarea></label>').join('')).join('')
+ '<label>'+esc(i===3&&k==='note'?'Deskripsi pekerjaan dan pencapaian':names18[k])+(k==='note'&&r.reviewIDC4?' · Lengkapi terjemahan sebagian':'')+' · '+(n+1) +mini('Edit teks Inggris',"editEN2("+i+","+n+",'"+k+"')")+'<small style="display:block;white-space:pre-wrap">'+esc(src)+'</small><textarea style="width:100%" oninput="changeID28('+i+','+n+',\''+k+'\',this.value)">'+esc(r.id28?.[k]||'')+'</textarea></label>').join('')).join('')
  return split(panel('<h3>CV Bahasa Indonesia</h3>'+note('Lengkapi kolom kosong atau terjemahkan dengan AI. Periksa kembali terjemahan jika sumber diubah.')+row(btn('Terjemahkan bagian kosong','reverse28()')+btn('Kembali ke English','open18()',''))+inputs+btn('Simpan draf',"login('akun')")),preview())
 }
 function idValue28(v){
@@ -491,7 +522,7 @@ function reverse28(doc=false){
   add(read18(mail,true),s=>{english15=false;letter=mail?mailBody27(s):s;remember18()})
  }else titles18.forEach((_,i)=>cells18(i).forEach(({r,k,src})=>{
   if(src&&r.id28?.[k]?.trim())mixed285=true
-  if(src&&!r.id28?.[k]?.trim())add(src,s=>{r.id28??={};r.id28[k]=s})
+  if(src&&!r.id28?.[k]?.trim())add(src,s=>{r.id28??={};r.id28[k]=s;if(k==='note')delete r.reviewIDC4})
  }))
  const lines=groups.flatMap(g=>g.idx.length?g.part.text.split('\n'):[])
  if(!lines.length)return alert('Tidak ada teks yang perlu diterjemahkan. Untuk menerjemahkan ulang, kosongkan kolom tujuan terlebih dahulu.')

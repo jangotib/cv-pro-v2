@@ -72,9 +72,9 @@ function assist(i,key,tailor=false,ideas=false){
  const action=key==='summary'?'summary':key==='skill'?'skill':key==='result'?'result':tab===2?'bullet':'rewrite'
  const context=tailor?'vacancy':key==='summary'?'profile':key==='skill'?target.category||'tech':key==='result'?'achievement':tab===2?'responsibility':tab===4?target.kind:'education'
  const heading=tailor?'Sesuaikan CV dengan Lowongan':ideas?'Saran Ide':'Rekomendasi Penulisan Ulang'
- const section=({education:'Pendidikan',responsibility:'Tanggung jawab',achievement:'Pencapaian terukur',project:'Proyek',organization:'Organisasi',vacancy:'Profil singkat',profile:'Profil singkat'})[context]||'Keahlian'
+ const section=({education:'Pendidikan',responsibility:'Deskripsi pekerjaan dan pencapaian',achievement:'Pencapaian terukur',project:'Proyek',organization:'Organisasi',vacancy:'Profil singkat',profile:'Profil singkat'})[context]||'Keahlian'
  const pref=model.pref21||{}
- const role=tab===2&&target.position?target.position:model.profile.roleidn
+ const role=tab===2?target.position:tailor?'':model.profile.roleidn
  const parts=[role&&'Jabatan: '+role,tab===1&&[target.degree,target.major].filter(Boolean).join(' '),
   tab===4&&target.position&&'Peran: '+target.position,
   tab===4&&ideas&&target.project&&(context==='organization'?'Kegiatan: ':'Proyek: ')+target.project,
@@ -279,7 +279,7 @@ function preview15(){
 // Offline recovery uses only source CV details and the target role. Never copy qualifications.
 function localProfile19(ctx){
  const m=ctx.model,job=(m.vacancy||'').trim(),lower=job.toLowerCase()
- const target=job.match(/^(?:posisi|jabatan|job title)\s*[:–-]\s*([^\n.;]+)/im)?.[1]?.trim()||m.profile.roleidn?.trim()
+ const target=job.match(/^(?:posisi|jabatan|job title)\s*[:–-]\s*([^\n.;]+)/im)?.[1]?.trim()||''
  const score=s=>(s.toLowerCase().match(/[\p{L}]{4,}/gu)||[]).filter(w=>lower.includes(w)).length
  const rank=arr=>arr.filter(Boolean).sort((a,b)=>score(b)-score(a))
  const skills=rank(m.rows[4].map(x=>x.skill?.trim())).slice(0,3)

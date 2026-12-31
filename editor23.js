@@ -104,7 +104,7 @@ function full23(){
  document.body.append(modal);modal.showModal()
 }
 const questions23=[
- ['Posisi apa yang Anda tuju?','Isi nama dan kontak aktif agar perekrut bisa menghubungi Anda.'],
+ ['Apa jabatan atau profesi Anda?','Isi nama dan kontak aktif agar perekrut bisa menghubungi Anda.'],
  ['Di mana Anda belajar?','Mulai dari pendidikan terakhir. Tambahkan tugas akhir jika relevan.'],
  ['Apa pekerjaan terakhir Anda?','Tulis satu peran per entri. Magang juga bisa dicantumkan. Lewati bila belum ada.'],
  ['Keahlian apa yang Anda gunakan?','Pilih kelompok lalu tulis satu keahlian atau bahasa per entri.'],
@@ -124,29 +124,47 @@ function step23(){
  split(panel(sub+'<h3>'+steps[tab]+'</h3>'+(flags[tab]?note(flags[tab]):'')+body23()+navigation23()),preview())
 }
 function fields23(fields,r,i=0,first=''){
+ if(tab===2)fields=fields.filter(f=>f[0]!=='result').map(f=>f[0]==='note'?['note',tr('Deskripsi pekerjaan dan pencapaian','Job description and achievements'),f[2],'area']:f)
  const optional=['team','contract','mode','grade','url','number']
  const group=xs=>xs.length?'<div class="fields">'+xs.map(f=>control(f,i)).join('')+'</div>':''
  if(manual23)return first+group(fields)
  const extra=fields.filter(f=>optional.includes(f[0]))
- const details=extra.length||first?'<details class="more23" '+(expanded23.get(r)??(extra.some(f=>!!r[f[0]])||(!tab&&model.pref21?.show))?'open':'')+' ontoggle="if(this.isConnected)expanded23.set(at('+i+'),this.open)"><summary>Detail tambahan</summary>'+first+group(extra)+'</details>':''
+ const details=extra.length||first?'<details class="more23" '+(expanded23.get(r)??(tab!==2&&extra.some(f=>!!r[f[0]])||(!tab&&model.pref21?.show))?'open':'')+' ontoggle="if(this.isConnected)expanded23.set(at('+i+'),this.open)"><summary>Detail tambahan</summary>'+first+group(extra)+'</details>':''
  return group(fields.filter(f=>!optional.includes(f[0])))+details
 }
+function repeatC4(text){
+ const seen=new Map(),hits=[]
+ String(text||'').split('\n').forEach((v,i)=>{
+  const key=v.trim().replace(/^[-•*]\s*/,'').replace(/\s+/g,' ').toLowerCase()
+  if(!key)return
+  if(seen.has(key))hits.push(seen.get(key)+' / '+(i+1))
+  else seen.set(key,i+1)
+ })
+ return hits.length?(englishSource28()?'Review duplicate lines ':'Periksa baris yang sama ')+hits.join(', ')+'. '+(englishSource28()?'All lines are kept.':'Semua baris tetap disimpan.'):''
+}
 function caption23(r,i){
- const label=r.position||r.school||r.skill||r.project||r.cert||r.company||recordTitle(tab+1)+' '+(i+1)
- return [label,r.position&&(r.company||r.project),r.from].filter(Boolean).join(' · ')
+ const en=englishSource28(),key=en?'en':'idn'
+ const fallback=(en?['','Education','Job','Skill','Project or organization','Certification']:['','Pendidikan','Pekerjaan','Keahlian','Proyek atau organisasi','Sertifikasi'])[tab]
+ const title=r.school||r.project||r.position||r.cert||r.skill||r.company||fallback+' '+(i+1)
+ const period=[month(r.from,key),r.current?(en?'Present':'Sekarang'):r.to==='lifetime'?(en?'Valid for life':'Berlaku seumur hidup'):r.to?(tab===5?(en?'Valid until ':'Berlaku hingga '):'')+month(r.to,key):''].filter(Boolean).join(' – ')
+ const sub=[r.position&&r.company,r.major,r.project&&r.position,r.issuer,period].filter(Boolean).join(' · ')
+ return esc(title)+(sub?'<small>'+esc(sub)+'</small>':'')
 }
 function rows23(){
- const rows=model.rows[tab+1]
+ const rows=model.rows[tab+1],en=englishSource28()
  return rows.map((r,i)=>{
   if(manual23)return entry(r,i,rows)
-  const open=folded23.get(r)??(i===0||!Object.values(r).some(Boolean))
-  return '<details class="fold23" '+(open?'open':'')+' ontoggle="if(this.isConnected)folded23.set(model.rows[tab+1]['+i+'],this.open)"><summary>'+esc(caption23(r,i))+'</summary>'+entry(r,i,rows)+'</details>'
+  const open=folded23.get(r)??(tab===3?i===0:!Object.values(r).some(Boolean))
+  const summary='<summary class="cardC4"><span>'+caption23(r,i)+'</span><b class="editC4">Edit</b><b class="hideC4">'+(en?'Collapse':'Tutup')+'</b></summary>'
+  return '<details class="fold23" '+(open?'open':'')+' ontoggle="if(this.isConnected)folded23.set(model.rows[tab+1]['+i+'],this.open)">'+summary+entry(r,i,rows)+'</details>'
  }).join('')
 }
 function fold23(i){
  if(tab>0&&tab<6&&!manual23){
-  const node=all('.fold23')[i]?.querySelector('summary')
-  if(node)node.textContent=caption23(at(i),i)
+  const card=all('.fold23')[i],node=card?.querySelector('summary span')
+  if(node)node.innerHTML=caption23(at(i),i)
+  const message=card?.querySelector('.reviewC4')
+  if(message)message.textContent=repeatC4(at(i).note)
  }
 }
 // Sample content is display-only. The composer only uses the user's own facts.
