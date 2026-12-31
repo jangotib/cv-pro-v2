@@ -278,7 +278,7 @@ function setPreference23A(el){
  refresh()
 }
 function tools23A(i,key){
- const rewrite=key!=='skill'?ai('Rekomendasi Penulisan Ulang',"assist("+i+",'"+key+"')"):''
+ const rewrite=key==='summary'?ai(englishSource28()?'Generate summary from CV':'Buat Ringkasan dari CV','summary7b()'):key!=='skill'?ai('Rekomendasi Penulisan Ulang',"assist("+i+",'"+key+"')"):''
  const second=key==='summary'?ai('Sesuaikan CV dengan Lowongan',"assist(0,'summary',true)"):ai('Saran Ide',"assist("+i+",'"+key+"',false,true)")
  return '<div class="tools23a">'+rewrite+second+'</div>'
 }
@@ -558,4 +558,36 @@ function warnC(){
   links.append(b)
  }
  e.append(links)
+}
+
+function summary7b(){
+ const en=englishSource28(), heading=en?'Generate summary from CV':'Buat Ringkasan dari CV'
+ const ctx={model,tab,lang,i:0,target:model,key:'summary',original:model.summary||'',heading,section:'Profil singkat',kind:model.kind,category:model.category}
+ const r=model.rows
+ const join=a=>a.filter(Boolean).join(' · ')
+ const details=[model.profile.roleidn,...r[2].map(x=>join([x.degree,x.major,x.note])),...r[6].map(x=>x.cert),...r[5].map(x=>join([x.project,x.position]))]
+ const mask=s=>{
+  const name=(model.profile.nama||'').trim()
+  return redact23A(name?s.split(name).join('[nama]'):s).trim()
+ }
+ const data=mask([evidence17({...model,summary:'',vacancy:''}),...details].filter(Boolean).join('\n'))
+ if(!data)return show(heading,note('Isi jabatan, pendidikan, pengalaman, atau keahlian terlebih dahulu.'))
+ if(!auth||!cfg.ai)return show(heading,auth?note('Layanan AI belum aktif.'):btn('Masuk',"d.close();login('profil')"))
+ const text=data.length>2400?data.slice(0,2400).replace(/\s+\S*$/,''):data
+ show(heading,'<div class="writing23a"><label>Data CV yang akan digunakan<textarea id="aiInput" maxlength="2400">'+esc(text)+'</textarea></label><label>Bahasa hasil<select id="aiLang23"><option value="id">Indonesia</option><option value="en" '+(en?'selected':'')+'>English</option></select></label>'+note('Periksa data dan hapus informasi pribadi sebelum dikirim ke AI. Ringkasan hanya berubah jika Anda memilih Terapkan. Hasil valid tetap dikenai biaya meski diabaikan.')+btn('Tinjau biaya','sendSummary7b()')+'</div>')
+ window.sendSummary7b=async()=>{
+  if(inFlight)return
+  if(!validTarget23A(ctx))return changed23A()
+  const text=mask($('#aiInput').value)
+  if(text.length<3||text.length>2400)return noticeC5('Periksa kembali data CV.')
+  const req={action:'summary',context:'cvSummary7b',output28:$('#aiLang23').value,text,consent:true,id:crypto.randomUUID()}
+  inFlight=req
+  show(heading,note('Menyiapkan ringkasan…')+btn('Batalkan','cancelAI()'))
+  try{
+   const res=await api('/ai',req)
+   if(inFlight===req)validTarget23A(ctx)?reviewRewrite23A(ctx,res):changed23A()
+  }catch(e){
+   if(inFlight===req)show(heading,note(e.message==='declined'?'Pengiriman dibatalkan.':aiMessage15(e.message)))
+  }finally{if(inFlight===req)inFlight=null;balance()}
+ }
 }
