@@ -25,6 +25,7 @@ function catalogUpdate(c){
 let deal=null
 let voucherSeq27=0
 function resetQuote27(){
+ cut29(0)
  voucherSeq27++
  deal=null
  $('#terms').checked=false
@@ -42,7 +43,7 @@ async function quoteCV(){
   const {price}=await api('/quote',{code,voucher})
   if(!valid())return
   if(!Number.isInteger(price)||price<1000)throw Error()
-  deal={code,voucher,price}
+  deal={code,voucher,price};cut29(Number(amount[plan].replaceAll('.',''))-price)
   $('#terms').checked=false
   $('#promoResult').textContent='Total akhir '+money11(price)
  }catch{if(valid())$('#promoResult').textContent='Voucher gagal diverifikasi. Periksa kode atau hapus untuk membayar harga normal.'}

@@ -146,9 +146,31 @@ async function classifyCV(){
 }
 let paying=false
 const paymentNames={pending:'Menunggu pembayaran',paid:'Lunas · menyiapkan PDF',ready:'PDF siap',expired:'Kedaluwarsa',refunded:'Dana dikembalikan',review:'Perlu pemeriksaan'}
-function checkoutPage(){deal=null;applied11=null;if(auth&&passError)return panel(note('Status paket belum terbaca. Muat ulang akun sebelum membayar.')+linkTo('akun','Akun'));if(covered11())return panel(action11()+linkTo('editor','Kembali ke editor'));if(disabledPlans.has(plan)||off.has(idx))return panel('Pilihan tidak aktif. Pilih kembali paket dan template.')
- return split(panel('<h3>Pesanan uji</h3>'+summary()+note('Sandbox Midtrans • QRIS simulasi. Jangan membayar dengan uang asli. Boleh membeli dengan draf kosong. Masa aktif dimulai saat pembayaran. Lengkapi dokumen di editor sebelum mengunduh.')) ,panel('<h3>Bayar di CV Pro</h3>'+row(linkTo('syarat','Ketentuan')+linkTo('refund','Pengembalian dana')+linkTo('kontak','Kontak')+linkTo('privasi','Privasi'))+
- (!auth?btn('Masuk untuk melanjutkan',"login('profil')"):!cfg.sandbox?note('QRIS sandbox belum diaktifkan.'):!plan?linkTo('paket','Pilih paket'):''+discount11()+'<label>Voucher opsional<input id=promoCV oninput="resetQuote27()"></label><button type=button class=btn onclick="quoteCV()">Cek voucher</button><small>Voucher sesuai paket dan periode berlaku. Total minimal Rp1.000. Tidak dapat digabung dengan promo Express.</small><p>Bayar sekali · Tanpa perpanjangan otomatis</p><p id=promoResult aria-live="polite" style="font-size:1.25em;font-weight:700;color:#143ac1">Total akhir Rp'+amount[plan]+'</p><label class=tick><input id=terms type=checkbox>Saya menyetujui ketentuan uji dan penyimpanan draf. '+(model.profile.nama?.trim()?'Nama terkunci saat pembayaran: '+esc(model.profile.nama):'Nama akan dikunci saat unduhan pertama dari editor.')+' Nama lengkap bisa diganti satu kali per CV.</label>'+btn('Buat QRIS sandbox','makeOrder()'))+'<div id=qrArea aria-live=polite></div>'))
+function checkoutPage(){
+ deal=null;applied11=null
+ if(auth&&passError)return panel(note('Status paket belum terbaca. Muat ulang akun sebelum membayar.')+linkTo('akun','Akun'))
+ if(covered11())return panel(action11()+linkTo('editor','Kembali ke editor'))
+ if(!plan||disabledPlans.has(plan)||off.has(idx))return panel(linkTo('paket','Pilih paket dan template aktif'))
+ const total='Rp'+amount[plan]
+ const user=esc(model.profile.nama?.trim()||'Diisi saat unduhan pertama')
+ const recap=`<div class="co29"><div class="line"><h3>Ringkasan pesanan</h3>${linkTo('paket','Ubah')}</div>
+ <div class="line"><b>${esc(plans[plan])}</b><b>${total}</b></div>
+ <div class="line">Nama<strong>${user}</strong></div>
+ <div class="line">Template<strong>${esc(titles[idx])}</strong></div>
+ <div class="line">Akses unduh<strong>${esc(rights[plan].split(' · ').pop())}</strong></div>
+ <div class="line">Kredit AI<strong>${credit[plan]} kredit</strong></div>
+ <p>${plan===1?'CV':'CV dan surat lamaran'} tanpa watermark</p>
+ ${pdfPicker29()}<p>Memilih bahasa tidak menerjemahkan dokumen.</p></div>`
+ const pay=`<div class="co29"><h3>Pembayaran QRIS</h3>
+ <p class="sandbox29">Simulasi Midtrans. Jangan gunakan uang asli.</p>
+ ${!auth?btn('Masuk untuk melanjutkan',"login('checkout')"):!cfg.sandbox?note('QRIS simulasi belum aktif.'):
+ discount11()+'<details><summary>Punya kode voucher?</summary><label>Kode voucher<input id="promoCV" oninput="resetQuote27()" autocomplete="off"></label><button class="btn" onclick="quoteCV()">Cek voucher</button><p>Minimum Rp1.000. Tidak dapat digabung dengan potongan Express.</p></details><div id="cut29"></div><div id="promoResult" aria-live="polite">Total akhir '+total+'</div><p>Sekali bayar, tanpa perpanjangan otomatis.</p><label class="tick"><input id="terms" type="checkbox"><span>Saya menyetujui '+linkTo('syarat','ketentuan uji')+' dan penyimpanan draf. '+(model.profile.nama?.trim()?'Nama dikunci saat pembayaran.':'Nama dikunci saat unduhan pertama.')+' Nama dapat direvisi satu kali per CV.</span></label>'+btn('Buat QRIS simulasi','makeOrder()')}
+ <div id="qrArea" aria-live="polite"></div></div>`
+ return split(panel(recap),panel(pay+row(linkTo('refund','Pengembalian dana')+linkTo('kontak','Kontak')+linkTo('privasi','Privasi'))))
+}
+function cut29(value){
+ const line=document.getElementById('cut29')
+ if(line)line.textContent=value>0?'Potongan −'+money11(value):''
 }
 function qrImage(url){
  const img=new Image()
@@ -167,18 +189,21 @@ async function makeOrder(){
  if(upgrade&&Date.parse(applied11.until)<=Date.now()){area.textContent='Promo berakhir. Buka kembali Paket untuk melihat harga.';return}
  const total=promo?deal.price:Number(amount[plan].replaceAll('.',''))-(applied11?.discount||0)
  paying=true
+ const pdf29=plan<3?selected29():undefined
  const controls=[...area.parentElement.querySelectorAll('input,button')].filter(e=>!e.disabled)
+ if(document.getElementById('pdfChoice29'))controls.push(document.getElementById('pdfChoice29'))
  controls.forEach(e=>e.disabled=true)
  const id=crypto.randomUUID(),choice=plan
  area.textContent='Menyimpan versi CV…'
  try{
   sync()
-  await afterLogin('snapshot')
+  if(pdf29&&!(await api('/health')).singlePdf29)throw Error('VERSION29')
+  await afterLogin('snapshot',pdf29)
   if(!area.isConnected||choice!==plan)return
-  const v=await api('/checkout',{id,confirmedName:model.profile.nama,code:['','express-v1','basic-v1','complete-v1','pejuang-v1'][choice],amount:total,upgrade,voucher:promo,version:active.version_id,terms:'sandbox-1'})
+  const v=await api('/checkout',{id,pdf29,confirmedName:model.profile.nama,code:['','express-v1','basic-v1','complete-v1','pejuang-v1'][choice],amount:total,upgrade,voucher:promo,version:active.version_id,terms:'sandbox-1'})
   await loadPasses11();const ref=v.id||id
   const reason=v.issue==='RECENT'?'Ada pesanan dengan paket dan nominal sama dalam 5 menit terakhir. Periksa pesanan lama, termasuk versi CV dan voucher. Tidak dibuat pesanan baru.':v.qr?'':'QR belum tersedia. Periksa transaksi di Sandbox sebelum mencoba lagi.'
-  area.innerHTML='<h3>'+money11(total)+' · '+plans[choice]+'</h3><p>Pesanan CV2-'+esc(ref)+'</p>'+note(esc([v.issue,reason].filter(Boolean).join(' · ')))+btn('Periksa status',"checkPayment('"+ref+"')")+linkTo('riwayat','Riwayat')
+  area.innerHTML='<h3>'+money11(total)+' · '+plans[choice]+'</h3><p>Pesanan CV2-'+esc(ref)+'</p>'+note(esc(reason||'Pindai QRIS dengan simulator Midtrans.'))+btn('Periksa status',"checkPayment('"+ref+"')")+linkTo('riwayat','Riwayat')
   if(v.qr)area.prepend(qrImage(v.qr))
   const button=area.parentElement.querySelector('[onclick="makeOrder()"]')
   if(button)button.disabled=true
@@ -210,7 +235,7 @@ async function orderList(admin=false){
   if(admin){el.innerHTML='<h3>Ringkasan hingga 500 pesanan terakhir</h3>'+list('Pesanan',info.total)+list('Menunggu',info.pending)+list('Siap',info.ready)+list('Refund',info.refund)+list('Lunas dan siap','Rp'+info.amount.toLocaleString('id-ID'));return}
   el.innerHTML=(info.admin?linkTo('admin','Dasbor admin','btn'):'')+(info.orders.length?info.orders.map(o=>{
    const expired=o.expires_at&&Date.parse(o.expires_at)<=Date.now()
-   return '<div class=item style="overflow-wrap:anywhere"><b>'+esc(o.package_code==='ai50-v1'?'Isi ulang 50 kredit AI':o.package_code)+' · Rp'+o.amount.toLocaleString('id-ID')+'</b><p>CV2-'+esc(o.id)+'</p>'+note(o.package_code==='ai50-v1'&&o.status==='ready'?'Kredit masuk':expired&&o.status==='ready'?'Masa unduh berakhir':esc(paymentNames[o.status]||o.status))+(o.expires_at?'<p>Batas unduh '+new Date(o.expires_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB</p>':'')+(['pending','paid','ready'].includes(o.status)?btn('Periksa status',"checkPayment('"+o.id+"')",''):'')+(o.package_code!=='ai50-v1'&&o.status==='ready'&&!expired?downloadsFor(o):'')+'</div>'
+   return '<div class=item style="overflow-wrap:anywhere"><b>'+esc(o.package_code==='ai50-v1'?'Isi ulang 50 kredit AI':o.package_code)+' · Rp'+o.amount.toLocaleString('id-ID')+'</b><p>CV2-'+esc(o.id)+'</p>'+note(o.package_code==='ai50-v1'&&o.status==='ready'?'Kredit masuk':expired&&o.status==='ready'?'Masa unduh berakhir':esc(paymentNames[o.status]||o.status))+(o.expires_at?'<p>Batas unduh '+new Date(o.expires_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB</p>':'')+(['pending','paid','ready'].includes(o.status)?btn('Periksa status',"checkPayment('"+o.id+"')",''):'')+(o.pdf29?'<p>Bahasa PDF · '+(o.pdf29==='en'?'Inggris':'Indonesia')+'</p>':'')+(o.package_code!=='ai50-v1'&&o.status==='ready'&&!expired?downloadsFor(o):'')+'</div>'
   }).join(''):note('Belum ada pesanan daring.'))
  }catch{el.textContent='Tidak dapat membuka data. Periksa akses akun.'}
 }
@@ -227,7 +252,7 @@ function setEn(i,v,auto=false){
  model.manual17??={};model.manual17[i]=!auto&&!!v.trim();model.english??={};model.english[i]=v;sync()}
 function downloadsFor(o){
  const labels={cv:'Unduh CV Indonesia (PDF)',cv_id:'Unduh CV Indonesia (PDF)',cv_en:'Unduh CV Inggris (PDF)',letter_id:'Unduh Surat Indonesia (PDF)',letter_en:'Unduh Surat Inggris (PDF)'}
- return btn('Buka paket & dokumen terbaru',"go('akun')")+note('Salinan awal hanya tersedia jika sudah diisi saat membeli.')+(['complete-v1','pejuang-v1'].includes(o.package_code)?['cv_id','cv_en','letter_id','letter_en']:['cv']).map(k=>btn(labels[k],"checkPayment('"+o.id+"','"+k+"')")).join('')
+ return btn('Buka paket & dokumen terbaru',"go('akun')")+note('Salinan awal hanya tersedia jika sudah diisi saat membeli.')+(['complete-v1','pejuang-v1'].includes(o.package_code)?['cv_id','cv_en','letter_id','letter_en']:[o.pdf29==='en'?'cv_en':'cv']).map(k=>btn(labels[k],"checkPayment('"+o.id+"','"+k+"')")).join('')
 }
 
 function protect14(text,extras=[]){

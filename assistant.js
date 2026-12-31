@@ -282,7 +282,7 @@ function back15(){switchDoc18(isMail,false)}
 function preview15(){
  if(isMail||!letter.trim())return noticeC5('Buat surat lamaran terlebih dahulu.')
  const tier=codes.indexOf(right11()?.code)
- if(tier<(english15?3:2))return show('Pratinjau surat',note('Unduh PDF '+(english15?'Inggris mulai Complete':'Indonesia mulai Basic')+'.')+CVP.letterPages(letter,english15?'en':'id',theme23()).map(pg=>'<div class="folio">'+sheetSVG([...pg,{s:"CV Pro | Preview",x:430,y:810,z:10,color:"#66738A"}])+'</div>').join(''))
+ if(tier<letterTier29(english15))return show('Pratinjau surat',note('Surat satu bahasa tersedia di Basic. Pilih Complete untuk dua bahasa.')+CVP.letterPages(letter,english15?'en':'id',theme23()).map(pg=>'<div class="folio">'+sheetSVG([...pg,{s:"CV Pro | Preview",x:430,y:810,z:10,color:"#66738A"}])+'</div>').join(''))
  const pdf=CVP.pdf({previewLetter:letter,theme:theme23()},english15?'en':'id')
  const url=URL.createObjectURL(new Blob([Uint8Array.from(pdf,x=>x.charCodeAt(0))],{type:'application/pdf'}))
  show('Preview PDF surat','<iframe title="PDF" style="width:100%;height:60vh" src="'+url+'"></iframe><a target="_blank" rel="noopener" href="'+url+'">Buka PDF di tab baru</a>')

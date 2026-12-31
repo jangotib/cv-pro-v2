@@ -80,13 +80,15 @@ function login(next){
  show('Masuk dengan Google',note('Draf sementara disimpan di tab ini selama login.'+(next==='akun'?' Setelah masuk, isi CV dan foto disimpan ke akun Anda.':''))+btn('Lanjut dengan Google',"redirectLogin('"+next+"')"))
 }
 function redirectLogin(next){run(async()=>{
- sessionStorage.setItem('cv-return',JSON.stringify({model,idx,plan,next,...draft23.loginState()}))
+ sessionStorage.setItem('cv-return',JSON.stringify({model,idx,plan,next,choice:selected29(),...draft23.loginState()}))
  const {error}=await client.signInWithOAuth({provider:'google',options:{redirectTo:baseURL}})
  if(error)throw Error('login')
 })}
-async function afterLogin(next){
+async function afterLogin(next,pdf29){
  if(next==='akun'||next==='snapshot'){
  const payload={base:active?.revision||0,title:(model.profile.nama||'CV baru').trim().slice(0,120)||'CV baru',template_no:idx+1,palette_no:model.colors?.[idx]||0,lang:englishSource28()?'en':'id',career:['fresh','experienced','switch'][model.k],body:structuredClone(model)}
+ delete payload.body.pdf29
+ if(pdf29)payload.body.pdf29=pdf29
  const signature=JSON.stringify(payload)
  if(pending?.signature!==signature)pending={signature,cv_id:active?.cv_id||crypto.randomUUID(),request_id:crypto.randomUUID()}
  const savedVersion=await api('/cvs',{...payload,cv_id:pending.cv_id,request_id:pending.request_id})
@@ -109,24 +111,39 @@ function resumeSession(){if(client)run(async()=>{
  history.replaceState({},'',baseURL)
  const back=JSON.parse(sessionStorage.getItem('cv-return')||'null')
  sessionStorage.removeItem('cv-return')
- if(back){model=back.model;idx=back.idx;plan=back.plan;draft23.reconnect(back);sync();go('editor')}
+ if(back){model=back.model;if(['en','id'].includes(back.choice))choice29.set(model,back.choice);idx=back.idx;plan=back.plan;draft23.reconnect(back);sync();go('editor')}
  if(!code||!back||(await client.exchangeCodeForSession(code)).error)throw Error('login')
  await api('/me',{});auth=true;await loadPasses11();await afterLogin(back.next);return
  }
  if((await client.getSession()).data.session){await api('/me',{});drafts=await api('/cvs');auth=true;await loadPasses11();renderPage()}
 })}
-function freePDF(approved=false){
+const choice29=new WeakMap()
+function selected29(){return choice29.get(model)||(englishSource28()?'en':'id')}
+function pdfPicker29(){
+ if(plan>=3)return list('Bahasa PDF','Indonesia dan Inggris')
+ const fixed=!plan&&model.free29
+ const l=fixed||selected29()
+ return '<label>Bahasa PDF<select id="pdfChoice29" '+(fixed?'disabled':'')+' onchange="choice29.set(model,this.value);if(location.hash===&quot;#gratis&quot;){lang=+(this.value===&quot;en&quot;);redraw()};if(document.getElementById(&quot;terms&quot;))document.getElementById(&quot;terms&quot;).checked=false"><option value="id" '+(l==='id'?'selected':'')+'>Bahasa Indonesia</option><option value="en" '+(l==='en'?'selected':'')+'>Bahasa Inggris</option></select></label><small>'+(plan?'Bahasa berlaku untuk pesanan ini dan tidak dapat diganti setelah QRIS dibuat.':'Satu bahasa per draf gratis, dikunci saat unduhan pertama.')+'</small>'
+}
+function letterTier29(en){
+ const p=right11()
+ return p?.code==='basic-v1'&&(p.pdf29==='en')!==!!en?3:2
+}
+function freePDF(approved=false,chosen=model.free29||selected29()){
+ const lang=chosen==='en'
+ if(model.free29&&model.free29!==chosen)return
+
  sync()
  if(!data[0]?.trim())return show('Isi nama terlebih dahulu',linkTo('editor','Buka editor'))
  if(!lang&&missing28())return noticeC5('Lengkapi versi Indonesia dahulu.')
  if(lang&&(!Object.values(model.english||{}).some(x=>x?.trim())||model.pending18?.length))return noticeC5('Lengkapi versi Inggris dahulu.')
- if(!approved)return proof24(lang?'cv_en':'cv_id',()=>freePDF(true))
+ if(!approved)return proof24(lang?'cv_en':'cv_id',()=>freePDF(true,chosen))
  const m=model,c={...m.profile,template:'T0',photo:'',idn:[4,6,5,7,8,9].map(n=>data[n]),pref21:m.pref21,seq:[[0,1,2,4,3,5],[0,2,3,1,5,4],[0,3,4,2,1,5]][m.k]}
  try{
  if(englishSource28()){c.idn=idPreview28(m);c.roleidn=m.profile.id28?.roleidn||''}
  c.en=c.idn.map((_,i)=>m.english?.[i+1]||'');c.roleen=m.english?.[0]||''
  const pdf=CVP.pdf(c,lang?'en':'id'),a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob([Uint8Array.from(pdf,x=>x.charCodeAt(0))],{type:'application/pdf'}));a.download=file21(m,'cv');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ a.href=URL.createObjectURL(new Blob([Uint8Array.from(pdf,x=>x.charCodeAt(0))],{type:'application/pdf'}));a.download=file21(m,lang?'cv_en':'cv');a.click();m.free29=chosen;sync();draft23.remember();if(location.hash==='#gratis')renderPage();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
  }catch(e){show('PDF belum siap',note(esc(e.message)))}
 }
 
@@ -152,7 +169,7 @@ async function loadPasses11(){
 function passList11(){
  if(passError)return note('Paket tidak terbaca. Muat ulang sebelum membeli atau periksa SQL 011.')
  const offer=offer11()
- return '<h3>Paket aktif</h3>'+ (current11().map(p=>'<div class="item"><b>'+plans[codes.indexOf(p.code)]+' · '+esc(p.title||'CV tanpa nama')+'</b><p>Sisa '+duration11(p)+'</p>'+btn('Buka CV & ganti template',"openPass11('"+p.id+"')")+'</div>').join('')||note('Tidak ada paket aktif. Lihat Riwayat untuk pesanan sebelumnya.'))+(offer?note('Potongan upgrade '+money11(offer.discount)+' sampai '+date11(offer.until)+'. Satu kali, tanpa voucher. ' +linkTo('paket','Lihat paket →')):'')+note('Masa akses PDF terpisah dari saldo AI. Kredit terpakai saat menggunakan AI.')
+ return '<h3>Paket aktif</h3>'+ (current11().map(p=>'<div class="item"><b>'+plans[codes.indexOf(p.code)]+' · '+(codes.indexOf(p.code)<3?(p.pdf29==='en'?'Inggris':'Indonesia'):'Dua bahasa')+' · '+esc(p.title||'CV tanpa nama')+'</b><p>Sisa '+duration11(p)+'</p>'+btn('Buka CV & ganti template',"openPass11('"+p.id+"')")+'</div>').join('')||note('Tidak ada paket aktif. Lihat Riwayat untuk pesanan sebelumnya.'))+(offer?note('Potongan upgrade '+money11(offer.discount)+' sampai '+date11(offer.until)+'. Satu kali, tanpa voucher. ' +linkTo('paket','Lihat paket →')):'')+note('Masa akses PDF terpisah dari saldo AI. Kredit terpakai saat menggunakan AI.')
 }
 async function openPass11(id){
  const p=current11().find(x=>x.id===id)
@@ -169,19 +186,22 @@ function action11(full=false){
  if(!p)return current11().length?note('Paket aktif terhubung ke CV lain. '+linkTo('akun','Buka CV dari Akun →')):''
  if(!full)return btn("Buka Hasil untuk mengunduh","resultsC5()")
  const i=codes.indexOf(p.code)
- const buttons=(i===1?[['cv','Unduh CV Indonesia (PDF)']]:i===2?[['cv','Unduh CV Indonesia (PDF)'],['letter_id','Unduh Surat Indonesia (PDF)']]:[['cv_id','Unduh CV Indonesia (PDF)'],['cv_en','Unduh CV Inggris (PDF)'],['letter_id','Unduh Surat Indonesia (PDF)'],['letter_en','Unduh Surat Inggris (PDF)']]).map(([k,t])=>btn(t,"export11('"+k+"')")).join('')
- return '<div class="item resultsC5"><b>'+plans[i]+' aktif · '+duration11(p)+'</b>'+note('Unduhan menyimpan revisi tanpa biaya tambahan. PDF Inggris tersedia mulai paket Complete.')+row(buttons)+'</div>'
+ const en=p.pdf29==='en', l=en?'Inggris':'Indonesia'
+ const cv=[en?'cv_en':'cv','Unduh CV '+l+' (PDF)']
+ const buttons=(i===1?[cv]:i===2?[cv,[en?'letter_en':'letter_id','Unduh Surat '+l+' (PDF)']]:[['cv_id','Unduh CV Indonesia (PDF)'],['cv_en','Unduh CV Inggris (PDF)'],['letter_id','Unduh Surat Indonesia (PDF)'],['letter_en','Unduh Surat Inggris (PDF)']]).map(([k,t])=>btn(t,"export11('"+k+"')")).join('')
+ return '<div class="item resultsC5"><b>'+plans[i]+' aktif · '+duration11(p)+'</b>'+note('Unduhan menyimpan revisi tanpa biaya tambahan. Bahasa PDF · '+(i<3?l:'Indonesia dan Inggris')+'')+row(buttons)+'</div>'
 }
 async function export11(kind,approved=false){
  const p=right11()
  if(!p||busy||paying)return
  sync()
- if(['cv_id','cv'].includes(kind)&&missing28())return noticeC5('Lengkapi versi Indonesia dahulu. Unduh Inggris tersedia mulai paket Complete.')
+ if(['cv_id','cv'].includes(kind)&&missing28())return noticeC5('Lengkapi versi Indonesia dahulu.')
  if(kind==='cv_en'&&model.pending18?.length)return noticeC5('Lengkapi dahulu: '+model.pending18.join(', '))
  if(off.has(idx))return noticeC5('Pilih template aktif.')
  if(!model.profile.nama?.trim())return noticeC5('Isi nama di editor.')
  if(kind.startsWith('letter_')&&!model[kind]?.trim())return noticeC5('Simpan surat di menu Surat & Email dahulu.')
- const need=kind.endsWith('_en')?3:kind==='letter_id'?2:1
+ if(codes.indexOf(p.code)<3&&kind.endsWith('_en')!==(p.pdf29==='en'))return noticeC5('Bahasa ini tidak termasuk dalam pesanan Anda.')
+ const need=kind.startsWith('letter_')?2:1
  if(codes.indexOf(p.code)<need)return noticeC5('Periksa hak unduh paket.')
  if(!approved)return proof24(kind==='cv'?'cv_id':kind,()=>export11(kind,true))
  if(!p.lockedName&&!await confirmC5('Kunci nama '+model.profile.nama+' saat unduhan pertama? Setelah itu nama hanya dapat direvisi satu kali.'))return
@@ -198,7 +218,7 @@ async function export11(kind,approved=false){
  finally{busy=paying=false}
 }
 function benefits11(i,days){
- return [ 'ATS Klasik · cap air','1 CV Indonesia · edit, ganti template & unduh ulang','1 CV + surat Indonesia · edit, ganti template & unduh ulang','1 CV + surat ID/EN · edit, ganti template & unduh ulang','1 CV + surat ID/EN · edit, ganti template & unduh ulang'][i]+(i?' · '+(days===1?'24 jam':days+' hari'):'')
+ return [ 'ATS Klasik · cap air','1 CV satu bahasa · edit, ganti template & unduh ulang','CV dan surat satu bahasa · edit, ganti template & unduh ulang','1 CV + surat ID/EN · edit, ganti template & unduh ulang','1 CV + surat ID/EN · edit, ganti template & unduh ulang'][i]+(i?' · '+(days===1?'24 jam':days+' hari'):'')
 }
 function updatePrices11(){
  document.querySelectorAll('#harga .price small').forEach((e,i)=>e.textContent=rights[i]+' · '+credit[i]+' kredit AI')
@@ -208,7 +228,7 @@ let applied11=null
 function toggle11(el){
  const offer=offer11(),box=$('#promoCV')
  applied11=el.checked&&offer?offer:null
- if(!applied11)el.checked=false
+ cut29(applied11?.discount);if(!applied11)el.checked=false
  deal=null;box.value='';box.disabled=!!applied11;box.parentElement.nextElementSibling.disabled=!!applied11
  $('#terms').checked=false
  $('#promoResult').textContent='Total akhir '+money11(Number(amount[plan].replaceAll('.',''))-(applied11?.discount||0))
