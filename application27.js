@@ -126,7 +126,7 @@ async function compose(email,body=''){
  const parts=email?['Yth. '+to.id+',',intro,content,docs.length?'Sebagai bahan pertimbangan, saya lampirkan '+list27(docs)+'.':'',closing,signature]:
  [date,'Perihal: Lamaran Pekerjaan – '+job+(docs.length?'\nLampiran: '+docs.length+' berkas':''),['Yth. '+to.id,company,addr.trim()].filter(Boolean).join('\n'),'Dengan hormat,',intro,content,'Data diri saya sebagai berikut.\n'+bio,docs.length?'Dokumen yang saya lampirkan:\n'+docs.map((x,i)=>(i+1)+'. '+x).join('\n'):'',closing,'Hormat saya,\n'+name]
  letter=parts.filter(Boolean).join('\n\n')
- remember18();sync();renderPage();pageHint()
+ remember18();sync();renderPage();pageHint();scrollDraft5b()
 }
 // Translate only recognized template lines here. Send free prose through the existing review flow.
 function fixedLine27(line,mail,i,job=job284(),department=receiver27().address){

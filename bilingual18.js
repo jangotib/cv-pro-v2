@@ -369,13 +369,10 @@ function read18(mail,en){
 function switchDoc18(mail,en){
  remember18()
  isMail=!!mail;english15=!!en;letter=read18(isMail,english15);source15=read18(isMail,false)
- renderPage();pageHint()
- if(!englishSource28()&&en&&!letter.trim()&&source15.trim()&&auth&&cfg.ai)translateLetter15()
+ sync();renderPage()
 }
 function docTabs18(){
- return row(btn('Surat','switchDoc18(false,english15)',isMail?'':'blue')+btn('Email','switchDoc18(true,english15)',isMail?'blue':''))+
- row(btn('Indonesia','switchDoc18(isMail,false)',english15?'':'blue')+btn('English','switchDoc18(isMail,true)',english15?'blue':''))+
- note((isMail?'Email':'Surat')+(english15?' · English':' · Indonesia')+' · Pembuatan draf mengikuti bahasa penulisan CV.')
+ return '<div class="tabs5b"><div role="group" aria-label="Jenis dokumen"><button aria-pressed="'+!isMail+'" onclick="switchDoc18(false,english15)">Surat Lamaran</button><button aria-pressed="'+isMail+'" onclick="switchDoc18(true,english15)">Email Lamaran</button></div><label>Bahasa dokumen<select id="language5b" onchange="switchDoc18(isMail,this.value===&quot;en&quot;)"><option value="id">Indonesia</option><option value="en" '+(english15?'selected':'')+'>English</option></select></label></div>'
 }
 function translateLetter15(){
  if(englishSource28())return reverse28(true)
@@ -403,7 +400,7 @@ function translateLetter15(){
     if(before&&!await confirmC5('Ganti versi Inggris yang sudah ada?'))return
     if(model.retry18)delete model.retry18[key]
     if(job)info23().job284={key:JSON.stringify(subjectTarget27()),value:job}
-    english15=true;source15=original;letter=$('#en15').value;remember18();mark285(key,!manual&&letter===done.map(v=>v||'').join('\n'),letter);sync();d.close();renderPage();pageHint()
+    english15=true;source15=original;letter=$('#en15').value;remember18();mark285(key,!manual&&letter===done.map(v=>v||'').join('\n'),letter);sync();d.close();renderPage();pageHint();scrollDraft5b()
    }
  }
  function pending27(result,text,partial){
@@ -571,7 +568,7 @@ function reverse28(doc=false){
     groups.forEach(g=>g.apply(g.result))
     mark285(doc?docKey18(mail,false):'cv_id',!mixed285&&!res.partial&&groups.every(g=>g.result===g.parts.join('')),doc?letter:undefined)
     if(!doc)lang=0
-    sync();d.close();renderPage()
+    sync();d.close();renderPage();if(doc)scrollDraft5b()
    }
   }catch(e){show('Terjemahan tertunda',note(esc(aiMessage15(e.message))))}finally{if(inFlight===req)inFlight=null}
  }
@@ -588,5 +585,5 @@ async function application28(email,body){
  const content=mailBody27(body).trim()||(skills.length?'My skills include '+skills.join(' and ').replace(/[.]+$/,'')+'.':'')
  english15=true;isMail=!!email
  letter=[email?'':[date,company,place(addr)].filter(Boolean).join('\n'),'Dear '+receiver27().en+',',intro,content,docs.length?'Attachments: '+docs.join(', '):'','Thank you for your time and consideration.',['Sincerely,',name,p.hp,p.email].filter(Boolean).join('\n')].filter(Boolean).join('\n\n')
- remember18();sync();renderPage();pageHint()
+ remember18();sync();renderPage();pageHint();scrollDraft5b()
 }

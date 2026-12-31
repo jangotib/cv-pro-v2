@@ -75,7 +75,7 @@ async function api(path,body){
 }
 function login(next){
  sync()
- if(!client)return show('Mode lokal',note('Login perlu kunci publik Supabase. Impor, edit dan unduh ATS Klasik tersedia di perangkat ini.')+btn('Kembali','d.close()'))
+ if(!client)return show('Mode lokal',note('Login belum tersedia di halaman ini. Impor, edit dan unduh ATS Klasik tersedia di perangkat ini.')+btn('Kembali','d.close()'))
  if(auth)return run(()=>afterLogin(next))
  show('Masuk dengan Google',note('Draf sementara disimpan di tab ini selama login.'+(next==='akun'?' Setelah masuk, isi CV dan foto disimpan ke akun Anda.':''))+btn('Lanjut dengan Google',"redirectLogin('"+next+"')"))
 }
@@ -94,7 +94,9 @@ async function afterLogin(next){
  }
  drafts=await api('/cvs');go(next==='profil'?'akun':next)
 }
-function account(){return panel(!auth?btn('Masuk dengan Google',"login('profil')"):linkTo('riwayat','Riwayat pesanan','btn')+btn('Tambah kredit AI','topup14()')+'<h3>Akun saya</h3><p id="balance" aria-live="polite">'+balanceLabel()+'</p>'+'<div id=currentPasses>'+passList11()+'</div><h3>Draf saya</h3>'+drafts.map((v,i)=>row('<b>'+esc(v.title)+'</b>'+btn('Buka','readDraft('+i+')'))).join('')+btn('Keluar','logout()',''))}
+function account(){
+ if(auth&&client)client.getSession().then(({data})=>{const el=$('#email5b');if(el&&auth)el.textContent=data.session?.user?.email||''}).catch(()=>{})
+ return panel(!auth?btn('Masuk dengan Google',"login('profil')"):linkTo('riwayat','Riwayat pesanan','btn')+btn('Tambah kredit AI','topup14()')+'<h3 id="profile5b">Profil Saya</h3><p id="email5b"></p><p id="balance" aria-live="polite">'+balanceLabel()+'</p>'+'<div id=currentPasses>'+passList11()+'</div><h3 id="drafts5b">CV Saya</h3>'+drafts.map((v,i)=>row('<b>'+esc(v.title)+'</b>'+btn('Buka','readDraft('+i+')'))).join('')+btn('Keluar','logout()',''))}
 async function readDraft(i){if(await confirmC5('Ganti isi editor dengan draf tersimpan?'))run(async()=>{
  const v=await api('/cvs/'+drafts[i].id)
  if(!v.body.rows||!Number.isInteger(v.body.k)||!paths[v.body.k]||v.body.photo&&!/^[A-Za-z0-9+/]+=*$/.test(v.body.photo))throw Error('422')
