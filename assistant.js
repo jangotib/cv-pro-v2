@@ -104,7 +104,7 @@ function assist(i,key,tailor=false,ideas=false){
   '<label>Konteks untuk AI · bisa diedit<textarea id="aiFocus23" maxlength="650" placeholder="Jabatan, bidang atau peran">'+esc(focus)+'</textarea></label>'+
   category+'<label>'+label+'<textarea id="aiInput" maxlength="2400">'+esc(text)+'</textarea></label>'+
   '<label>Bahasa hasil<select id="aiLang23"><option value="id">Indonesia</option><option value="en" '+(english?'selected':'')+'>English</option></select></label><small>Hasil diterapkan ke kolom ini. Untuk versi terpisah, gunakan Terjemahkan CV.</small>'+
-  note('Konteks dan teks di atas dikirim setelah konfirmasi tarif dan penyedia. Hapus data pribadi. Satu hasil valid dikenai tarif meski diabaikan.'+(ideas?' Memilih beberapa ide tidak menambah biaya.':''))+
+  note('Konteks dan teks di atas dikirim setelah Anda menyetujui biaya. Hapus data pribadi. Satu hasil valid dikenai tarif meski diabaikan.'+(ideas?' Memilih beberapa ide tidak menambah biaya.':''))+
   row(local+btn('Setuju dan kirim · cek tarif','requestAI()')):
   note(!client?'Mode lokal. AI membutuhkan koneksi akun.':!auth?'Masuk untuk menggunakan kredit AI.':'Layanan AI belum diaktifkan.')+row(local+(client&&!auth?btn('Masuk',"d.close();login('profil')"):''))
  )+'</div>')
@@ -224,7 +224,7 @@ function careerAI(action){
  if(checking&&!$('#source').value.trim())return alert('Isi teks CV terlebih dahulu.')
  if(action==='match'&&!$('#keys').value.trim())return alert('Isi kata kunci lowongan terlebih dahulu.')
  const value=checking?((action==='match'?'Lowongan · '+$('#keys').value+'\n':'')+'CV · '+$('#source').value.split('\n').filter(line=>!private24(line)).join('\n')).slice(0,2300):applicationEvidence27()
- show(title,(checking?note('Maksimal 2.300 karakter awal. Baris yang diduga sensitif disaring. Periksa ulang nama dan data pribadi.'):'')+note((checking?'':'Tulis syarat lowongan di atas “Bukti dari CV”. Cantumkan hanya pengalaman nyata di bawahnya. ')+ 'Hapus nama dan data kontak. Hanya teks dalam kotak ini yang dikirim.')+'<textarea id="careerInput" style="height:220px;width:100%" maxlength="2400">'+esc(redact23A(value))+'</textarea>'+btn('Pilih dan tinjau penyedia',"runCareer('"+action+"')"))
+ show(title,(checking?note('Maksimal 2.300 karakter awal. Baris yang diduga sensitif disaring. Periksa ulang nama dan data pribadi.'):'')+note((checking?'':'Tulis syarat lowongan di atas “Bukti dari CV”. Cantumkan hanya pengalaman nyata di bawahnya. ')+ 'Hapus nama dan data kontak. Hanya teks dalam kotak ini yang dikirim.')+'<textarea id="careerInput" style="height:220px;width:100%" maxlength="2400">'+esc(redact23A(value))+'</textarea>'+btn('Tinjau biaya',"runCareer('"+action+"')"))
 }
 async function runCareer(action){
  const text=$('#careerInput').value.trim()

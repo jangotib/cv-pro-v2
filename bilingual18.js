@@ -1,3 +1,26 @@
+function sourceButton286(i,n,k){
+ return '<button type="button" class="mini" id="src286-'+i+'-'+n+'-'+k+'" onclick="editSource286('+i+','+n+',\''+k+'\')">Edit teks Indonesia</button>'
+}
+function editSource286(i,n,k){
+ const draft=model,r=rows18(i)[n],old=r[k]||'',id='src286-'+i+'-'+n+'-'+k
+ const opened=[...document.querySelectorAll('.english23')].map(el=>el.open)
+ show('Edit teks Indonesia',note('Perubahan disimpan di CV Indonesia. Terjemahan otomatis untuk baris yang berubah perlu diperbarui. Suntingan Inggris manual tetap disimpan.')+
+ '<label>'+esc(titles18[i]+' · '+names18[k])+'<textarea id="source286" style="width:100%;min-height:200px">'+esc(old)+'</textarea></label><p id="sourceHint286" role="alert"></p>'+row(btn('Simpan perubahan','saveSource286()')+btn('Batal','d.close()','')))
+ $('#source286').focus()
+ window.saveSource286=()=>{
+  const value=$('#source286').value.trim()
+  if(!value||/__CV\d+__/i.test(value))return $('#sourceHint286').textContent='Isi teks tanpa kode penanda terjemahan.'
+  if(inFlight||draft!==model||rows18(i)[n]!==r||(r[k]||'')!==old)return alert('Draf berubah. Buka kembali kolom ini.')
+  if(value!==old.trim()){
+   r[k]=value
+   if(model.translated285)delete model.translated285.cv_en
+   sync()
+  }
+  d.close();renderPage()
+  document.querySelectorAll('.english23').forEach((el,j)=>el.open=opened[j])
+  document.getElementById(id)?.focus()
+ }
+}
 // Local display labels, independent of the AI provider. Keep names like Java and Go intact.
 const lang282=new Map(Object.entries({
  indonesia:'Indonesian',inggris:'English',jepang:'Japanese',korea:'Korean',mandarin:'Mandarin',tionghoa:'Chinese',cina:'Chinese',arab:'Arabic',jerman:'German',prancis:'French',perancis:'French',spanyol:'Spanish',italia:'Italian',portugis:'Portuguese',belanda:'Dutch',rusia:'Russian',melayu:'Malay',jawa:'Javanese',sunda:'Sundanese',bali:'Balinese',madura:'Madurese',minang:'Minangkabau',turki:'Turkish',thailand:'Thai',thai:'Thai',vietnam:'Vietnamese',hindi:'Hindi',kanton:'Cantonese'
@@ -84,12 +107,12 @@ function editor18(){
    return (fixed?'<p><b>'+esc(fixed)+'</b></p>':'')+keys18[i].map(k=>{
     const c=field18(r,k)
     if(!c.src&&!c.text&&i>=2)return ''
-    return '<label style="display:block;margin:12px 0">'+names18[k]+(c.changed?' · Source changed':c.unresolved?.length?' · Pending':r.en18?.[k]?.manual?' · Manual':'')+'<small style="display:block;white-space:pre-line">'+esc(c.src)+'</small><textarea style="width:100%;min-height:65px" oninput="write18('+i+','+n+',\''+k+'\',this.value)">'+esc(c.text)+'</textarea></label>'
+    return '<label style="display:block;margin:12px 0">'+names18[k]+(c.changed?' · Source changed':c.unresolved?.length?' · Pending':r.en18?.[k]?.manual?' · Manual':'')+'<small style="display:block;white-space:pre-line">'+esc(c.src)+'</small><textarea style="width:100%;min-height:65px" oninput="write18('+i+','+n+',\''+k+'\',this.value)">'+esc(c.text)+'</textarea></label>'+sourceButton286(i,n,k)
    }).join('')
   }).join('')
   return '<details '+(manual23||i===0?'open':'')+' class="item english23"><summary><b>'+name+(model===reviewedG&&i===2&&flagsG(model)[1]?' ⚠ Institution missing':'')+'</b></summary>'+fields+mini(old?'Replace saved text with translated fields':'Translate section','askTranslation('+i+')')+'</details>'
  }).join('')
- return split(panel('<h3>Edit English CV</h3>'+note('Edit shared details and dates in the Indonesian version. Manual edits are preserved. Clear a field to allow automatic translation again.')+row(btn('Retry pending lines','askTranslation()')+btn('Bahasa Indonesia','indonesia19()',''))+controls+btn('Save draft',"login('akun')")+englishNav23()),preview())
+ return split(panel('<h3>Edit English CV</h3>'+note('Gunakan Edit teks Indonesia di setiap kolom. Setelah menyimpan, pilih Retry pending lines untuk menerjemahkan baris tertunda.')+row(btn('Retry pending lines','askTranslation()')+btn('Bahasa Indonesia','indonesia19()',''))+controls+btn('Save draft',"login('akun')")+englishNav23()),preview())
 }
 function guard18(text,extras=[]){
  // Keep standard editions and alphanumeric identifiers intact. Without this,
@@ -194,7 +217,7 @@ async function askTranslation(index){
  if(!labels?.length)throw Error('503')
  if(model!==draft||inFlight)return
  const style27=writingContext27(true),entries27=parts.flatMap(p=>p.entries)
- show('Terjemahkan CV',note(languageNote27(style27,entries27)+esc(labels.join(' → '))+' · '+quoteF(quote)+' Pengulangan internal tanpa biaya kredit tambahan. Angka profesional dan nominal yang terlihat akan dikirim. Jenis penanda, kolom dan status periode juga dikirim agar bentuk kata kerja sesuai. Periksa data sensitif. Pertahankan kode dan urutan baris.')+parts.map(p=>p.unique.length?'<label>'+titles18[p.i]+'<textarea style="width:100%;min-height:95px" id=tr'+p.i+'>'+esc(p.text)+'</textarea></label>':'').join('')+btn('Setuju dan terjemahkan','send14(this)')+'<p id=progress14 aria-live=polite></p>')
+ show('Terjemahkan CV',note('Terjemahan ke Bahasa Inggris · '+quoteF(quote)+' Teks, angka dan periode kerja akan dikirim ke AI. Periksa data pribadi dan pertahankan urutan serta kode baris.')+parts.map(p=>p.unique.length?'<label>'+titles18[p.i]+'<textarea style="width:100%;min-height:95px" id=tr'+p.i+'>'+esc(p.text)+'</textarea></label>':'').join('')+btn('Setuju dan terjemahkan','send14(this)')+'<p id=progress14 aria-live=polite></p>')
  window.send14=async button=>{
   if(inFlight||draft!==model||button.disabled)return
   for(const p of parts){
@@ -373,7 +396,7 @@ function translateLetter15(){
   })
  }
  if(!positions.length)return preview27()
- show('Terjemahkan '+(mail?'email':'surat'),note(languageNote27(style27)+'Draf Indonesia tetap tersimpan. Angka profesional, nominal yang terlihat dan jenis penanda juga dikirim. Pertahankan urutan baris dan kode. Hapus data sensitif. Maksimal 2.400 karakter. '+(before?'Versi Inggris baru menggantikan versi lama hanya jika Anda setujui.':''))+(retry284?'':'<label>Posisi dalam bahasa Inggris<input id="job284" maxlength="180" value="'+esc(job)+'"></label>'+(!mail&&recipient.trim()?'<label>Tujuan surat dalam bahasa Inggris<input id="dept284" maxlength="180" value="'+esc(department)+'"></label>':''))+'<textarea id=trans15 style="width:100%;height:240px">'+esc(part.text)+'</textarea>'+btn('Tinjau penyedia · cek tarif','sendLetter15()'))
+ show('Terjemahkan '+(mail?'email':'surat'),note(languageNote27(style27)+'Draf Indonesia tetap tersimpan. Angka profesional, nominal yang terlihat dan jenis penanda juga dikirim. Pertahankan urutan baris dan kode. Hapus data sensitif. Maksimal 2.400 karakter. '+(before?'Versi Inggris baru menggantikan versi lama hanya jika Anda setujui.':''))+(retry284?'':'<label>Posisi dalam bahasa Inggris<input id="job284" maxlength="180" value="'+esc(job)+'"></label>'+(!mail&&recipient.trim()?'<label>Tujuan surat dalam bahasa Inggris<input id="dept284" maxlength="180" value="'+esc(department)+'"></label>':''))+'<textarea id=trans15 style="width:100%;height:240px">'+esc(part.text)+'</textarea>'+btn('Tinjau biaya','sendLetter15()'))
  window.sendLetter15=async()=>{
   const text=$('#trans15').value.trim()
   if(inFlight)return
@@ -475,7 +498,7 @@ function reverse28(doc=false){
  const text=lines.join('\n'),snapshot=JSON.stringify(model)
  if(/@|https?:|www\.|(?:\+?\d[ .()-]*){8,}/i.test(text))return alert('Hapus kontak dari teks bebas sebelum menerjemahkan.')
  if(text.length>(doc?2400:15000)||lines.length>(doc?55:385))return alert('Teks terlalu panjang. Lengkapi sebagian kolom tujuan secara manual.')
- show('Terjemahkan ke Indonesia',note('Periksa teks yang akan dikirim dan hapus data pribadi di editor. Angka profesional dan nominal yang terlihat akan dikirim. Nama yang dikenali diganti penanda. Tarif ditampilkan sebelum pengiriman.')+'<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(text)+'</p>'+btn('Tinjau biaya dan penyedia','send28()'))
+ show('Terjemahkan ke Indonesia',note('Periksa teks yang akan dikirim dan hapus data pribadi di editor. Angka profesional dan nominal yang terlihat akan dikirim. Nama yang dikenali diganti penanda. Tarif ditampilkan sebelum pengiriman.')+'<p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(text)+'</p>'+btn('Tinjau biaya','send28()'))
  const fresh=()=>original===model&&JSON.stringify(model)===snapshot&&(!doc||mail===isMail)
  window.send28=async()=>{
   if(inFlight||!fresh())return
@@ -485,8 +508,8 @@ function reverse28(doc=false){
    const q=await api('/selection',{action:'translate',context:req.context})
    if(!q.reverse28)return alert('Pasang Worker 028B terlebih dahulu.')
    if(!q.unlimited&&q.balance<q.cost)return emptyCredits()
-   if(!q.labels?.length)return alert('Belum ada model terjemahan yang aktif.')
-   if(!fresh()||!d.open||!confirm('Kirim teks ke '+q.labels.join(' → ')+'? '+quoteF(q)))return
+   if(!q.labels?.length)return alert('Terjemahan sementara belum tersedia.')
+   if(!fresh()||!d.open||!(await askC(q,'Terjemahkan ke Bahasa Indonesia?'))||!fresh()||!d.open)return
    req.cost=q.cost;req.approved=q.labels
    show('Menerjemahkan',note('Draf Inggris tetap tersimpan.'))
    const res=await api('/ai',req)

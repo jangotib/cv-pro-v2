@@ -74,19 +74,31 @@ function switch23(manual){
  manual23=manual;sync();draft23.remember();renderPage()
 }
 function top23(){
- return '<section class="modes23"><div class="toggle23" role="group" aria-label="Mode editor">'+
- ['Mode Dipandu','Mode Manual'].map((s,i)=>'<button aria-pressed="'+(+manual23===i)+'" onclick="switch23('+!!i+')">'+s+'</button>').join('')+
- '</div>'+draft23.bar()+preferences23A()+'</section>'
+ manual23=false
+ return '<section class="modes23">'+draft23.bar()+'</section>'
 }
+const flowC=[0,2,1,3,4,5,6,7], groupsC=[[0],[2],[1],[3],[4,5],[6,7]]
+function missingC(){
+ const p=model.profile
+ return [['nama','Nama lengkap'],['email','Email'],['hp','Nomor telepon']].filter(([k])=>!String(p[k]||'').trim()).map(x=>x[1])
+}
+function warnC(){
+ const e=document.getElementById('warningC')
+ if(!e)return
+ const a=missingC()
+ e.hidden=!a.length
+ e.textContent=a.length?'Belum lengkap · '+a.join(', ')+'. Anda bisa melengkapinya nanti.':''
+}
+document.addEventListener('input',warnC)
 function move23(n){
  if(n===8)return go('paket')
  if(n===-1)return go('profilcv')
- tab=n;renderPage()
+ tab=n;renderPage();warnC()
  const target=document.getElementById('step23')
  if(target){target.focus({preventScroll:true});if(innerWidth<=950)target.scrollIntoView({block:'start'})}
 }
 function navigation23(){
- return '<div class="dock23">'+mini(tab?'← Kembali':'Profil','move23('+(tab-1)+')')+mini('Pratinjau','full23()')+btn(tab===7?'Paket →':'Lanjut →','move23('+(tab+1)+')')+'</div>'
+ return '<div class="dock23">'+(tab?mini('← Kembali','move23('+flowC[flowC.indexOf(tab)-1]+')'):'')+mini('Pratinjau','full23()')+btn(tab===7?'Paket →':'Lanjut →','move23('+(flowC[flowC.indexOf(tab)+1]??8)+')')+'</div>'
 }
 function full23(){
  sync()
@@ -111,14 +123,14 @@ const questions23=[
  ['Sudah siap dikirim?','Buka pratinjau. Periksa kontak, tanggal, ejaan dan semua halaman.']
 ]
 function step23(){
- const flags=model===reviewedG?flagsG(model):[], warning=flags[tab]
- const buttons=steps.map((s,i)=>'<button class="'+(i===tab?'on':'')+'" '+(i===tab?'aria-current="step"':'')+' onclick="move23('+i+')">'+(i+1)+'. '+s+(flags[i]?' ⚠':'')+'</button>').join('')
- return '<section class="progress23" id="step23" tabindex="-1">'+row('<b>'+(tab+1)+' / 8 · '+steps[tab]+'</b>'+linkTo('koleksi','Template →'))+
- '<progress value="'+(tab+1)+'" max="8" aria-label="Posisi langkah"></progress>'+
- (manual23?'<div class="steps">'+buttons+'</div>':'<details '+(flags.some(Boolean)?'open':'')+'><summary>Semua langkah'+(flags.some(Boolean)?' · Periksa hasil impor':'')+'</summary><div class="steps">'+buttons+'</div></details>')+
- '</section>'+split(panel((manual23?'<h3>'+steps[tab]+'</h3>':'<h3>'+questions23[tab][0]+'</h3><p class="prompt23">'+questions23[tab][1]+'</p>')+
- (warning?note(warning):'')+body23()+'<p class="prompt23">Saran lokal gratis. AI online memerlukan persetujuan.</p>'+navigation23()+
- (tab<7?'<p>'+linkTo('paket','Langsung ke paket →')+'</p>':'')),preview())
+ const flags=model===reviewedG?flagsG(model):[],g=groupsC.findIndex(x=>x.includes(tab))
+ const labels=['Pribadi','Pengalaman','Pendidikan','Keahlian','Tambahan','Hasil']
+ const icons=['M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2','M3 7h18v13H3zM8 7V4h8v3M3 12h18M12 11v3','M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v8','M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z','M4 4h16v16H4zM12 8v8M8 12h8','M5 2h10l4 4v16H5zM8 13l3 3 5-6']
+ const nav=groupsC.map((a,i)=>'<button '+(i===g?'aria-current="step"':'')+' onclick="move23('+(i===g?tab:a[0])+')"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg>'+labels[i]+(a.some(t=>flags[t])?' ⚠':'')+'</button>').join('')
+ const sub=g<4?'':row(groupsC[g].map(t=>btn(['Organisasi & proyek','Sertifikasi','Ringkasan','Pratinjau'][t-4],'move23('+t+')',tab===t?'blue':'')).join(''))
+ const a=missingC()
+ return '<section class="progress23" id="step23" tabindex="-1"><b>Langkah '+(g+1)+' dari 6 · '+steps[tab]+'</b><progress max="6" value="'+(g+1)+'" aria-label="Tahap"></progress><div class="quickC">'+nav+'</div><div role="status" id="warningC" '+(!a.length||(!tab&&!model.profile.nama&&!model.profile.email&&!model.profile.hp)?'hidden':'')+'>Belum lengkap · '+a.join(', ')+'. Anda bisa melengkapinya nanti.</div></section>'+
+ split(panel(sub+'<h3>'+steps[tab]+'</h3>'+(flags[tab]?note(flags[tab]):'')+body23()+navigation23()),preview())
 }
 function fields23(fields,r,i=0,first=''){
  const optional=['team','contract','mode','grade','link','web','url','number']

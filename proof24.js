@@ -339,11 +339,11 @@ async function proof24(kind,next,force=false){
   if(!status.isConnected||done)return
   if(!q.proof287){status.textContent='Perbarui Worker ke 028B7 untuk memeriksa ejaan.';return}
   if((paired&&!cv&&!q.pairedDocs27)||(q.context27!==true&&(paired||src.rows.some(r=>r[0]>8)))){status.textContent='Perbarui Worker ke 027D3 untuk pemeriksaan ini. Anda tetap bisa melanjutkan.';return}
-  if(q.proof24&&!q.labels?.length){status.textContent='Tidak ada model tersedia. Periksa urutan fitur, kunci dan kuota di Manajemen AI.';return}
+  if(q.proof24&&!q.labels?.length){status.textContent='Layanan sementara tidak tersedia. Periksa urutan fitur, kunci dan kuota di Manajemen AI.';return}
   if(!q.proof24||!(q.unlimited?q.cost===0:Number.isInteger(q.cost)&&q.cost>=1&&q.cost<=250))throw Error()
   const price=q.cost
   quote=q
-  status.textContent=(q.unlimited?'Saldo admin ∞':'Saldo '+q.balance+' kredit')+' · '+q.labels.join(' → ')
+  status.textContent=(q.unlimited?'Saldo admin ∞':'Saldo '+q.balance+' kredit')
   if(!q.unlimited&&q.balance<price){status.textContent+=' · Kredit tidak cukup.';return}
   button.innerHTML=btn('Periksa dengan AI · '+(q.unlimited?'Admin':price+' kredit'),'runProof24()')
  }).catch(()=>status.textContent='Pemeriksaan belum tersedia. Silakan lanjut tanpa AI.')
@@ -381,7 +381,7 @@ async function proof24(kind,next,force=false){
     return
    }
    const detail=({FORMAT:'Format jawaban AI tidak dapat dibaca. Teks asli tetap tersimpan.',TRUNCATED:'Jawaban AI terpotong.',RATE:'Batas permintaan penyedia tercapai.',LIMIT:'Kuota model atau anggaran harian tercapai.',KEY:'Penyedia menolak kunci atau akses API.',MODEL:'Model tidak tersedia.',NETWORK:'Koneksi Worker ke penyedia gagal atau melewati batas waktu.',PROVIDER:'Penyedia tidak memberi hasil.',UPSTREAM:'Penyedia mengalami gangguan.',HTTP_400:'Model menolak format permintaan.',HTTP_422:'Model menolak parameter pemeriksaan.'})[code]||(/^HTTP_\d{3}$/.test(code)?'Kesalahan layanan penyedia.':'')
-   const msg=detail?detail+' ('+code+') '+(quote.unlimited?'Saldo admin tidak dipotong.':'Kredit dikembalikan.'):({'402':'Saldo tidak cukup.','409':'Tarif atau status berubah. Buka kembali pemeriksaan.','422':'Permintaan ditolak. Periksa isi atau pengaturan model.','503':'Tidak ada model aktif untuk pemeriksaan ini.'})[code]||'Koneksi terputus atau hasil tidak dapat dibaca. Periksa saldo dan riwayat.'
+   const msg=detail?(code==='RATE'?'Layanan sedang ramai. Coba lagi nanti. ':code==='FORMAT'?'Koreksi belum dapat diterapkan. Teks asli tetap tersimpan. ':'Pemeriksaan belum berhasil. Coba lagi nanti. ')+(quote.unlimited?'Saldo admin tidak dipotong.':'Kredit dikembalikan.'):({'402':'Saldo tidak cukup.','409':'Tarif atau status berubah. Buka kembali pemeriksaan.','422':'Periksa kembali teks yang dipilih.','503':'Pemeriksaan sementara belum tersedia.'})[code]||'Koneksi terputus atau hasil tidak dapat dibaca. Periksa saldo dan riwayat.'
    if(waiting.isConnected&&d.open)show('Pemeriksaan tertunda',note(esc(msg))+skip())
   }finally{if(inFlight===req)inFlight=null}
  }

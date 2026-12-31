@@ -69,7 +69,7 @@ const career26=(()=>{
   const val=id=>box.querySelector('#'+id).value.trim()
   const cv=val('source26'),target=val('goal26'),industry=val('sector26')
   if(target.length<2||cv.length<40||cv.length>14000)return alert('Isi posisi target dan tinjau riwayat CV sepanjang 40 hingga 14.000 karakter.')
-  if(!confirm('Kirim posisi, industri dan teks yang ditinjau ke '+q.labels.join(' → ')+' sesuai urutan bila diperlukan? Laporan tersimpan di akun. Biaya '+q.cost+' kredit jika berhasil.'))return
+  if(!(await askC(q,'Buat analisis karier?','Posisi, industri dan teks yang Anda tinjau akan dikirim ke AI. Laporan disimpan di akun Anda.')))return
   draft={target,industry,cv};busy=true
   const node=box
   put(note('Menganalisis pengalaman dan menyusun rencana 90 hari…'))

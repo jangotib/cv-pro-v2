@@ -1,3 +1,13 @@
+function askC(q,title='Gunakan bantuan AI?',info='Teks yang Anda pilih dan konteks terkait akan dikirim ke layanan AI. Periksa kembali data pribadi sebelum melanjutkan.'){
+ return new Promise(resolve=>{
+ const el=document.createElement('dialog')
+ el.className='askC'
+ el.setAttribute('aria-label',title)
+ el.innerHTML='<h3>'+esc(title)+'</h3><p>'+esc(info)+'</p><p>'+esc(quoteF(q))+'</p><details><summary>Detail pemrosesan data</summary><p>'+esc(q.labels.join(' → '))+'</p></details><form method="dialog"><button class="mini" value="cancel" autofocus>Batal</button><button class="btn blue" value="ok">Gunakan '+(q.unlimited?0:q.cost)+' kredit</button></form>'
+ el.onclose=()=>{el.remove();resolve(el.returnValue==='ok')}
+ document.body.append(el);el.showModal()
+ })
+}
 const cfg=window.cvSettings,baseURL=location.origin+location.pathname
 let client=null
 async function initAuth(){
@@ -20,14 +30,14 @@ async function run(task){
  try{await task()}catch(e){show('Proses belum selesai',note(({'409':'Versi draf berubah. Salin perubahan sebelum membuka versi terbaru.','401':'Sesi habis. Keluar lalu masuk kembali.','413':'Ukuran draf terlalu besar.','422':'Periksa isian CV.','login':'Login gagal. Coba kembali di tab ini.'})[e.message]||'Periksa koneksi dan konfigurasi layanan.'))}finally{busy=false}
 }
 function quoteF({cost,balance,unlimited}){
- return unlimited?'Admin · 0 kredit · saldo tanpa batas':cost+' kredit untuk hasil valid meski diabaikan. Saldo '+balance+' → '+(balance>=cost?balance-cost:'tidak cukup')
+ return unlimited?'Admin · 0 kredit · saldo tanpa batas':cost+' kredit jika berhasil, meski hasil tidak dipakai. Saldo '+balance+' → '+(balance>=cost?balance-cost:'tidak cukup')
 }
 async function api(path,body){
  if(path==='/ai'&&body?.consent&&!body.cancel&&!body.approved){
   const quote=await api('/selection',{action:body.action,context:body.context}),{labels}=quote;if(body.intent&&quote.writing!=='023A')throw Error('VERSION23')
   body.cost=quote.cost;if(!quote.unlimited&&quote.balance<quote.cost)throw Error('402')
-  if(!labels?.length){alert('Tidak ada model aktif untuk fitur dan paket ini.');throw Error('503')}
-  if(inFlight!==body||!confirm('Izinkan pengiriman teks terpilih ke penyedia berikut secara berurutan jika diperlukan?\n'+labels.join(' → ')+'\n'+quoteF(quote)+(labels.length===1?' Tidak ada model cadangan.':'')+' Batalkan bila teks memuat data pribadi.'))throw Error('declined')
+  if(!labels?.length){alert('Fitur ini sementara belum tersedia.');throw Error('503')}
+  if(inFlight!==body||!(await askC(quote))||inFlight!==body)throw Error('declined')
   body.approved=labels
  }
  const {data:{session}}=await client.getSession()
