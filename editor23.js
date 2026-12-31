@@ -284,9 +284,20 @@ function tools23A(i,key){
 }
 
 let importC2='', renderingC2=false
+function hasDraftC6(){
+ const a=model.application23||{},p=model.pref21||{}
+ const has=v=>typeof v==='string'?!!v.trim():!!v
+ return !!(active||model.summary||model.photo||model.vacancy||
+  Object.values(model.profile).some(has)||Object.values(model.rows).flat().some(r=>Object.values(r).some(has))||
+  [model.english,model.writing18,model.id28,model.retry18].some(o=>Object.values(o||{}).some(has))||
+  ['email_id','email_en','letter_id','letter_en'].some(k=>has(model[k]))||
+  ['value','status','birthPlace','birthDate','saved5a'].some(k=>has(p[k]))||p.sim?.length||
+  Object.keys(a).some(k=>!['docs','custom','style'].includes(k)&&has(a[k]))||
+  a.custom?.length||a.style&&a.style!=='plain'||a.docs&&JSON.stringify(a.docs)!=='["CV"]')
+}
 function startC2(uploading){
  if(inFlight)return
- const filled=active||Object.values(model.profile).some(Boolean)||model.summary||model.photo||model.vacancy||Object.values(model.rows).flat().some(r=>Object.values(r).some(Boolean))||model.english&&Object.values(model.english).some(Boolean)
+ const filled=hasDraftC6()
  show(uploading?'Apa bahasa CV lama Anda?':'Pilih bahasa CV Anda',
  '<p>'+(uploading?'Periksa kembali bahasa setelah berkas dibaca.':'Bahasa editor mengikuti pilihan ini. Tidak ada biaya terjemahan.')+'</p>'+
  '<div style="display:grid;gap:12px">'+btn('Bahasa Indonesia','chooseC2(false)')+btn('English','chooseC2(true)','')+mini('Batal','d.close()')+'</div>')

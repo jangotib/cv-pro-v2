@@ -117,7 +117,7 @@ function applyText(){
  if(inFlight)return
  const text=$('#raw').value.trim()
  if(!text||text.length>60000)return show('Periksa teks',note('Gunakan 1–60.000 karakter.'))
- const filled=active||model.photo||model.summary||model.vacancy||Object.values(model.profile).some(Boolean)||Object.values(model.rows).flat().some(row=>Object.values(row).some(Boolean))
+ const filled=hasDraftC6()
  if(filled)return show('Ganti isi editor?',note('Perubahan yang belum disimpan akan hilang. Draf tersimpan tetap ada.')+row(btn('Batal','d.close()','')+btn('Ganti draf','d.close();useImport()')))
  useImport()
 }
@@ -682,7 +682,7 @@ async function prepareResume21(){
     const counts=[2,3,4,5,6].map(g=>recordTitle(g)+' · '+next.rows[g].filter(r=>Object.keys(r).length).length)
     status.textContent='Hasil siap diperiksa. '+cost+' kredit digunakan.'
     const apply=english=>{if(raw.isConnected&&picker.files[0]===file&&raw.value.trim()===text)commitResume21(next,english)}
-    const filled=active||model.photo||model.summary||model.vacancy||Object.values(model.profile).some(Boolean)||Object.values(model.rows).flat().some(row=>Object.values(row).some(Boolean))
+    const filled=hasDraftC6()
     const sections=[2,3,4,5,6].map((g,i)=>'<details><summary>'+counts[i]+'</summary>'+next.rows[g].map(r=>'<p style="white-space:pre-line">'+esc(Object.values(r).filter(x=>typeof x==='string'&&x).join(' · ')||'Tidak ditemukan')+'</p>').join('')+'</details>').join('')
     show('Tinjau hasil ekstraksi',note(esc(next.profile.nama||'Nama belum terbaca')+' · '+cost+' kredit digunakan.')+
      languageG(next,'reviewLangG')+'<div class="reviewG">'+flagsG(next).filter(Boolean).map(t=>note('⚠ '+t)).join('')+
