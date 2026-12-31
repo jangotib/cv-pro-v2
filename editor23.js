@@ -129,12 +129,8 @@ function step23(){
 }
 function fields23(fields,r,i=0,first=''){
  if(tab===2)fields=fields.filter(f=>f[0]!=='result').map(f=>f[0]==='note'?['note',tr('Deskripsi pekerjaan dan pencapaian','Job description and achievements'),f[2],'area']:f)
- const optional=['team','contract','mode','grade','url','number']
- const group=xs=>xs.length?'<div class="fields">'+xs.map(f=>control(f,i)).join('')+'</div>':''
- if(manual23)return first+group(fields)
- const extra=fields.filter(f=>optional.includes(f[0]))
- const details=extra.length||first?'<details class="more23" '+(expanded23.get(r)??(tab!==2&&extra.some(f=>!!r[f[0]])||(!tab&&model.pref21?.show))?'open':'')+' ontoggle="if(this.isConnected)expanded23.set(at('+i+'),this.open)"><summary>Detail tambahan</summary>'+first+group(extra)+'</details>':''
- return group(fields.filter(f=>!optional.includes(f[0])))+details
+ const optional=['team','contract','mode','url','number','link','web']
+ return '<div class="fields">'+fields.map(([key,label,...rest])=>control([key,label+(optional.includes(key)?tr(' (opsional)',' (optional)'):''),...rest],i)).join('')+'</div>'
 }
 function repeatC4(text){
  const seen=new Map(),hits=[]
@@ -433,14 +429,51 @@ function localizeC2(){
  })
 }
 const simC3=['A','A Umum','B I','B I Umum','B II','B II Umum','C','C I','C II','D','D I']
-function licencesC3(){
- const list=model.pref21?.sim
- return '<fieldset class="simC3"><legend>'+tr('Golongan SIM (opsional)','Indonesian driving licence classes (optional)')+'</legend><small>'+tr('Pilih semua yang ingin ditampilkan di CV.','Select the classes to show on your CV.')+'</small><div>'+simC3.map((s,i)=>'<label><input type="checkbox" onchange="changeSIMC3(this)" value="'+i+'" '+(Array.isArray(list)&&list.includes(s)?'checked':'')+'>SIM '+s+'</label>').join('')+'</div></fieldset>'
+const privateKeys5a=['type','value','birthPlace','birthDate','status']
+function hidden5a(p){
+ return !p.show&&privateKeys5a.slice(1).some(k=>p[k])
 }
-function changeSIMC3(el){
- const pref=model.pref21??={}
- pref.sim=Array.from(el.closest('fieldset').querySelectorAll(':checked'),x=>simC3[x.value])
- if(!pref.sim.length)delete pref.sim
+function extra21(){
+ const p=model.pref21||{},old=hidden5a(p)||p.saved5a,v=p.show?p:{}
+ const field=(k,label,type='text',max=45)=>'<label>'+label+tr(' (opsional)',' (optional)')+'<input id="optional-'+k+'" type="'+type+'" maxlength="'+max+'" value="'+esc(v[k]||'')+'" oninput="personal5a(this)" data-key="'+k+'"></label>'
+ const legacy=v.value&&['age','year','birth'].includes(v.type)
+ const birthFields=legacy?field('value',({age:tr('Usia','Age'),year:tr('Tahun lahir','Birth year'),birth:tr('Tempat dan tanggal lahir','Place and date of birth')})[v.type],'text',64):
+ field('birthPlace',tr('Tempat lahir','Place of birth'))+field('birthDate',tr('Tanggal lahir','Date of birth'),'date')
+ return '<section class="extra5a"><h4>'+tr('Informasi tambahan','Additional information')+'</h4><p>'+tr('Kosongkan kolom yang tidak ingin ditampilkan di CV.','Leave fields blank to omit them from your CV.')+'</p>'+
+ (old?note(tr('Data pribadi lama masih disembunyikan.','Previously hidden personal details remain private.'))+mini(tr('Tinjau data lama','Review previous details'),'restore5a()'):'')+
+ fields23(profileFields().slice(5),model.profile)+'<div class="fields">'+birthFields+field('status',tr('Status pernikahan','Marital status'),'text',35)+'</div>'+
+ '<div id="sim5a">'+licencesC3()+'</div></section>'
+}
+function personal5a(el){
+ const p=model.pref21??={}
+ if(hidden5a(p)){
+  p.saved5a={}
+  for(const k of privateKeys5a){if(p[k])p.saved5a[k]=p[k];delete p[k]}
+ }
+ const k=el.dataset.key
+ p[k]=el.value.trim()
+ p.show=!!(p.value||p.birthPlace||p.birthDate||p.status)
+ refresh()
+ if(k==='value'&&!p.value){delete p.type;sync();redraw()}
+}
+async function restore5a(){
+ const p=model.pref21,old=p.saved5a||p,en=englishSource28()
+ const content=privateKeys5a.slice(1).map(k=>old[k]).filter(Boolean).join('\n')
+ if(!await confirmC5(content+(en?'\nUse these details on your CV? This replaces current birth and marital details.':'\nGunakan di CV? Data ini akan menggantikan isian kelahiran dan status pernikahan saat ini.'),en?'Use on CV':'Gunakan di CV',en?'Previous details':'Data lama')||p!==model.pref21)return
+ if(old!==p)for(const k of privateKeys5a){delete p[k];if(old[k])p[k]=old[k]}
+ delete p.saved5a;p.show=true;sync();redraw()
+}
+function licencesC3(){
+ const list=model.pref21?.sim||[],en=englishSource28()
+ return '<label for="pick5a">'+(en?'Indonesian driving licences (optional)':'Golongan SIM (opsional)')+'</label><div class="sim5a">'+simC3.map((s,i)=>list.includes(s)?'<button type="button" class="mini" aria-label="'+(en?'Remove':'Hapus')+' SIM '+s+'" onclick="changeSIMC3('+i+')">SIM '+s+' ×</button>':'').join('')+'</div>'+
+ '<select id="pick5a" onchange="if(this.value)changeSIMC3(Number(this.value))" '+(list.length===simC3.length?'disabled':'')+'><option value="">'+(list.length===simC3.length?(en?'All selected':'Semua dipilih'):(en?'+ Add licence':'+ Tambah golongan SIM'))+'</option>'+simC3.map((s,i)=>list.includes(s)?'':'<option value="'+i+'">SIM '+s+'</option>').join('')+'</select>'
+}
+function changeSIMC3(i){
+ const p=model.pref21??={},set=new Set(p.sim||[]),v=simC3[i]
+ if(set.has(v))set.delete(v);else set.add(v)
+ if(set.size)p.sim=simC3.filter(x=>set.has(x));else delete p.sim
+ document.getElementById('sim5a').innerHTML=licencesC3()
+ document.getElementById('pick5a').focus({preventScroll:true})
  refresh()
 }
 function reqC3(t,r){
