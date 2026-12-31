@@ -63,6 +63,12 @@ function validTarget23A(ctx){
 function changed23A(){
  show('Draf berubah',note('Isi terbaru tetap dipertahankan. Buka kembali saran dari kolom yang ingin diubah.'))
 }
+const levels7a=new WeakMap()
+function level7a(target){
+ const chosen=levels7a.get(target)||''
+ const options=[['','Otomatis · ikuti konteks'],['graduate','Fresh Graduate'],['junior','Junior'],['experienced','Berpengalaman'],['senior','Senior'],['manager','Manajerial'],['switch','Alih karier']]
+ return '<label>Level karier<select id="career7a">'+options.map(([v,t])=>'<option value="'+v+'" '+(chosen===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'
+}
 function assist(i,key,tailor=false,ideas=false){
  if(inFlight)return
  if(tailor&&!model.vacancy?.trim())return noticeC5('Isi lowongan tujuan terlebih dahulu.')
@@ -80,7 +86,7 @@ function assist(i,key,tailor=false,ideas=false){
   tab===4&&ideas&&target.project&&(context==='organization'?'Kegiatan: ':'Proyek: ')+target.project,
   tab===2&&target.team&&'Divisi: '+target.team,
   pref.industry&&pref.industry!=='Lainnya'&&'Industri: '+pref.industry,
-  'Level: '+(pref.manager?'Manajerial':paths[model.k]),
+
   ideas&&key==='result'&&target.note&&'Tugas: '+target.note.slice(0,260),
   ideas&&key==='skill'&&model.rows[3].find(x=>x.position&&x.position!==role)?.position]
  const focus=redact23A(parts.filter(Boolean).join('\n')).slice(0,650)
@@ -101,7 +107,7 @@ function assist(i,key,tailor=false,ideas=false){
  const tip=tailor?'Pertahankan baris LOWONGAN: dan periksa masa kerja. Tinjau kutipan CV dan lowongan yang akan dikirim.':ideas?'Pilih ide yang sesuai pengalaman Anda. Tanda + hanya memilih ide.':'Anda dapat menyunting hasil sebelum mengganti isi kolom.'
  show(heading,'<div class="writing23a">'+(online?
   '<b>'+section+'</b> · <span id="balance" aria-live="polite">'+balanceLabel()+'</span><p>'+tip+'</p>'+
-  '<label>Konteks untuk AI · bisa diedit<textarea id="aiFocus23" maxlength="650" placeholder="Jabatan, bidang atau peran">'+esc(focus)+'</textarea></label>'+
+  level7a(target)+'<label>Konteks untuk AI · bisa diedit<textarea id="aiFocus23" maxlength="650" placeholder="Jabatan, bidang atau peran">'+esc(focus)+'</textarea></label>'+
   category+'<label>'+label+'<textarea id="aiInput" maxlength="2400">'+esc(text)+'</textarea></label>'+
   '<label>Bahasa hasil<select id="aiLang23"><option value="id">Indonesia</option><option value="en" '+(english?'selected':'')+'>English</option></select></label><small>Hasil diterapkan ke kolom ini. Untuk versi terpisah, gunakan Terjemahkan CV.</small>'+
   note('Konteks dan teks di atas dikirim setelah Anda menyetujui biaya. Hapus data pribadi. Satu hasil valid dikenai tarif meski diabaikan.'+(ideas?' Memilih beberapa ide tidak menambah biaya.':''))+
@@ -175,7 +181,10 @@ async function requestAI(){
  if(ctx.tailor&&(!text.includes('\nLOWONGAN:')||!text.split('\nLOWONGAN:')[1]?.trim()))return noticeC5('Pertahankan penanda LOWONGAN: dan isi deskripsi posisi.')
  if(ctx.key==='skill')ctx.context=$('#aiCategory23').value
  if(ctx.tailor)ctx.evidence7=text.split('\nLOWONGAN:')[0]
- const payload={context:ctx.context,action:ctx.action,intent:ctx.ideas?'ideas':ctx.tailor?'tailor':'rewrite',language:$('#aiLang23').value,focus,id:crypto.randomUUID(),text,consent:true}
+ const career=$('#career7a').value
+ levels7a.set(ctx.target,career)
+ const period=ctx.tab!==2?'':ctx.target.current?'current':ctx.target.to?'past':''
+ const payload={career7a:career,period7a:period,context:ctx.context,action:ctx.action,intent:ctx.ideas?'ideas':ctx.tailor?'tailor':'rewrite',language:$('#aiLang23').value,focus,id:crypto.randomUUID(),text,consent:true}
  inFlight=payload
  show('Menyiapkan saran',note('Draf Anda tetap utuh.')+btn('Batalkan','cancelAI()'))
  try{
@@ -186,6 +195,7 @@ async function requestAI(){
   else reviewRewrite23A(ctx,res)
  }catch(e){
   if(e.message==='declined')return
+  if(e.message==='IDEA_LANGUAGE')return show('Bahasa saran belum sesuai',note('Saran tidak diterapkan. Kredit dikembalikan. Periksa bahasa hasil sebelum mencoba lagi.')+btn('Tutup','d.close()'))
   if(inFlight===payload&&!validTarget23A(ctx))return changed23A()
   if(inFlight===payload&&ctx.ideas&&ctx.context==='tech'&&/^(?:HTTP_\d{3}|UPSTREAM|RATE|LIMIT|NETWORK|PARAM|MODEL|PROVIDER|IDEAS|FORMAT|503)$/.test(e.message)){
    const options=localSkills23B(focus,text)
