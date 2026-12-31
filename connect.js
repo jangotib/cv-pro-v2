@@ -114,7 +114,7 @@ function account(){
  if(auth&&client)client.getSession().then(({data})=>{const el=$('#email5b');if(el&&auth)el.textContent=data.session?.user?.email||''}).catch(()=>{})
  if(!auth)return panel(btn('Masuk dengan Google',"login('profil')"))
  return '<div class="acGrid"><section class="acWide acRow"><div><h3 id="profile5b">Profil saya</h3><div id="email5b"></div></div>'+btn('Keluar','logout()','')+'</section>'+
- '<section class=acWide><h3>Kredit AI</h3><div class="acRow"><strong id="balance" aria-live="polite">'+esc(balanceLabel())+'</strong>'+btn('Isi ulang','topup14()','')+'</div></section>'+
+ '<section class=acWide><h3>Total kredit AI akun</h3><div class="acRow"><strong id="balance" aria-live="polite">'+esc(balanceLabel())+'</strong>'+btn('Isi ulang','topup14()','')+'</div><small>Kredit dapat digunakan untuk semua CV. Kredit yang paling cepat kedaluwarsa dipakai lebih dulu. Isi ulang dan bonus dihitung terpisah dari paket.</small></section>'+
  '<section class="acWide" id="currentPasses"><span id="drafts5b"></span>'+passList11()+'</section>'+
  '<section class="acWide acRow"><h3>Riwayat transaksi</h3>'+linkTo('riwayat','Lihat pesanan →')+'</section></div>'
 }
@@ -200,7 +200,7 @@ function passList11(){
   const state=p?'Aktif':v.busy?'Menunggu pembayaran':v.paid?'Paket berakhir':v.legacy?'Draf lama':'Gratis'
   const actions=p?btn('Buka CV',"openPass11('"+p.id+"')"):btn('Buka CV','readDraft('+i+')')
   const more=v.busy?linkTo('riwayat','Cek pesanan'):p?(eligible29(p)?btn('Upgrade paket',"openPass11('"+p.id+"',true)",''):''):btn(v.paid?'Beli ulang':'Pilih paket',"reopen29('"+v.id+"',"+(tier>0?tier:1)+",'"+(v.pdf==='en'?'en':v.pdf==='id'?'id':'')+"')",'')
-  const packages=list.map(x=>'<p>'+esc(plans[codes.indexOf(x.code)])+' · '+(codes.indexOf(x.code)>2?'Dua bahasa':x.pdf29==='en'?'Inggris':'Indonesia')+'<br>Unduh hingga '+date11(x.expires)+'</p>')
+  const packages=list.map(x=>'<p>'+esc(plans[codes.indexOf(x.code)])+' · '+(codes.indexOf(x.code)>2?'Dua bahasa':x.pdf29==='en'?'Inggris':'Indonesia')+'<br>Unduh hingga '+date11(x.expires)+'</p><div class="creditD2">'+(Number.isSafeInteger(x.remaining29)?'Sisa kredit AI paket <b>'+x.remaining29.toLocaleString('id-ID')+'</b>':'Saldo paket belum terinci')+'</div>')
   return '<article><div class="acRow"><strong>'+esc(p?.title||v.title||'CV tanpa nama')+'</strong><span class="acStatus" data-state="'+(p?1:v.paid?2:3)+'">'+state+'</span></div>'+(packages[0]||(tier>0?'<p>'+esc(plans[tier])+'</p>':''))+(packages.length>1?'<details><summary>Paket lain</summary>'+packages.slice(1).join('')+'</details>':'')+(v.deadline&&!v.busy?'<p>Tersimpan hingga '+date11(v.deadline)+'</p>':'')+'<div class="acRow">'+actions+more+'</div>'+(eligible29(p)?'<small>Potongan '+money11(p.discount)+' hingga '+date11(p.until)+'</small>':'')+'</article>'
  })
  return '<h3>CV dan paket saya</h3>'+(cards.join('')||'<p>Belum ada CV tersimpan.</p>'+linkTo('editor','Buka editor →'))+'<small>Draf gratis tersimpan 7 hari, CV berbayar 3 bulan sejak penyimpanan atau pembayaran terakhir. Draf lama tambahan hanya tersedia sampai tanggal yang tertera. Setelah batas penyimpanan, draf tidak bisa dibuka lagi. Masa unduh dan kredit mengikuti ketentuan paket.</small>'
