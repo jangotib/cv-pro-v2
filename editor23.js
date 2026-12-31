@@ -299,8 +299,11 @@ function startC2(uploading){
  if(inFlight)return
  const filled=hasDraftC6()
  show(uploading?'Apa bahasa CV lama Anda?':'Pilih bahasa CV Anda',
- '<p>'+(uploading?'Pilih bahasa asli dokumen. Impor tidak menerjemahkan isi.':'Pilih bahasa yang akan Anda tulis. Anda bisa mengisi versi kedua secara gratis.')+'</p>'+
- '<div style="display:grid;gap:12px">'+btn('Bahasa Indonesia','chooseC2(false)')+btn('English','chooseC2(true)','')+mini('Batal','d.close()')+'</div><small>Terjemahan AI tersedia dua arah. Biaya ditampilkan sebelum Anda menyetujui pengiriman.</small>')
+ '<p>'+(uploading?'Pilih bahasa asli dokumen. Isi CV tidak diterjemahkan saat diunggah.':'Pilih bahasa yang akan Anda gunakan untuk menulis CV.')+'</p>'+
+ `<div class="lang29">
+ <button onclick="chooseC2(false)"><svg viewBox="0 0 60 40" aria-hidden="true"><path fill="#fff" d="M0 0h60v40H0z"/><path fill="#e62031" d="M0 0h60v20H0z"/></svg>Bahasa Indonesia</button>
+ <button onclick="chooseC2(true)"><svg viewBox="0 0 60 40" aria-hidden="true"><path fill="#15337b" d="M0 0h60v40H0z"/><path stroke="white" stroke-width="8" d="M0 0l60 40M0 40L60 0"/><path stroke="#cf1739" stroke-width="3" d="M0 0l60 40M0 40L60 0"/><path stroke="white" stroke-width="13" d="M30 0v40M0 20h60"/><path stroke="#cf1739" stroke-width="8" d="M30 0v40M0 20h60"/></svg>Bahasa Inggris</button>
+ </div>`+mini('Batal','d.close()'))
  const draft=model
  window.chooseC2=en=>{
   if(inFlight||draft!==model)return

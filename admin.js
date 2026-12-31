@@ -19,7 +19,7 @@ function catalogUpdate(c){
  if(logo&&site.name)logo.setAttribute('title',site.name)
  if(logo&&site.name){const img=logo.querySelector('img');logo.replaceChildren(...(img?[img]:[]),document.createTextNode(site.name))}
  if(/^https:\/\//.test(site.logo)&&logo?.querySelector('img')){logo.firstElementChild.referrerPolicy='no-referrer';logo.firstElementChild.src=site.logo}
- document.querySelectorAll('#harga .price').forEach((e,i)=>{if(i>=plans.length)return;e.hidden=disabledPlans.has(i);e.querySelector('strong').textContent='Rp'+amount[i];e.querySelector('small').textContent=rights[i]+' · '+credit[i]+' kredit AI'})
+ paint29()
  if(!location.hash||location.hash==='#home')$('#template .catalog').innerHTML=[0,10,14,16].map(tile).join('')
 }
 let deal=null
