@@ -1,4 +1,4 @@
-<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>CV Pro • V2 · 029A1</title>
+<!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>CV Pro • V2 · 029A2</title>
 <style>
 @font-face {
   font-family: J;
@@ -35,6 +35,18 @@
 #resume29{grid-column:1/-1}
 #resume29[hidden]{display:none}
 #mulai .copy .ats{min-height:44px}
+@media(max-width:760px){
+ #mulai .copy .ats{display:none}
+ #mulai .copy{padding-top:16px}
+ #mulai .copy p{margin:12px auto;line-height:1.45}
+ #mulai .copy .free5b{margin-top:10px;font-size:13px}
+ #mulai .art{width:min(78%,320px);margin:10px auto 0}
+}
+@media(min-width:350px) and (max-width:480px){
+ #mulai .copy div.row{grid-template-columns:1fr 1.12fr}
+ #mulai .copy div.row .btn{font-size:clamp(13px,3.6vw,15px);gap:4px;padding:0 3px}
+ #mulai .copy div.row .btn svg{width:16px}
+}
 @media(max-width:960px){#mulai .copy .row{margin-inline:auto}}
 @media(max-width:480px){#mulai .copy .row{grid-template-columns:1fr;gap:8px}#mulai .copy .btn{font-size:16px;min-height:48px}#mulai .copy p{max-width:35ch;margin:16px auto}}
 </style>
