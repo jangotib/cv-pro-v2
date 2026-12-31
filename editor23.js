@@ -299,8 +299,8 @@ function startC2(uploading){
  if(inFlight)return
  const filled=hasDraftC6()
  show(uploading?'Apa bahasa CV lama Anda?':'Pilih bahasa CV Anda',
- '<p>'+(uploading?'Periksa kembali bahasa setelah berkas dibaca.':'Bahasa editor mengikuti pilihan ini. Tidak ada biaya terjemahan.')+'</p>'+
- '<div style="display:grid;gap:12px">'+btn('Bahasa Indonesia','chooseC2(false)')+btn('English','chooseC2(true)','')+mini('Batal','d.close()')+'</div>')
+ '<p>'+(uploading?'Pilih bahasa asli dokumen. Impor tidak menerjemahkan isi.':'Pilih bahasa yang akan Anda tulis. Anda bisa mengisi versi kedua secara gratis.')+'</p>'+
+ '<div style="display:grid;gap:12px">'+btn('Bahasa Indonesia','chooseC2(false)')+btn('English','chooseC2(true)','')+mini('Batal','d.close()')+'</div><small>Terjemahan AI tersedia dua arah. Biaya ditampilkan sebelum Anda menyetujui pengiriman.</small>')
  const draft=model
  window.chooseC2=en=>{
   if(inFlight||draft!==model)return

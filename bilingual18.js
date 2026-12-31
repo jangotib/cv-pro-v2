@@ -123,12 +123,12 @@ function write18(i,n,k,value){
  refresh()
 }
 function indonesia19(){lang=0;sync();renderPage()}
-function open18(){
+function open18(requestAI=false){
  lang=1
  if(englishSource28()){sync();renderPage();return}
  titles18.forEach((_,i)=>{if(!legacy18(i))activate18(i)})
  sync();renderPage()
- if(auth&&cfg.ai&&model.pending18?.length)askTranslation()
+ if(requestAI===true&&model.pending18?.length)askTranslation()
 }
 function editor18(){
  const controls=titles18.map((name,i)=>{
@@ -143,7 +143,7 @@ function editor18(){
   }).join('')
   return '<details '+(manual23||i===0?'open':'')+' class="item english23"><summary><b>'+name+(model===reviewedG&&i===2&&flagsG(model)[1]?' ⚠ Institution missing':'')+'</b></summary>'+fields+mini(old?'Replace saved text with translated fields':'Translate section','askTranslation('+i+')')+'</details>'
  }).join('')
- return split(panel('<h3>Edit English CV</h3>'+note('Gunakan Edit teks Indonesia di setiap kolom. Setelah menyimpan, pilih Retry pending lines untuk menerjemahkan baris tertunda.')+row(btn('Retry pending lines','askTranslation()')+btn('Bahasa Indonesia','indonesia19()',''))+controls+btn('Save draft',"login('akun')")+englishNav23()),preview())
+ return split(panel('<h3>Edit English CV</h3>'+note('Type your English version for free or translate unfinished lines with AI. Review the cost before sending.')+row(btn('Translate pending lines','askTranslation()')+btn('Bahasa Indonesia','indonesia19()',''))+controls+btn('Save draft',"login('akun')")+englishNav23()),preview())
 }
 function guard18(text,extras=[]){
  // Keep standard editions and alphanumeric identifiers intact. Without this,
@@ -497,7 +497,7 @@ function changeID28(i,n,k,s){
 function idEditor28(){
  const inputs=titles18.map((label,i)=>cells18(i).filter(c=>c.src||c.r.id28?.[c.k]).map(({r,k,n,src})=>
  '<label>'+esc(i===3&&k==='note'?'Deskripsi pekerjaan dan pencapaian':names18[k])+(k==='note'&&r.reviewIDC4?' · Lengkapi terjemahan sebagian':'')+' · '+(n+1) +mini('Edit teks Inggris',"editEN2("+i+","+n+",'"+k+"')")+'<small style="display:block;white-space:pre-wrap">'+esc(src)+'</small><textarea style="width:100%" oninput="changeID28('+i+','+n+',\''+k+'\',this.value)">'+esc(r.id28?.[k]||'')+'</textarea></label>').join('')).join('')
- return split(panel('<h3>CV Bahasa Indonesia</h3>'+note('Lengkapi kolom kosong atau terjemahkan dengan AI. Periksa kembali terjemahan jika sumber diubah.')+row(btn('Terjemahkan bagian kosong','reverse28()')+btn('Kembali ke English','open18()',''))+inputs+btn('Simpan draf',"login('akun')")),preview())
+ return split(panel('<h3>CV Bahasa Indonesia</h3>'+note('Isi sendiri secara gratis atau gunakan AI untuk bagian kosong. Biaya ditampilkan sebelum pengiriman. Periksa kembali terjemahan setelah mengubah sumber.')+row(btn('Terjemahkan bagian kosong','reverse28()')+btn('Kembali ke English','open18()',''))+inputs+btn('Simpan draf',"login('akun')")),preview())
 }
 function idValue28(v){
  return v.replace(/\b\d+(?:[.,]\d+)+\b/g,n=>/^\d{1,3}(?:,\d{3})+(?:\.\d+)?$|^\d+\.\d+$/.test(n)?n.replace(/[.,]/g,c=>c==='.'?',':'.'):n)
