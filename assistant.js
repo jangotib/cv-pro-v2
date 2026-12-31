@@ -65,9 +65,9 @@ function changed23A(){
 }
 function assist(i,key,tailor=false,ideas=false){
  if(inFlight)return
- if(tailor&&!model.vacancy?.trim())return alert('Isi lowongan tujuan terlebih dahulu.')
+ if(tailor&&!model.vacancy?.trim())return noticeC5('Isi lowongan tujuan terlebih dahulu.')
  const target=at(i),original=target[key]||''
- if(tab===4&&!['project','organization'].includes(target.kind))return alert('Pilih Organisasi atau Proyek dahulu.')
+ if(tab===4&&!['project','organization'].includes(target.kind))return noticeC5('Pilih Organisasi atau Proyek dahulu.')
  if(!ideas&&!tailor&&!original.trim())return show('Isi teks awal',note(key==='summary'?'Tulis profil singkat dahulu atau gunakan Sesuaikan CV dengan Lowongan.':'Penulisan ulang memerlukan teks awal. Saran Ide bisa dipakai saat kolom masih kosong.')+mini('Kembali','d.close()'))
  const action=key==='summary'?'summary':key==='skill'?'skill':key==='result'?'result':tab===2?'bullet':'rewrite'
  const context=tailor?'vacancy':key==='summary'?'profile':key==='skill'?target.category||'tech':key==='result'?'achievement':tab===2?'responsibility':tab===4?target.kind:'education'
@@ -88,7 +88,7 @@ function assist(i,key,tailor=false,ideas=false){
  if(key==='skill')text=model.rows[4].map(r=>r.skill).filter(Boolean).join('\n').slice(0,2400)
  if(tailor){
   const evidence=evidence17(model).slice(0,1400)
-  if(!evidence.trim())return alert('Isi pengalaman, pendidikan atau keahlian lebih dahulu.')
+  if(!evidence.trim())return noticeC5('Isi pengalaman, pendidikan atau keahlian lebih dahulu.')
   text=evidence+'\nLOWONGAN:\n'+model.vacancy.slice(0,900)
  }
  text=redact23A(text)
@@ -172,7 +172,7 @@ async function requestAI(){
  focusInput.setCustomValidity(sensitive.test(focus)||focus.length>650?'Gunakan maksimal 650 karakter tanpa kontak atau tautan.':ctx.ideas&&focus.replace(/^Level:.*$/gm,'').trim().length<2&&text.length<3?'Tambahkan jabatan, jurusan atau konteks lain.':'')
  input.setCustomValidity(!ctx.ideas&&text.length<3||text.length>2400||sensitive.test(text)?'Gunakan maksimal 2.400 karakter tanpa kontak atau tautan. Isi minimal 3 karakter untuk penulisan ulang.':'')
  if(!focusInput.reportValidity()||!input.reportValidity())return
- if(ctx.tailor&&(!text.includes('\nLOWONGAN:')||!text.split('\nLOWONGAN:')[1]?.trim()))return alert('Pertahankan penanda LOWONGAN: dan isi deskripsi posisi.')
+ if(ctx.tailor&&(!text.includes('\nLOWONGAN:')||!text.split('\nLOWONGAN:')[1]?.trim()))return noticeC5('Pertahankan penanda LOWONGAN: dan isi deskripsi posisi.')
  if(ctx.key==='skill')ctx.context=$('#aiCategory23').value
  if(ctx.tailor)ctx.evidence7=text.split('\nLOWONGAN:')[0]
  const payload={context:ctx.context,action:ctx.action,intent:ctx.ideas?'ideas':ctx.tailor?'tailor':'rewrite',language:$('#aiLang23').value,focus,id:crypto.randomUUID(),text,consent:true}
@@ -185,10 +185,11 @@ async function requestAI(){
   if(ctx.ideas)reviewIdeas23A(ctx,res)
   else reviewRewrite23A(ctx,res)
  }catch(e){
+  if(e.message==='declined')return
   if(inFlight===payload&&!validTarget23A(ctx))return changed23A()
   if(inFlight===payload&&ctx.ideas&&ctx.context==='tech'&&/^(?:HTTP_\d{3}|UPSTREAM|RATE|LIMIT|NETWORK|PARAM|MODEL|PROVIDER|IDEAS|FORMAT|503)$/.test(e.message)){
    const options=localSkills23B(focus,text)
-   const message='AI belum tersedia ('+e.message+'). '+(e.message==='503'?'Tidak ada kredit terpakai.':'Kredit dikembalikan.') 
+   const message='AI belum tersedia. '+(e.message==='503'?'Tidak ada kredit terpakai.':'Kredit dikembalikan.') 
    if(options.length)return reviewIdeas23A(ctx,{local:message+' Pilihan berikut berasal dari daftar lokal. Pilih hanya yang Anda kuasai.',text:options.join('\n')})
   }
   if(inFlight===payload&&ctx.tailor&&['NUMBERS','STYLE','LENGTH','RELEVANCE','SAME','FORMAT'].includes(e.message))return localProfile19(ctx)
@@ -199,7 +200,7 @@ async function requestAI(){
    window.applyBullet15=()=>{if(validTarget23A(ctx)){ctx.target[ctx.key]=$('#suggestion').value;sync();redraw()}d.close()}
    return
   }
-  if(inFlight===payload)e.message==='402'?emptyCredits():show('Saran belum tersedia',note(({VERSION23:'Worker belum mendukung Build 023A. Perbarui Worker terlebih dahulu. Kredit tidak terpakai.',IDEAS:'Belum ada cukup ide berbeda yang bisa digunakan. Kredit dikembalikan. Tambahkan konteks peran atau jurusan.',LENGTH:'Profil terlalu pendek atau panjang. Target 3 kalimat, 40–65 kata. Kredit dikembalikan.',STYLE:'Profil masih memuat kata ganti atau klise. Kredit dikembalikan.',RELEVANCE:'Belum ditemukan kecocokan dengan bukti di CV. Periksa keahlian dan lowongan. Kredit dikembalikan.',SAME:'Hasil terlalu mirip dengan teks awal. Kredit dikembalikan.',FORMAT:'Format hasil tidak lengkap. Kredit dikembalikan.',NUMBERS:ctx.action==='summary'?'Ada angka atau satuan yang tidak cocok dengan bukti CV. Periksa durasi kerja dan angka sebelum LOWONGAN. Kredit dikembalikan.':'Angka atau persentase berubah. Kredit dikembalikan.',PROVIDER:'Tidak ada hasil valid dari model yang disetujui. Kredit dikembalikan.',declined:'Pengiriman dibatalkan. Kredit tetap utuh.',402:'Kredit habis.',403:'Akses dibatasi.',424:'Respons gagal atau tidak valid. Kredit sudah dikembalikan.',422:'Periksa panjang teks dan hapus data kontak.',503:'Penyedia belum aktif.'})[e.message]||aiMessage15(e.message)))
+  if(inFlight===payload)e.message==='402'?emptyCredits():show('Saran belum tersedia',note(({VERSION23:'Fitur ini sementara belum tersedia. Kredit tidak terpakai.',IDEAS:'Belum ada cukup ide berbeda yang bisa digunakan. Kredit dikembalikan. Tambahkan konteks peran atau jurusan.',LENGTH:'Profil terlalu pendek atau panjang. Target 3 kalimat, 40–65 kata. Kredit dikembalikan.',STYLE:'Profil masih memuat kata ganti atau klise. Kredit dikembalikan.',RELEVANCE:'Belum ditemukan kecocokan dengan bukti di CV. Periksa keahlian dan lowongan. Kredit dikembalikan.',SAME:'Hasil terlalu mirip dengan teks awal. Kredit dikembalikan.',FORMAT:'Format hasil tidak lengkap. Kredit dikembalikan.',NUMBERS:ctx.action==='summary'?'Ada angka atau satuan yang tidak cocok dengan bukti CV. Periksa durasi kerja dan angka sebelum LOWONGAN. Kredit dikembalikan.':'Angka atau persentase berubah. Kredit dikembalikan.',PROVIDER:'Tidak ada hasil valid dari model yang disetujui. Kredit dikembalikan.',declined:'Pengiriman dibatalkan. Kredit tetap utuh.',402:'Kredit habis.',403:'Akses dibatasi.',424:'Respons gagal atau tidak valid. Kredit sudah dikembalikan.',422:'Periksa panjang teks dan hapus data kontak.',503:'Penyedia belum aktif.'})[e.message]||aiMessage15(e.message)))
  }finally{if(inFlight===payload)inFlight=null;balance()}
 }
 async function cancelAI(){
@@ -218,37 +219,37 @@ async function cancelAI(){
 
 function careerAI(action){
  if(!auth||!cfg.ai)return show('Asisten AI',note('Masuk dan aktifkan layanan AI terlebih dahulu.'))
- if(['letter','email'].includes(action)&&(!role.trim()||!org.trim()))return alert('Isi posisi dan perusahaan di menu Surat & Email.')
+ if(['letter','email'].includes(action)&&(!role.trim()||!org.trim()))return noticeC5('Isi posisi dan perusahaan di menu Surat & Email.')
  const title={ats:'Ulasan ATS',match:'Cocokkan lowongan',letter:'Surat lamaran',email:'Email lamaran'}[action]
  const checking=['ats','match'].includes(action)
- if(checking&&!$('#source').value.trim())return alert('Isi teks CV terlebih dahulu.')
- if(action==='match'&&!$('#keys').value.trim())return alert('Isi kata kunci lowongan terlebih dahulu.')
+ if(checking&&!$('#source').value.trim())return noticeC5('Isi teks CV terlebih dahulu.')
+ if(action==='match'&&!$('#keys').value.trim())return noticeC5('Isi kata kunci lowongan terlebih dahulu.')
  const value=checking?((action==='match'?'Lowongan · '+$('#keys').value+'\n':'')+'CV · '+$('#source').value.split('\n').filter(line=>!private24(line)).join('\n')).slice(0,2300):applicationEvidence27()
  show(title,(checking?note('Maksimal 2.300 karakter awal. Baris yang diduga sensitif disaring. Periksa ulang nama dan data pribadi.'):'')+note((checking?'':'Tulis syarat lowongan di atas “Bukti dari CV”. Cantumkan hanya pengalaman nyata di bawahnya. ')+ 'Hapus nama dan data kontak. Hanya teks dalam kotak ini yang dikirim.')+'<textarea id="careerInput" style="height:220px;width:100%" maxlength="2400">'+esc(redact23A(value))+'</textarea>'+btn('Tinjau biaya',"runCareer('"+action+"')"))
 }
 async function runCareer(action){
  const text=$('#careerInput').value.trim()
- if(['ats','match'].includes(action)&&private24(text))return alert('Hapus NIK, tanggal lahir dan alamat rinci terlebih dahulu.')
- if(inFlight||text.length<3||text.length>2400||/@|https?:|www\.|(?:\+?\d[ .()-]*){8,}/i.test(text))return alert('Gunakan 3–2.400 karakter tanpa kontak atau tautan.')
- if(['letter','email'].includes(action)&&(!text.includes('Bukti dari CV:')||!text.split('Bukti dari CV:').at(-1).trim()))return alert('Tambahkan pengalaman, pendidikan, atau keahlian setelah “Bukti dari CV:”.')
+ if(['ats','match'].includes(action)&&private24(text))return noticeC5('Hapus NIK, tanggal lahir dan alamat rinci terlebih dahulu.')
+ if(inFlight||text.length<3||text.length>2400||/@|https?:|www\.|(?:\+?\d[ .()-]*){8,}/i.test(text))return noticeC5('Gunakan 3–2.400 karakter tanpa kontak atau tautan.')
+ if(['letter','email'].includes(action)&&(!text.includes('Bukti dari CV:')||!text.split('Bukti dari CV:').at(-1).trim()))return noticeC5('Tambahkan pengalaman, pendidikan, atau keahlian setelah “Bukti dari CV:”.')
  const req={id:crypto.randomUUID(),text,action,consent:true,...(englishSource28()?{output28:'en'}:{})}
  inFlight=req
  show('Memeriksa permintaan',btn('Batalkan','cancelAI()'))
  try{
   const r=await api('/ai',req)
   if(inFlight!==req)return
-  show('Tinjau hasil',note((r.cost??1)+' kredit · '+esc(r.provider)+'. Periksa semua fakta sebelum menggunakan hasilnya.')+'<textarea id="careerOut" style="height:260px;width:100%">'+esc(r.text)+'</textarea>'+($('#letterText')?btn('Gunakan sebagai draf',"compose("+(action==='email'?1:0)+",document.getElementById('careerOut').value);d.close()"):btn('Tutup','d.close()')))
- }catch(e){if(inFlight===req)e.message==='402'?emptyCredits():show('Permintaan dihentikan',note(aiMessage15(e.message))+(['letter','email'].includes(action)?btn('Buat draf lokal gratis','d.close();compose('+(action==='email'?1:0)+')') :''))}
+  show('Tinjau hasil',note((r.cost??1)+' kredit. Periksa semua fakta sebelum menggunakan hasilnya.')+'<textarea id="careerOut" style="height:260px;width:100%">'+esc(r.text)+'</textarea>'+($('#letterText')?btn('Gunakan sebagai draf',"compose("+(action==='email'?1:0)+",document.getElementById('careerOut').value);d.close()"):btn('Tutup','d.close()')))
+ }catch(e){if(e.message==='declined')return;if(inFlight===req)e.message==='402'?emptyCredits():show('Permintaan dihentikan',note(aiMessage15(e.message))+(['letter','email'].includes(action)?btn('Buat draf lokal gratis','d.close();compose('+(action==='email'?1:0)+')') :''))}
  finally{if(inFlight===req)inFlight=null;balance()}
 }
 
-function emptyCredits(){show('Kredit AI tidak cukup',note('50 kredit AI · Rp5.000. Paket CV dan masa aktif tetap.')+row(btn('Tambah kredit','topup14()')+btn('Nanti','d.close()','')))}
+function emptyCredits(q){show('Kredit AI tidak cukup',note(q?'Perlu '+q.cost+' kredit. Saldo Anda '+q.balance+' kredit.':'Periksa saldo atau tambah kredit untuk melanjutkan.')+row(btn('Tambah kredit','topup14()')+btn('Nanti','d.close()','')))}
 function topup14(){
  if(!auth){d.close();return login('profil')}
  show('Isi ulang 50 kredit AI',note('Rp5.000 · Sekali bayar. Tidak membeli CV, menambah masa aktif atau mengganti paket. QRIS Sandbox untuk simulasi saja.')+linkTo('syarat','Ketentuan')+'<label class=tick><input type=checkbox id=agree14>Saya menyetujui ketentuan uji.</label>'+btn('Buat QRIS · Rp5.000','buy14(this)')+'<div id=pay14></div>')
 }
 async function buy14(b){
- if(paying||!$('#agree14').checked)return alert('Setujui ketentuan dan tunggu proses sebelumnya selesai.')
+ if(paying||!$('#agree14').checked)return noticeC5('Setujui ketentuan dan tunggu proses sebelumnya selesai.')
  const area=$('#pay14');paying=true;b.disabled=true
  try{
  const id=crypto.randomUUID(),r=await api('/checkout',{id,code:'ai50-v1',terms:'sandbox-1',amount:5000})
@@ -259,15 +260,17 @@ async function buy14(b){
 }
 let english15=false,source15=''
 function aiMessage15(code){
- if(/^HTTP_\d{3}$/.test(code))return 'Penyedia mengembalikan '+code.replace('_',' ')+'. Kredit dikembalikan.'
- const cause20={KEY:'Akses penyedia ditolak. Periksa kunci dan izin model.',RATE:'Penyedia membatasi permintaan. Tunggu atau pilih cadangan.',LIMIT:'Batas alokasi atau kuota aplikasi tercapai. Periksa Manajemen AI.',MODEL:'Model atau alamat API tidak ditemukan.',NETWORK:'Penyedia tidak terjangkau atau melewati batas waktu.',PARAM:'Penyedia menolak parameter permintaan.',UPSTREAM:'Penyedia mengembalikan kesalahan layanan.',TRUNCATED:'Jawaban terpotong. Ringkas teks.',FIELDS:'Jumlah baris, angka, bahasa atau kode pelindung tidak sesuai.',FORMAT:'Format jawaban tidak terbaca.'}
- if(Object.hasOwn(cause20,code))return cause20[code]+' Kredit dikembalikan. ('+code+')'
-
- return ({declined:'Pengiriman dibatalkan.',422:'Periksa panjang teks, kontak dan pilihan penyedia.',503:'Model belum aktif untuk fitur ini.',NUMBERS:'Angka baru terdeteksi. Kredit dikembalikan.',FORMAT:'Format respons tidak lengkap atau kode nama berubah. Kredit dikembalikan.',PROVIDER:'Penyedia belum memberikan respons valid. Periksa riwayat model. Kredit dikembalikan.',429:'Batas layanan tercapai. Coba lagi nanti.'})[code]||'Periksa koneksi dan saldo. Kode '+esc(code)
+ if(code==='declined')return 'Pengiriman dibatalkan.'
+ if(code==='402')return 'Kredit tidak cukup.'
+ if(code==='422')return 'Periksa panjang teks dan hapus data kontak.'
+ if(code==='503'||code==='429')return 'Layanan belum tersedia. Coba lagi nanti.'
+ if(/^(HTTP_\d{3}|KEY|RATE|LIMIT|MODEL|NETWORK|PARAM|UPSTREAM|PROVIDER|TRUNCATED|FIELDS|FORMAT|NUMBERS)$/.test(code))return (['FIELDS','FORMAT','NUMBERS','TRUNCATED'].includes(code)?'Hasil belum sesuai. Periksa teks lalu coba lagi.':'Layanan sedang terganggu. Coba lagi nanti.')+' Kredit dikembalikan.'
+ return 'Hasil belum dapat dipastikan. Periksa saldo dan riwayat sebelum mencoba lagi.'
 }
+
 function back15(){switchDoc18(isMail,false)}
 function preview15(){
- if(isMail||!letter.trim())return alert('Buat surat lamaran terlebih dahulu.')
+ if(isMail||!letter.trim())return noticeC5('Buat surat lamaran terlebih dahulu.')
  const tier=codes.indexOf(right11()?.code)
  if(tier<(english15?3:2))return show('Pratinjau surat',note('Unduh PDF '+(english15?'Inggris mulai Complete':'Indonesia mulai Basic')+'.')+CVP.letterPages(letter,english15?'en':'id',theme23()).map(pg=>'<div class="folio">'+sheetSVG([...pg,{s:"CV Pro | Preview",x:430,y:810,z:10,color:"#66738A"}])+'</div>').join(''))
  const pdf=CVP.pdf({previewLetter:letter,theme:theme23()},english15?'en':'id')

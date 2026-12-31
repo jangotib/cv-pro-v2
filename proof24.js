@@ -49,7 +49,7 @@ function mark285(kind,ok,body){
 }
 function check285(doc){
  const kind=doc?docKey18(isMail,english15):lang?'cv_en':'cv_id'
- if(doc){remember18();if(!isMail&&model[kind]!==letter)return alert('Simpan surat terlebih dahulu agar teks yang diperiksa sesuai draf.')}
+ if(doc){remember18();if(!isMail&&model[kind]!==letter)return noticeC5('Simpan surat terlebih dahulu agar teks yang diperiksa sesuai draf.')}
  return proof24(kind,()=>d.close(),true)
 }
 function targetWarning6(text){
@@ -337,24 +337,24 @@ async function proof24(kind,next,force=false){
  if(!src.rows.length){status.textContent='Teks kosong atau melampaui batas pemeriksaan. Silakan lanjut tanpa AI.';return}
  if(saved?.key!==expected)api('/selection',{action:'ats',context}).then(q=>{
   if(!status.isConnected||done)return
-  if(!q.proof287){status.textContent='Perbarui Worker ke 028B7 untuk memeriksa ejaan.';return}
-  if((paired&&!cv&&!q.pairedDocs27)||(q.context27!==true&&(paired||src.rows.some(r=>r[0]>8)))){status.textContent='Perbarui Worker ke 027D3 untuk pemeriksaan ini. Anda tetap bisa melanjutkan.';return}
-  if(q.proof24&&!q.labels?.length){status.textContent='Layanan sementara tidak tersedia. Periksa urutan fitur, kunci dan kuota di Manajemen AI.';return}
+  if(!q.proof287){status.textContent='Pemeriksaan belum tersedia. Anda bisa melanjutkan tanpa AI.';return}
+  if((paired&&!cv&&!q.pairedDocs27)||(q.context27!==true&&(paired||src.rows.some(r=>r[0]>8)))){status.textContent='Pemeriksaan belum tersedia. Anda bisa melanjutkan tanpa AI.';return}
+  if(q.proof24&&!q.labels?.length){status.textContent='Pemeriksaan belum tersedia. Anda bisa melanjutkan tanpa AI.';return}
   if(!q.proof24||!(q.unlimited?q.cost===0:Number.isInteger(q.cost)&&q.cost>=1&&q.cost<=250))throw Error()
   const price=q.cost
   quote=q
   status.textContent=(q.unlimited?'Saldo admin ∞':'Saldo '+q.balance+' kredit')
   if(!q.unlimited&&q.balance<price){status.textContent+=' · Kredit tidak cukup.';return}
-  button.innerHTML=btn('Periksa dengan AI · '+(q.unlimited?'Admin':price+' kredit'),'runProof24()')
+  button.innerHTML=detailsC5(q)+btn('Periksa dengan AI · '+(q.unlimited?'Admin':price+' kredit'),'runProof24()')
  }).catch(()=>status.textContent='Pemeriksaan belum tersedia. Silakan lanjut tanpa AI.')
  window.runProof24=async()=>{
   if(done||!quote||inFlight||!status.isConnected)return
   if(!current())return show('Dokumen berubah',note('Buka kembali dokumen terbaru.'))
   const selected=offered.filter((o,n)=>$('#send287-'+n)?.checked)
-  if(!selected.some(o=>o.i>=0))return alert('Pilih minimal satu baris teks untuk diperiksa.')
+  if(!selected.some(o=>o.i>=0))return noticeC5('Pilih minimal satu baris teks untuk diperiksa.')
   partial287=selected.length!==offered.length
   const payload=JSON.stringify(selected.map(o=>o.row))
-  if(selected.length>450||payload.length>(cv?20000:8000))return alert('Kurangi jumlah baris yang dipilih.')
+  if(selected.length>450||payload.length>(cv?20000:8000))return noticeC5('Kurangi jumlah baris yang dipilih.')
   const req={id:crypto.randomUUID(),action:'ats',context,text:payload,style27:src.style27,...(cv?{entries27:selected.map(o=>o.entry)}:{}),consent:true,cost:quote.cost,approved:quote.labels}
   inFlight=req
   show('Memeriksa bahasa',note(title+' · Mohon tunggu. Dokumen belum diubah.')+'<div id=waiting24></div>')
@@ -382,7 +382,7 @@ async function proof24(kind,next,force=false){
    }
    const detail=({FORMAT:'Format jawaban AI tidak dapat dibaca. Teks asli tetap tersimpan.',TRUNCATED:'Jawaban AI terpotong.',RATE:'Batas permintaan penyedia tercapai.',LIMIT:'Kuota model atau anggaran harian tercapai.',KEY:'Penyedia menolak kunci atau akses API.',MODEL:'Model tidak tersedia.',NETWORK:'Koneksi Worker ke penyedia gagal atau melewati batas waktu.',PROVIDER:'Penyedia tidak memberi hasil.',UPSTREAM:'Penyedia mengalami gangguan.',HTTP_400:'Model menolak format permintaan.',HTTP_422:'Model menolak parameter pemeriksaan.'})[code]||(/^HTTP_\d{3}$/.test(code)?'Kesalahan layanan penyedia.':'')
    const msg=detail?(code==='RATE'?'Layanan sedang ramai. Coba lagi nanti. ':code==='FORMAT'?'Koreksi belum dapat diterapkan. Teks asli tetap tersimpan. ':'Pemeriksaan belum berhasil. Coba lagi nanti. ')+(quote.unlimited?'Saldo admin tidak dipotong.':'Kredit dikembalikan.'):({'402':'Saldo tidak cukup.','409':'Tarif atau status berubah. Buka kembali pemeriksaan.','422':'Periksa kembali teks yang dipilih.','503':'Pemeriksaan sementara belum tersedia.'})[code]||'Koneksi terputus atau hasil tidak dapat dibaca. Periksa saldo dan riwayat.'
-   if(waiting.isConnected&&d.open)show('Pemeriksaan tertunda',note(esc(msg))+skip())
+   window.retryC5=()=>{d.close();proof24(kind,next,force)};if(waiting.isConnected&&d.open)show('Pemeriksaan tertunda',note(esc(msg))+row(btn('Coba lagi','retryC5()')+skip()))
   }finally{if(inFlight===req)inFlight=null}
  }
  const bulk=x=>x.category==='Ejaan'&&spelling285(x.before,en)===x.after&&
@@ -410,8 +410,8 @@ async function proof24(kind,next,force=false){
    for(const f of new Set(chosen.map(x=>x.f))){
     let value=f.text
     for(const x of changes.filter(x=>x.f===f&&(x.state==='yes'||chosen.includes(x))).sort((a,b)=>b.start-a.start))value=value.slice(0,x.start)+x.after+value.slice(x.end)
-    if(mail&&mailBody27(value)!==value)return alert('Subjek harus tetap terpisah dari badan email.')
-    if(!cv&&!mail&&(value.length>5000||CVP.letterPages(value).length>1))return alert('Surat melebihi satu halaman. Pilih koreksi lain.')
+    if(mail&&mailBody27(value)!==value)return noticeC5('Subjek harus tetap terpisah dari badan email.')
+    if(!cv&&!mail&&(value.length>5000||CVP.letterPages(value).length>1))return noticeC5('Surat melebihi satu halaman. Pilih koreksi lain.')
     edits.set(f,value)
    }
    for(const [f,value] of edits)f.set(value)

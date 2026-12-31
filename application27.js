@@ -105,11 +105,11 @@ function receiver27(){
 function list27(items){
  return items.length<2?items.join(''):items.slice(0,-1).join(', ')+(items.length>2?', dan ':' dan ')+items.at(-1)
 }
-function compose(email,body=''){
+async function compose(email,body=''){
  if(englishSource28())return application28(email,body)
  remember18()
  const p=model.profile,[job,name,company]=subjectTarget27(),to=receiver27()
- if(!job||!name||!company)return alert('Lengkapi nama di editor, posisi dan perusahaan.')
+ if(!job||!name||!company)return noticeC5('Lengkapi nama di editor, posisi dan perusahaan.')
  const edu=model.rows[2].find(r=>r.major)
  const education=[edu?.degree,edu?.major,edu?.school].filter(Boolean).join(' ')
  const date=[p.city?.split(',')[0].trim(),new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Jakarta'})].filter(Boolean).join(', ')
@@ -120,7 +120,7 @@ function compose(email,body=''){
  const bio=[['Nama',name],['Tempat, tanggal lahir',birth],['Pendidikan',education],['Domisili',homeAddr||p.city],['Telepon',p.hp],['Email',p.email]].filter(x=>x[1]).map(x=>x.join(': ')).join('\n')
  const signature=['Hormat saya,',name,p.hp,p.link||p.web].filter(Boolean).join('\n')
  const closing=(email?'Terima kasih atas waktu dan perhatian ':'Saya berharap dapat membahas kontribusi saya dalam wawancara. Terima kasih atas waktu dan perhatian ')+to.thanks+'.'
- if(read18(!!email,false)&&!confirm('Ganti draf Indonesia yang ada?'))return
+ if(read18(!!email,false)&&!await confirmC5('Ganti draf Indonesia yang ada?'))return
  english15=false;source15='';isMail=!!email
  if(!email)info23().position=job
  const parts=email?['Yth. '+to.id+',',intro,content,docs.length?'Sebagai bahan pertimbangan, saya lampirkan '+list27(docs)+'.':'',closing,signature]:

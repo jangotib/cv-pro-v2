@@ -629,13 +629,13 @@ function commitResume21(next,english=document.getElementById('localLangG')?docum
 function resumeError21(status,error){
  const messages={
   401:'Masuk kembali untuk memakai AI.',403:'Akses akun dibatasi.',409:'Permintaan sudah diproses. Periksa saldo.',
-  413:'Berkas terlalu besar.',422:'Periksa sumber atau pilih kembali model yang tersedia.',
-  503:'Impor AI belum aktif atau model Gemini tidak tersedia. Periksa pengaturan Worker dan urutan Impor CV di admin.',
-  404:'Worker belum mendukung impor AI.',shape:'Hasil belum bisa dimasukkan. Periksa saldo.',
-  QUOTA:'Kuota Gemini habis. Kredit dikembalikan.',LIMIT:'Batas harian tercapai. Kredit dikembalikan.',
+  413:'Berkas terlalu besar.',422:'Impor AI belum tersedia. Coba lagi nanti.',
+  503:'Impor AI belum tersedia. Coba lagi nanti.',
+  404:'Impor AI belum tersedia. Coba lagi nanti.',shape:'Hasil belum bisa dimasukkan. Periksa saldo.',
+  QUOTA:'Batas layanan tercapai. Kredit dikembalikan.',LIMIT:'Batas harian tercapai. Kredit dikembalikan.',
   FORMAT:'Jawaban tidak lengkap atau tidak valid. Kredit dikembalikan.',
-  SCHEMA:'Model menolak dokumen atau skema. Kredit dikembalikan.',
-  KEY:'Periksa akses kunci Gemini. Kredit dikembalikan.',MODEL:'Model tidak ditemukan. Kredit dikembalikan.',
+  SCHEMA:'Dokumen belum bisa dibaca. Kredit dikembalikan.',
+  KEY:'Layanan belum tersedia. Kredit dikembalikan.',MODEL:'Layanan belum tersedia. Kredit dikembalikan.',
   PROVIDER:'Penyedia tidak merespons dengan baik. Kredit dikembalikan.'
  }
  status.textContent=(messages[error.message]||'Koneksi terganggu. Periksa saldo sebelum mencoba lagi.')+' Sumber tetap tersedia untuk impor lokal.'
@@ -649,15 +649,15 @@ async function prepareResume21(){
  const usable=text.length>=10&&text.length<=60000
  if(!pdf&&!photo&&!usable){status.textContent='Pilih JPG/PNG hingga 5 MB, PDF yang dapat dibuka (maks. 20 halaman, 5 MB) atau siapkan teks 10–60.000 karakter. ';return}
  if(!auth||!cfg.ai){status.textContent='Masuk dan aktifkan AI untuk memakai ekstraksi lengkap. Simpan salinan teks sebelum berpindah halaman.';return}
- button.disabled=true;status.textContent='Memeriksa model dan biaya…'
+ button.disabled=true;status.textContent='Memeriksa biaya…'
  try{
   const quote=await api('/parse-resume')
   if(!raw.isConnected||file!==picker.files[0]||text!==raw.value.trim())return
   status.textContent=''
   const {label,cost}=quote
-  if(!quote.unlimited&&quote.balance<cost)throw Error('402')
+  if(!quote.unlimited&&quote.balance<cost)return emptyCredits(quote)
   if(typeof label!=='string'||!Number.isInteger(cost))throw Error('503')
-  show('Pilih data yang dikirim',note('CV Pro akan meneruskan sumber pilihan Anda melalui Worker ke '+esc(label)+'. Data pribadi dapat diproses sesuai kebijakan Google. Gunakan hanya dokumen yang Anda berhak bagikan. '+quoteF(quote))+
+  show('Pilih data yang dikirim',note('Pilih data yang boleh dikirim ke AI. Pastikan Anda berhak membagikannya. '+quoteF(quote))+detailsC5(quote)+
    (photo?'<p>Seluruh gambar CV termasuk foto dan kontak akan dikirim sebagai JPEG. Koreksi teks OCR tidak mengubah gambar.</p><button class="btn blue" id="sendImage">Setuju dan kirim gambar</button>':'')+
    (pdf?'<p><b>PDF asli</b> mencakup semua halaman, foto dan kontak. Koreksi di kotak teks tidak mengubah PDF.</p><button type="button" class="btn blue" id="sendPdf21">Setuju dan kirim PDF asli</button>':'')+
    (usable?'<p><b>Teks saja</b> mengirim isi di bawah tanpa berkas. Kembali untuk menghapus informasi sensitif.</p><textarea readonly style="width:100%;min-height:120px">'+esc(text)+'</textarea><button type="button" class="btn blue" id="sendText21">Setuju dan kirim teks</button>':'')+

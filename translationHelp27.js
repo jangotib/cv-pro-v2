@@ -31,7 +31,7 @@ function sourceCheck27(label,text,save){
  focus27(el,match.index,match[0].length)
  window.saveSource27=()=>{
   const value=el.value
-  if(!value.trim())return alert('Isi teks terlebih dahulu.')
+  if(!value.trim())return noticeC5('Isi teks terlebih dahulu.')
   if(!sourceCheck27(label,value,save))save(value)
  }
  return true
@@ -116,7 +116,7 @@ function card27(id,label,code,detail,part,sent){
  const tag=/^TR_[A-Z]+$/.test(code)?'Jawaban AI':'Layanan terjemahan'
  return '<article style="padding:15px;border:1px solid #d2dafa;border-radius:14px;margin:12px 0;overflow-wrap:anywhere;line-height:1.5"><b>'+esc(label)+'</b>'+
  '<p style="white-space:pre-wrap">'+marked27(source,term,at)+'</p><strong>'+tag+'</strong> · '+esc(why)+
- '<p><b>Saran</b> · '+esc(how)+'</p>'+(!why.includes(code)&&/^TR_[A-Z]+$/.test(code)?'<small>'+esc(code)+'</small>':'')+
+ '<p><b>Saran</b> · '+esc(how)+'</p>'+
  '<details><summary>Isi terjemahan manual</summary><label>Bahasa Inggris<input type="text" maxlength="3000" autocomplete="off" style="width:100%" id="manual27-'+id+'"></label></details></article>'
 }
 function useManual27(rows,apply){
@@ -126,10 +126,10 @@ function useManual27(rows,apply){
   if(!s)continue
   if(/__CV\d+__/i.test(s)||damaged27.test(s)){
    el.closest('details').open=true;el.focus()
-   return alert('Ganti kode internal atau karakter rusak dengan teks sebenarnya.')
+   return noticeC5('Ganti kode internal atau karakter rusak dengan teks sebenarnya.')
   }
   values.push([row,s])
  }
- if(!values.length)return alert('Buka “Isi terjemahan manual” dan tulis terjemahannya terlebih dahulu.')
+ if(!values.length)return noticeC5('Buka “Isi terjemahan manual” dan tulis terjemahannya terlebih dahulu.')
  apply(values)
 }

@@ -30,8 +30,8 @@ const draft23=(()=>{
   try{sessionStorage.removeItem(key);paused=true;pendingCopy=false;time=error='';return true}
   catch{error='Tidak dapat menghapus salinan di tab';status();return false}
  }
- function resume(){
-  if(!confirm('Pulihkan salinan dari tab ini? Isi editor saat ini akan diganti.'))return
+ async function resume(){
+  if(!await confirmC5('Pulihkan salinan dari tab ini? Isi editor saat ini akan diganti.'))return
   try{
    const v=JSON.parse(sessionStorage.getItem(key)),m=v.body
    if(!m?.profile||![0,1,2].includes(m.k)||![2,3,4,5,6].every(i=>Array.isArray(m.rows[i])&&m.rows[i].every(r=>r&&typeof r==='object'))||
@@ -44,11 +44,11 @@ const draft23=(()=>{
    sync();write(true);renderPage()
   }catch{error='Salinan tidak terbaca. Coba draf akun.';status()}
  }
- function remove(){
-  if(confirm('Hapus salinan pemulihan dan hentikan simpan otomatis di tab ini? Isi editor dan draf akun tetap ada.')&&clear())renderPage()
+ async function remove(){
+  if(await confirmC5('Hapus salinan pemulihan dan hentikan simpan otomatis di tab ini? Isi editor dan draf akun tetap ada.')&&clear())renderPage()
  }
- function enable(){
-  if(pendingCopy&&!confirm('Ganti draf sebelumnya dengan isi editor sekarang?'))return
+ async function enable(){
+  if(pendingCopy&&!await confirmC5('Ganti draf sebelumnya dengan isi editor sekarang?'))return
   pendingCopy=paused=false;write(true);renderPage()
  }
  function reconnect(back){
@@ -99,6 +99,10 @@ function full23(){
  const en=englishSource28()&&lang
  if(en){modal.setAttribute('aria-label','CV preview');zoom.textContent='Zoom in';close.textContent='Close'}
  zoom.onclick=()=>{const big=modal.classList.toggle('zoom23');zoom.textContent=en?(big?'Zoom out':'Zoom in'):(big?'Perkecil':'Perbesar');zoom.setAttribute('aria-pressed',big)}
+ const change=document.createElement('button')
+ change.className='mini';change.textContent=en?'Change template':'Ganti template'
+ change.onclick=()=>{modal.close();go('koleksi')}
+ zoom.before(change)
  close.onclick=()=>modal.close()
  modal.onclose=()=>modal.remove()
  document.body.append(modal);modal.showModal()
@@ -117,7 +121,7 @@ function step23(){
  const flags=model===reviewedG?flagsG(model):[],g=groupsC.findIndex(x=>x.includes(tab))
  const labels=['Pribadi','Pengalaman','Pendidikan','Keahlian','Tambahan','Hasil']
  const icons=['M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2','M3 7h18v13H3zM8 7V4h8v3M3 12h18M12 11v3','M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v8','M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z','M4 4h16v16H4zM12 8v8M8 12h8','M5 2h10l4 4v16H5zM8 13l3 3 5-6']
- const nav=groupsC.map((a,i)=>'<button '+(i===g?'aria-current="step"':'')+' onclick="move23('+(i===g?tab:a[0])+')"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg>'+labels[i]+(a.some(t=>flags[t])?' ⚠':'')+'</button>').join('')
+ const nav=groupsC.map((a,i)=>'<button '+(i===g?'aria-current="step"':'')+' onclick="move23('+(i===5?7:i===g?tab:a[0])+')"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg>'+labels[i]+(a.some(t=>flags[t])?' ⚠':'')+'</button>').join('')
  const sub=g<4?'':row(groupsC[g].map(t=>btn(['Organisasi & proyek','Sertifikasi','Ringkasan','Pratinjau'][t-4],'move23('+t+')',tab===t?'blue':'')).join(''))
 
  return '<section class="progress23" id="step23" tabindex="-1"><b>Langkah '+(g+1)+' dari 6 · '+steps[tab]+'</b><progress max="6" value="'+(g+1)+'" aria-label="Tahap"></progress><div class="quickC">'+nav+'</div><div role="status" id="warningC" hidden></div></section>'+
@@ -344,7 +348,9 @@ Pengalaman kerja|Work experience
 Pendidikan|Education
 Keahlian|Skills
 Tambahan|More
-Hasil|Review
+Hasil|Results
+Perbesar CV|Enlarge CV
+Buka Hasil untuk mengunduh|Go to Results to download
 Organisasi & proyek|Organizations & projects
 Sertifikasi|Certifications
 Ringkasan|Summary

@@ -1,12 +1,26 @@
-function askC(q,title='Gunakan bantuan AI?',info='Teks yang Anda pilih dan konteks terkait akan dikirim ke layanan AI. Periksa kembali data pribadi sebelum melanjutkan.'){
+function noticeC5(message){
+ const box=document.createElement('dialog')
+ box.className='askC'
+ box.setAttribute('aria-label','Informasi')
+ box.innerHTML='<form method="dialog"><p style="white-space:pre-line">'+esc(String(message))+'</p><button class="btn blue" autofocus>Tutup</button></form>'
+ box.onclose=()=>box.remove()
+ document.body.append(box);box.showModal()
+}
+function detailsC5(q){
+ return '<details class="providerC5"><summary>Detail layanan AI</summary>'+esc((q.labels||[q.label]).join(' → '))+'</details>'
+}
+function confirmC5(info,ok='Lanjutkan',title='Konfirmasi',q=null,name=null){
  return new Promise(resolve=>{
  const el=document.createElement('dialog')
  el.className='askC'
  el.setAttribute('aria-label',title)
- el.innerHTML='<h3>'+esc(title)+'</h3><p>'+esc(info)+'</p><p>'+esc(quoteF(q))+'</p><details><summary>Detail pemrosesan data</summary><p>'+esc(q.labels.join(' → '))+'</p></details><form method="dialog"><button class="mini" value="cancel" autofocus>Batal</button><button class="btn blue" value="ok">Gunakan '+(q.unlimited?0:q.cost)+' kredit</button></form>'
- el.onclose=()=>{el.remove();resolve(el.returnValue==='ok')}
+ el.innerHTML='<form method="dialog"><h3>'+esc(title)+'</h3><p style="white-space:pre-line">'+esc(info)+'</p>'+(name!==null?'<label>Nama lengkap<input name="fullname" maxlength="120" value="'+esc(name)+'"></label>':'')+(q?'<p>'+esc(quoteF(q))+'</p>'+detailsC5(q):'')+'<div class="buttonsC5"><button type="submit" class="mini" value="cancel" autofocus>Batal</button><button class="btn blue" value="ok">'+esc(ok)+'</button></div></form>'
+ el.onclose=()=>{const value=el.returnValue==='ok';resolve(name===null?value:value?el.querySelector('input').value:'');el.remove()}
  document.body.append(el);el.showModal()
  })
+}
+function askC(q,title='Gunakan bantuan AI?',info='Teks yang Anda pilih dan konteks terkait akan dikirim ke layanan AI. Periksa kembali data pribadi sebelum melanjutkan.'){
+ return confirmC5(info,q.unlimited?'Lanjutkan':'Gunakan '+q.cost+' kredit',title,q)
 }
 const cfg=window.cvSettings,baseURL=location.origin+location.pathname
 let client=null
@@ -35,9 +49,14 @@ function quoteF({cost,balance,unlimited}){
 async function api(path,body){
  if(path==='/ai'&&body?.consent&&!body.cancel&&!body.approved){
   const quote=await api('/selection',{action:body.action,context:body.context}),{labels}=quote;if(body.intent&&quote.writing!=='023A')throw Error('VERSION23')
-  body.cost=quote.cost;if(!quote.unlimited&&quote.balance<quote.cost)throw Error('402')
-  if(!labels?.length){alert('Fitur ini sementara belum tersedia.');throw Error('503')}
-  if(inFlight!==body||!(await askC(quote))||inFlight!==body)throw Error('declined')
+  body.cost=quote.cost;if(!quote.unlimited&&quote.balance<quote.cost){emptyCredits(quote);throw Error('declined')}
+  if(!labels?.length){noticeC5('Fitur ini sementara belum tersedia.');throw Error('503')}
+  if(inFlight!==body)throw Error('declined')
+  if(!await askC(quote)){
+   if(inFlight===body&&!['letter18','email18'].includes(body.context))show('Pengiriman dibatalkan',note('Teks tidak dikirim. Kredit tidak digunakan.')+btn('Tutup','d.close()'))
+   throw Error('declined')
+  }
+  if(inFlight!==body)throw Error('declined')
   body.approved=labels
  }
  const {data:{session}}=await client.getSession()
@@ -76,7 +95,7 @@ async function afterLogin(next){
  drafts=await api('/cvs');go(next==='profil'?'akun':next)
 }
 function account(){return panel(!auth?btn('Masuk dengan Google',"login('profil')"):linkTo('riwayat','Riwayat pesanan','btn')+btn('Tambah kredit AI','topup14()')+'<h3>Akun saya</h3><p id="balance" aria-live="polite">'+balanceLabel()+'</p>'+'<div id=currentPasses>'+passList11()+'</div><h3>Draf saya</h3>'+drafts.map((v,i)=>row('<b>'+esc(v.title)+'</b>'+btn('Buka','readDraft('+i+')'))).join('')+btn('Keluar','logout()',''))}
-function readDraft(i){if(confirm('Ganti isi editor dengan draf tersimpan?'))run(async()=>{
+async function readDraft(i){if(await confirmC5('Ganti isi editor dengan draf tersimpan?'))run(async()=>{
  const v=await api('/cvs/'+drafts[i].id)
  if(!v.body.rows||!Number.isInteger(v.body.k)||!paths[v.body.k]||v.body.photo&&!/^[A-Za-z0-9+/]+=*$/.test(v.body.photo))throw Error('422')
  model=v.body;lang=+englishSource28();active=v;if(right11()?.lockedName)model.profile.nama=right11().lockedName;pending=null;idx=v.template_no-1;plan=codes.indexOf(right11()?.code)>0?codes.indexOf(right11().code):idx?1:0;tab=0;sync();go('editor')
@@ -97,8 +116,8 @@ function resumeSession(){if(client)run(async()=>{
 function freePDF(approved=false){
  sync()
  if(!data[0]?.trim())return show('Isi nama terlebih dahulu',linkTo('editor','Buka editor'))
- if(!lang&&missing28())return alert('Lengkapi versi Indonesia dahulu.')
- if(lang&&(!Object.values(model.english||{}).some(x=>x?.trim())||model.pending18?.length))return alert('Lengkapi versi Inggris dahulu.')
+ if(!lang&&missing28())return noticeC5('Lengkapi versi Indonesia dahulu.')
+ if(lang&&(!Object.values(model.english||{}).some(x=>x?.trim())||model.pending18?.length))return noticeC5('Lengkapi versi Inggris dahulu.')
  if(!approved)return proof24(lang?'cv_en':'cv_id',()=>freePDF(true))
  const m=model,c={...m.profile,template:'T0',photo:'',idn:[4,6,5,7,8,9].map(n=>data[n]),pref21:m.pref21,seq:[[0,1,2,4,3,5],[0,2,3,1,5,4],[0,3,4,2,1,5]][m.k]}
  try{
@@ -133,33 +152,38 @@ function passList11(){
  const offer=offer11()
  return '<h3>Paket aktif</h3>'+ (current11().map(p=>'<div class="item"><b>'+plans[codes.indexOf(p.code)]+' · '+esc(p.title||'CV tanpa nama')+'</b><p>Sisa '+duration11(p)+'</p>'+btn('Buka CV & ganti template',"openPass11('"+p.id+"')")+'</div>').join('')||note('Tidak ada paket aktif. Lihat Riwayat untuk pesanan sebelumnya.'))+(offer?note('Potongan upgrade '+money11(offer.discount)+' sampai '+date11(offer.until)+'. Satu kali, tanpa voucher. ' +linkTo('paket','Lihat paket →')):'')+note('Masa akses PDF terpisah dari saldo AI. Kredit terpakai saat menggunakan AI.')
 }
-function openPass11(id){
+async function openPass11(id){
  const p=current11().find(x=>x.id===id)
- if(!p)return alert('Paket tidak tersedia. Muat ulang akun.')
- if(!confirm('Buka CV yang terhubung dengan paket ini? Simpan dulu perubahan lain di editor.'))return
+ if(!p)return noticeC5('Paket tidak tersedia. Muat ulang akun.')
+ if(!await confirmC5('Buka CV yang terhubung dengan paket ini? Simpan dulu perubahan lain di editor.'))return
  run(async()=>{const v=await api('/cvs/'+p.cv);model=v.body;lang=+englishSource28();active=v;if(right11()?.lockedName)model.profile.nama=right11().lockedName;pending=null;idx=v.template_no-1;plan=codes.indexOf(p.code);tab=7;sync();go('editor')})
 }
-function action11(){
+function resultsC5(){
+ if(location.hash==='#editor'){move23(7);return}
+ tab=7;go('editor')
+}
+function action11(full=false){
  const p=right11()
  if(!p)return current11().length?note('Paket aktif terhubung ke CV lain. '+linkTo('akun','Buka CV dari Akun →')):''
+ if(!full)return btn("Buka Hasil untuk mengunduh","resultsC5()")
  const i=codes.indexOf(p.code)
  const buttons=(i===1?[['cv','Unduh CV Indonesia (PDF)']]:i===2?[['cv','Unduh CV Indonesia (PDF)'],['letter_id','Unduh Surat Indonesia (PDF)']]:[['cv_id','Unduh CV Indonesia (PDF)'],['cv_en','Unduh CV Inggris (PDF)'],['letter_id','Unduh Surat Indonesia (PDF)'],['letter_en','Unduh Surat Inggris (PDF)']]).map(([k,t])=>btn(t,"export11('"+k+"')")).join('')
- return '<div class="item"><b>'+plans[i]+' aktif · '+duration11(p)+'</b>'+note('Edit isi dan ganti template untuk CV ini. Unduh PDF menyimpan revisi tanpa bayar lagi. Terjemahan dan pratinjau Inggris tersedia. Unduh Inggris mulai Complete.')+row(buttons)+'</div>'
+ return '<div class="item resultsC5"><b>'+plans[i]+' aktif · '+duration11(p)+'</b>'+note('Unduhan menyimpan revisi tanpa biaya tambahan. PDF Inggris tersedia mulai paket Complete.')+row(buttons)+'</div>'
 }
 async function export11(kind,approved=false){
  const p=right11()
  if(!p||busy||paying)return
  sync()
- if(['cv_id','cv'].includes(kind)&&missing28())return alert('Lengkapi versi Indonesia dahulu. Unduh Inggris tersedia mulai paket Complete.')
- if(kind==='cv_en'&&model.pending18?.length)return alert('Lengkapi dahulu: '+model.pending18.join(', '))
- if(off.has(idx))return alert('Pilih template aktif.')
- if(!model.profile.nama?.trim())return alert('Isi nama di editor.')
- if(kind.startsWith('letter_')&&!model[kind]?.trim())return alert('Simpan surat di menu Surat & Email dahulu.')
+ if(['cv_id','cv'].includes(kind)&&missing28())return noticeC5('Lengkapi versi Indonesia dahulu. Unduh Inggris tersedia mulai paket Complete.')
+ if(kind==='cv_en'&&model.pending18?.length)return noticeC5('Lengkapi dahulu: '+model.pending18.join(', '))
+ if(off.has(idx))return noticeC5('Pilih template aktif.')
+ if(!model.profile.nama?.trim())return noticeC5('Isi nama di editor.')
+ if(kind.startsWith('letter_')&&!model[kind]?.trim())return noticeC5('Simpan surat di menu Surat & Email dahulu.')
  const need=kind.endsWith('_en')?3:kind==='letter_id'?2:1
- if(codes.indexOf(p.code)<need)return alert('Periksa hak unduh paket.')
+ if(codes.indexOf(p.code)<need)return noticeC5('Periksa hak unduh paket.')
  if(!approved)return proof24(kind==='cv'?'cv_id':kind,()=>export11(kind,true))
- if(!p.lockedName&&!confirm('Kunci nama '+model.profile.nama+' saat unduhan pertama? Setelah itu nama hanya dapat direvisi satu kali.'))return
- if(kind==='letter_id'&&CVP.formalPages(model.letter_id||'').length>1)return alert('Ringkas surat hingga satu halaman.')
+ if(!p.lockedName&&!await confirmC5('Kunci nama '+model.profile.nama+' saat unduhan pertama? Setelah itu nama hanya dapat direvisi satu kali.'))return
+ if(kind==='letter_id'&&CVP.formalPages(model.letter_id||'').length>1)return noticeC5('Ringkas surat hingga satu halaman.')
  busy=paying=true
  const args={bindName:p.lockedName?undefined:model.profile.nama,id:p.id,kind,restyle:true,template:idx+1,palette:model.colors?.[idx]||0}
  try{
@@ -168,7 +192,7 @@ async function export11(kind,approved=false){
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(r.pdf),x=>x.charCodeAt(0))],{type:'application/pdf'}))
  a.download=r.filename||file21(model,kind);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
- }catch(e){alert(({403:'Periksa masa akses dan CV asal di Akun.',409:'Versi atau status berubah. Buka kembali draf dari Akun.',422:'Periksa isian CV, bahasa, surat dan template.'})[e.message]||'Unduhan tertunda. Cek koneksi dan Riwayat. Jangan bayar lagi.')}
+ }catch(e){noticeC5(({403:'Periksa masa akses dan CV asal di Akun.',409:'Versi atau status berubah. Buka kembali draf dari Akun.',422:'Periksa isian CV, bahasa, surat dan template.'})[e.message]||'Unduhan tertunda. Cek koneksi dan Riwayat. Jangan bayar lagi.')}
  finally{busy=paying=false}
 }
 function benefits11(i,days){
@@ -194,17 +218,17 @@ function discount11(){
 
 async function correctName13(){
  const p=right11()
- if(p?.used)return alert('Nama lengkap sudah pernah direvisi. Kesempatan revisi kedua tidak tersedia untuk CV ini.')
+ if(p?.used)return noticeC5('Nama lengkap sudah pernah direvisi. Kesempatan revisi kedua tidak tersedia untuk CV ini.')
  if(!p||busy||paying)return
- const name=prompt('Perhatian! Nama lengkap hanya bisa direvisi satu kali untuk CV ini.\n\nMasukkan nama lengkap yang benar. Anda masih bisa membatalkan sebelum menyimpan.',p.lockedName)?.trim()
- if(!name||name===p.lockedName||!confirm('Apakah nama baru sudah benar?\n\nNama lama: '+p.lockedName+'\nNama baru: '+name+'\n\nPeriksa kembali ejaan dan kelengkapan nama. Setelah berhasil disimpan, nama tidak bisa diubah lagi. PDF lama di Riwayat tetap sama.\n\nPilih OK untuk menyimpan atau Batal untuk memeriksa ulang tanpa menggunakan kesempatan revisi.'))return
+ const name=(await confirmC5('Nama hanya bisa direvisi satu kali. Periksa ejaannya sebelum menyimpan.','Tinjau','Revisi nama',null,p.lockedName)).trim()
+ if(!name||name===p.lockedName||!await confirmC5('Apakah nama baru sudah benar?\n\nNama lama: '+p.lockedName+'\nNama baru: '+name+'\n\nPeriksa kembali ejaan dan kelengkapan nama. Setelah berhasil disimpan, nama tidak bisa diubah lagi. PDF lama di Riwayat tetap sama.\n\nPilih Lanjutkan untuk menyimpan atau Batal untuk memeriksa ulang tanpa menggunakan kesempatan revisi.'))return
  busy=true
  try{
  const result=await api('/correct-name',{id:p.id,name})
  await loadPasses11()
  if(active?.cv_id===p.cv){model.profile.nama=result.name;sync();renderPage()}
- alert('Nama dikoreksi. Sesuaikan nama pada teks surat dan profil bila perlu, lalu unduh ulang dari editor.')
- }catch(e){alert(e.message==='422'?'Gunakan nama berbeda, 2–120 karakter, tanpa angka.':'Koreksi belum dikonfirmasi. Muat ulang Akun sebelum mencoba lagi.')}
+ noticeC5('Nama dikoreksi. Sesuaikan nama pada teks surat dan profil bila perlu, lalu unduh ulang dari editor.')
+ }catch(e){noticeC5(e.message==='422'?'Gunakan nama berbeda, 2–120 karakter, tanpa angka.':'Koreksi belum dikonfirmasi. Muat ulang Akun sebelum mencoba lagi.')}
  finally{busy=false}
 }
 

@@ -70,7 +70,7 @@ function englishNumber(s) {
 async function scanCV(){
  const file=$('#uploadCV').files[0],msg=$('#msg'),raw=$('#raw')
  if(!file||!/(pdf|png|jpe?g)$/i.test(file.name)||file.size>5000000){msg.textContent='Pilih PDF, PNG atau JPG maksimal 5 MB terlebih dahulu.';return}
- if(file===direct20B&&!confirm('PDF ini sudah memiliki teks. OCR bisa mengacaukan urutan atau angka. Tetap pindai sebagai alternatif?'))return
+ if(file===direct20B&&!await confirmC5('PDF ini sudah memiliki teks. Pemindaian bisa mengacaukan urutan atau angka. Tetap pindai sebagai alternatif?'))return
  if(!window.Tesseract||location.protocol==='file:'){msg.textContent='Buka situs V2 melalui HTTPS untuk memakai OCR lokal.';return}
  const scan=$('#scan'),input=$('#uploadCV')
  scan.disabled=input.disabled=true
@@ -97,7 +97,7 @@ async function scanCV(){
   }
   if(!results.join('').trim())throw Error()
   const scanned=results.join('\n')
-  if(raw.value.trim()&&!confirm('Ganti teks yang sedang ditinjau dengan hasil OCR? Pilih Batal untuk mempertahankan teks saat ini.')){msg.textContent='Teks awal dipertahankan.';return}
+  if(raw.value.trim()&&!await confirmC5('Ganti teks yang sedang ditinjau dengan hasil pemindaian? Pilih Batal untuk mempertahankan teks saat ini.')){msg.textContent='Teks awal dipertahankan.';return}
   raw.value=scanned;inspectImport()
   $('#source20').open=false;msg.textContent='OCR selesai. Periksa kembali nama, nomor, tahun, dan urutan kolom.'
  }catch{msg.textContent='OCR belum berhasil. Gunakan gambar jelas atau PDF maksimal 6 halaman. Teks sebelumnya tetap tersedia.'}

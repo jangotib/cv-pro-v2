@@ -57,7 +57,7 @@ const career26=(()=>{
     '<label>Ringkasan dan riwayat dari CV<textarea id="source26" style="height:200px">'+esc(cv)+'</textarea></label>'+
     '<p>Periksa jabatan, tanggal, dan pencapaian. Hapus data pribadi atau rahasia. Perubahan di sini hanya berlaku untuk analisis ini.</p>'+
     note(q.unlimited?'Admin unlimited · 0 kredit':('Saldo '+q.balance+' kredit · '+q.cost+' kredit per laporan baru, termasuk analisis ulang.'))+
-    (!q.unlimited&&q.balance<q.cost?note('Kurang '+(q.cost-q.balance)+' kredit.')+btn('Beli Kredit AI','topup14()'):q.labels.length?button('Analisis Karier Saya · '+q.cost+' kredit','generate()'):note('Model belum tersedia.'))+
+    (!q.unlimited&&q.balance<q.cost?note('Kurang '+(q.cost-q.balance)+' kredit.')+btn('Beli Kredit AI','topup14()'):q.labels.length?button('Analisis Karier Saya · '+q.cost+' kredit','generate()'):note('Layanan belum tersedia. Coba lagi nanti.'))+
     '<h3>Riwayat laporan</h3><p>Buka atau unduh kembali tanpa biaya.</p>'+
     (rows.map((r,i)=>'<p>'+button(esc(r.target)+' · '+new Date(r.date).toLocaleString('id-ID'),'view('+i+')')+'</p>').join('')||'Belum ada laporan.'))
   }catch{if(node.isConnected)put(note('Profil belum dapat dimuat. Periksa koneksi dan instalasi 026D.')+button('Coba lagi','init()'))}
@@ -66,7 +66,7 @@ const career26=(()=>{
   if(busy)return
   const val=id=>box.querySelector('#'+id).value.trim()
   const cv=val('source26'),target=val('goal26'),industry=val('sector26')
-  if(target.length<2||cv.length<40||cv.length>14000)return alert('Isi posisi target dan tinjau riwayat CV sepanjang 40 hingga 14.000 karakter.')
+  if(target.length<2||cv.length<40||cv.length>14000)return noticeC5('Isi posisi target dan tinjau riwayat CV sepanjang 40 hingga 14.000 karakter.')
   if(!(await askC(q,'Buat analisis karier?','Posisi, industri dan teks yang Anda tinjau akan dikirim ke AI. Laporan disimpan di akun Anda.')))return
   draft={target,industry,cv};busy=true
   const node=box
@@ -184,7 +184,7 @@ const career26=(()=>{
    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
   }catch(e){
    console.error('Ekspor laporan',e)
-   alert(window.PDFLib?'Ekspor gagal. Buka kembali laporan dari riwayat dan coba lagi.':'Pustaka PDF gagal dimuat. Periksa koneksi dan pemasangan pdf-lib.min.js.')
+   noticeC5(window.PDFLib?'Ekspor gagal. Buka kembali laporan dari riwayat dan coba lagi.':'PDF belum bisa dibuat. Periksa koneksi dan pemasangan pdf-lib.min.js.')
   }finally{exporting=false;buttons.forEach(b=>{b.disabled=false;b.textContent='Unduh PDF'})}
  }
  function reload(){init(box.querySelector('#pick26').value)}

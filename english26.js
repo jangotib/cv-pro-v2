@@ -49,14 +49,14 @@ async function home(){
  (!q.unlimited&&q.balance<q.cost
    ? note('Tes membutuhkan '+q.cost+' kredit. Saldo Anda kurang '+(q.cost-q.balance)+' kredit.')+
      btn('Beli Kredit AI','topup14()')
-   : q.labels.length?button((s?.retry?'Evaluasi ulang':'Mulai Tes')+' · '+fee,'start()'):note('Model AI belum tersedia.'))+
+   : q.labels.length?button((s?.retry?'Evaluasi ulang':'Mulai Tes')+' · '+fee,'start()'):note('Tes belum tersedia. Coba lagi nanti.'))+
  (s?.retry?button('Hapus jawaban','cancel()'):'')+
  '<h3>Riwayat hasil</h3>'+ (history.map((r,i)=>button(new Date(r.date).toLocaleString('id-ID')+' · '+(r.level||'Belum lengkap'),'result('+i+')')).join(' ')||'Belum ada hasil.'))
 }
 async function start(){
  if(busy26)return
  const {cost,labels}=quote
- if(!confirm('Reservasi '+cost+' kredit. Saat selesai atau waktu habis, nilai dan dua tulisan dikirim untuk satu evaluasi AI melalui '+labels.join(' / ')+'. Jangan tulis data pribadi. Kredit dikenakan setelah hasil valid. Setuju?'))return
+ if(!await askC(quote,'Mulai tes bahasa Inggris?','Kredit dicadangkan saat tes dimulai. Saat selesai atau waktu habis, nilai dan dua tulisan dikirim ke AI. Hindari data pribadi. Kredit dipotong setelah evaluasi berhasil.'))return
  busy26=true
  const retry=s?.retry,id=crypto.randomUUID()
  try{
@@ -64,7 +64,7 @@ async function start(){
  await req('begin',{id,cost,labels,consent:true})
  s={id,cost,labels,end:Date.now()+1800000,i:0,answers:retry?s.answers:Array(42).fill('')}
  save()
- }catch(e){if(e.message==='402'||e.message==='409')return home();alert('Tes belum dimulai. Periksa saldo dan tarif terbaru.');return}
+ }catch(e){if(e.message==='402'||e.message==='409')return home();noticeC5('Tes belum dimulai. Periksa saldo dan tarif terbaru.');return}
  finally{busy26=false}
  retry?finish(true):question()
 }
@@ -86,7 +86,7 @@ function tick(){
 }
 setInterval(tick,1000)
 async function cancel(keep=false){
- if(busy26||!confirm('Batalkan proses ini?'))return
+ if(busy26||!await confirmC5('Batalkan proses ini?'))return
  busy26=true
  try{
  if(!s.retry){
@@ -94,17 +94,17 @@ async function cancel(keep=false){
  if(keep&&r.state==='released'){s.sent=false;s.retry=true;save()}else clear()
  }else clear()
  await home()
- }catch{alert('Periksa koneksi dan coba lagi.')}finally{busy26=false}
+ }catch{noticeC5('Periksa koneksi dan coba lagi.')}finally{busy26=false}
 }
 async function finish(auto=false){
  if(busy26||s.sent)return
  const missing=s.answers.findIndex(v=>!v.trim())
- if(!auto&&missing>=0){alert('Lengkapi soal '+(missing+1));s.i=missing;save();return question()}
- if(!auto&&!confirm('Kirim untuk evaluasi AI?'))return
+ if(!auto&&missing>=0){noticeC5('Lengkapi soal '+(missing+1));s.i=missing;save();return question()}
+ if(!auto&&!await confirmC5('Kirim untuk evaluasi AI?'))return
  busy26=true
  try{
  if(s.answers.slice(40).some(t=>!t.trim())||s.answers.slice(0,40).filter(Boolean).length<30){
- await req('release',{id:s.id});clear();await home();alert('Jawaban belum cukup. Reservasi dilepas.');return
+ await req('release',{id:s.id});clear();await home();noticeC5('Jawaban belum cukup. Reservasi dilepas.');return
  }
  s.sent=true;save();put(note('AI sedang mengevaluasi tulisan Anda. Mohon tunggu…'))
  const r=await req('submit',{...s,consent:true})
@@ -120,14 +120,14 @@ function result(i){
  note('Estimasi internal berdasarkan tes ini. Percakapan belum diuji. Sesuaikan tingkat dengan kemampuan Anda.')+
  (r.level?'<label>Bahasa Inggris<select id="level26">'+levels.map(l=>'<option '+(r.level===l?'selected':'')+'>'+l+'</option>').join('')+'</select></label>'+button('Terapkan ke CV','apply()') :note('Bukti belum cukup untuk menyarankan tingkat bahasa. Gunakan pilihan manual di CV.'))+button('Riwayat & tes baru','init()'))
 }
-function apply(){
+async function apply(){
  const level=document.querySelector('#level26').value,rows=model.rows[4]
- if(!confirm('Gunakan Bahasa Inggris — '+level+' pada draf CV aktif?'))return
+ if(!await confirmC5('Gunakan Bahasa Inggris — '+level+' pada draf CV aktif?'))return
  let r=rows.find(v=>/^(bahasa inggris|english)(?:\s*\(.*\))?$/i.test(v.skill?.trim()))
  if(!r){r={skill:'Bahasa Inggris'};rows.push(r)}
  r.category='language';r.level=level
  r.en18??={};r.en18.skill={src:r.skill,text:'English',manual:true}
- if(legacy18(4))alert('Periksa keahlian versi Inggris yang disunting manual. Teks tersebut dipertahankan.')
+ if(legacy18(4))noticeC5('Periksa keahlian versi Inggris yang disunting manual. Teks tersebut dipertahankan.')
  sync();tab=3;go('editor')
 }
 return {page,init,start,answer,move,cancel,finish,result,apply}
