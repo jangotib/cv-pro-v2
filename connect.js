@@ -155,7 +155,13 @@ const current11=()=>passes11.filter(p=>Date.parse(p.expires)>Date.now())
 function right11(){
  return current11().filter(p=>p.cv===active?.cv_id).sort((a,b)=>codes.indexOf(b.code)-codes.indexOf(a.code))[0]
 }
-function offer11(){return current11().filter(p=>p.until&&Date.parse(p.until)>Date.now()).sort((a,b)=>b.discount-a.discount)[0]}
+function eligible29(p){
+ return p&&p.allocation!=null&&Date.parse(p.until)>Date.now()&&Number.isFinite(Date.parse(p.paid29))
+}
+function offer11(){
+ const p=right11()
+ return eligible29(p)&&plan>codes.indexOf(p.code)&&credit[plan]>p.allocation&&Number(amount[plan].replaceAll('.',''))-p.discount>=1000?p:null
+}
 function duration11(p){
  const mins=Math.max(1,Math.ceil((Date.parse(p.expires)-Date.now())/60000))
  return (mins>=1440?Math.floor(mins/1440)+' hari ':'')+(mins>=60?Math.floor(mins%1440/60)+' jam':mins+' menit')+' · sampai '+date11(p.expires)
@@ -168,14 +174,31 @@ async function loadPasses11(){
 }
 function passList11(){
  if(passError)return note('Paket tidak terbaca. Muat ulang sebelum membeli atau periksa SQL 011.')
- const offer=offer11()
- return '<h3>Paket aktif</h3>'+ (current11().map(p=>'<div class="item"><b>'+plans[codes.indexOf(p.code)]+' · '+(codes.indexOf(p.code)<3?(p.pdf29==='en'?'Inggris':'Indonesia'):'Dua bahasa')+' · '+esc(p.title||'CV tanpa nama')+'</b><p>Sisa '+duration11(p)+'</p>'+btn('Buka CV & ganti template',"openPass11('"+p.id+"')")+'</div>').join('')||note('Tidak ada paket aktif. Lihat Riwayat untuk pesanan sebelumnya.'))+(offer?note('Potongan upgrade '+money11(offer.discount)+' sampai '+date11(offer.until)+'. Satu kali, tanpa voucher. ' +linkTo('paket','Lihat paket →')):'')+note('Masa akses PDF terpisah dari saldo AI. Kredit terpakai saat menggunakan AI.')
+ return '<h3>Paket aktif</h3>'+ (current11().map(p=>'<div class="item"><b>'+plans[codes.indexOf(p.code)]+' · '+(codes.indexOf(p.code)<3?(p.pdf29==='en'?'Inggris':'Indonesia'):'Dua bahasa')+' · '+esc(p.title||'CV tanpa nama')+'</b><p>Sisa '+duration11(p)+'</p>'+btn('Buka CV & ganti template',"openPass11('"+p.id+"')")+(eligible29(p)?btn('Upgrade paket',"openPass11('"+p.id+"',true)",'')+note('Potongan '+money11(p.discount)+' sampai '+date11(p.until)):'')+'</div>').join('')||note('Tidak ada paket aktif. Lihat Riwayat untuk pesanan sebelumnya.'))+(!current11().length?linkTo('riwayat','Beli ulang dari Riwayat →'):'')+note('Masa akses PDF terpisah dari saldo AI. Kredit terpakai saat menggunakan AI.')
 }
-async function openPass11(id){
+async function openPass11(id,upgrade=false){
  const p=current11().find(x=>x.id===id)
  if(!p)return noticeC5('Paket tidak tersedia. Muat ulang akun.')
- if(!await confirmC5('Buka CV yang terhubung dengan paket ini? Simpan dulu perubahan lain di editor.'))return
- run(async()=>{const v=await api('/cvs/'+p.cv);model=v.body;lang=+englishSource28();active=v;if(right11()?.lockedName)model.profile.nama=right11().lockedName;pending=null;idx=v.template_no-1;plan=codes.indexOf(p.code);tab=7;sync();go('editor')})
+ const next=codes.findIndex((c,i)=>i>codes.indexOf(p.code)&&!disabledPlans.has(i))
+ if(upgrade&&(!eligible29(p)||next<0))return noticeC5('Upgrade tidak tersedia.')
+ return reopen29(p.cv,upgrade?next:codes.indexOf(p.code),p.pdf29,upgrade,false)
+}
+async function reopen29(cv,target,pdf,packagesOnly=true,repeat=true){
+ const same=active?.cv_id===cv
+ if(!same&&!await confirmC5('Buka CV tersimpan? Isi editor akan diganti. Simpan dahulu perubahan Anda.'))return
+ return run(async()=>{
+  await loadPasses11()
+  if(passError)return noticeC5('Paket belum terbaca. Coba lagi.')
+  if(repeat&&current11().some(p=>p.cv===cv))return noticeC5('CV ini masih memiliki paket aktif. Buka melalui Akun.')
+  if(active?.cv_id!==cv){
+   const v=await api('/cvs/'+cv)
+   if(v.cv_id!==cv)throw Error('CV')
+   model=v.body;active=v;lang=+englishSource28();pending=null;idx=v.template_no-1
+   if(right11()?.lockedName)model.profile.nama=right11().lockedName
+  }
+  if(pdf==='en'||pdf==='id')choice29.set(model,pdf)
+  plan=target;tab=7;sync();go(packagesOnly?'paket':'editor')
+ })
 }
 function resultsC5(){
  if(location.hash==='#editor'){move23(7);return}
@@ -228,6 +251,9 @@ let applied11=null
 function toggle11(el){
  const offer=offer11(),box=$('#promoCV')
  applied11=el.checked&&offer?offer:null
+ $('#terms').checked=false
+ $('#access29').textContent=applied11?'Sampai '+date11(Date.parse(offer.paid29)+(plan===4?30:7)*86400000):rights[plan].split(' · ').pop()
+ $('#extra29').textContent=applied11?'+'+(credit[plan]-offer.allocation)+' kredit tambahan':credit[plan]+' kredit'
  cut29(applied11?.discount);if(!applied11)el.checked=false
  deal=null;box.value='';box.disabled=!!applied11;box.parentElement.nextElementSibling.disabled=!!applied11
  $('#terms').checked=false
@@ -235,7 +261,7 @@ function toggle11(el){
 }
 function discount11(){
  const p=offer11()
- return plan>1&&p&&Number(amount[plan].replaceAll('.',''))-p.discount>=1000?'<label class=tick><input type=checkbox onchange="toggle11(this)">Gunakan potongan Express '+money11(p.discount)+' sebelum '+date11(p.until)+' · sekali, tanpa voucher</label>':''
+ return p?'<label class=tick><input type=checkbox onchange="toggle11(this)">Gunakan potongan upgrade dari '+plans[codes.indexOf(p.code)]+' sebesar '+money11(p.discount)+' sebelum '+date11(p.until)+'</label>'+note('Berlaku sekali tanpa voucher. Masa aktif dihitung dari pembayaran pertama. Sisa kredit paket yang masih berlaku ditambah '+(credit[plan]-p.allocation)+' kredit. Tanpa potongan, harga penuh berlaku.'):''
 }
 
 async function correctName13(){

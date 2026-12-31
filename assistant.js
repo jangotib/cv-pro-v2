@@ -254,9 +254,12 @@ async function runCareer(action){
 }
 
 function emptyCredits(q){show('Kredit AI tidak cukup',note(q?'Perlu '+q.cost+' kredit. Saldo Anda '+q.balance+' kredit.':'Periksa saldo atau tambah kredit untuk melanjutkan.')+row(btn('Tambah kredit','topup14()')+btn('Nanti','d.close()','')))}
-function topup14(){
+async function topup14(){
  if(!auth){d.close();return login('profil')}
- show('Isi ulang 50 kredit AI',note('Rp5.000 · Sekali bayar. Tidak membeli CV, menambah masa aktif atau mengganti paket. QRIS Sandbox untuk simulasi saja.')+linkTo('syarat','Ketentuan')+'<label class=tick><input type=checkbox id=agree14>Saya menyetujui ketentuan uji.</label>'+btn('Buat QRIS · Rp5.000','buy14(this)')+'<div id=pay14></div>')
+ await loadPasses11()
+ if(passError)return noticeC5('Status paket belum terbaca. Silakan coba lagi.')
+ if(!current11().length)return show('Isi ulang kredit AI',note('Isi ulang tersedia selama paket berbayar Anda aktif.')+btn('Pilih paket',"d.close();go('paket')"))
+ show('Isi ulang 50 kredit AI',note('Rp5.000 · Berlaku 30 hari sejak pembelian, termasuk setelah paket berakhir. Masa aktif paket tidak berubah. Simulasi QRIS.')+linkTo('syarat','Ketentuan')+'<label class=tick><input type=checkbox id=agree14>Saya menyetujui ketentuan uji.</label>'+btn('Buat QRIS · Rp5.000','buy14(this)')+'<div id=pay14></div>')
 }
 async function buy14(b){
  if(paying||!$('#agree14').checked)return noticeC5('Setujui ketentuan dan tunggu proses sebelumnya selesai.')
