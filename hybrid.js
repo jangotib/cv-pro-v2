@@ -207,7 +207,7 @@ async function makeOrder(){
   if(v.qr)area.prepend(qrImage(v.qr))
   const button=area.parentElement.querySelector('[onclick="makeOrder()"]')
   if(button)button.disabled=true
- }catch(e){controls.forEach(el=>el.disabled=false);if(['409','422'].includes(e.message)){await loadPasses11();area.innerHTML=note(e.message==='409'?'CV ini sudah dilindungi paket aktif. Buka Akun.':'Periksa harga terbaru, promo yang sudah dipakai, atau kelengkapan CV.')+linkTo('akun','Akun');return}area.innerHTML=note('Proses belum terkonfirmasi ('+(/^\d{3}$/.test(e.message)?e.message:'koneksi')+'). Buka Riwayat sebelum mengulang.')+linkTo('riwayat','Riwayat')
+ }catch(e){controls.forEach(el=>el.disabled=false);if(['cancel29','pending29'].includes(e.message)){area.textContent=e.message==='cancel29'?'Penggantian dibatalkan.':'Periksa pesanan sebelumnya di Riwayat.';return}if(['409','422'].includes(e.message)){await loadPasses11();area.innerHTML=note(e.message==='409'?'Status CV berubah. Periksa CV dan paket di Akun.':'Periksa harga terbaru, promo yang sudah dipakai, atau kelengkapan CV.')+linkTo('akun','Akun');return}area.innerHTML=note('Proses belum terkonfirmasi ('+(/^\d{3}$/.test(e.message)?e.message:'koneksi')+'). Buka Riwayat sebelum mengulang.')+linkTo('riwayat','Riwayat')
  const b=area.parentElement.querySelector('[onclick="makeOrder()"]');if(b)b.disabled=true}
  finally{paying=false}
 }
@@ -236,7 +236,7 @@ async function orderList(admin=false){
   el.innerHTML=(info.admin?linkTo('admin','Dasbor admin','btn'):'')+(info.orders.length?info.orders.map(o=>{
    const expired=o.expires_at&&Date.parse(o.expires_at)<=Date.now()
    const tier=codes.indexOf(o.package_code)
-   const again=expired&&o.status==='ready'&&tier>0&&/^[a-f0-9-]{36}$/i.test(o.cv)&&!current11().some(p=>p.cv===o.cv)
+   const again=drafts.some(x=>x.id===o.cv)&&expired&&o.status==='ready'&&tier>0&&/^[a-f0-9-]{36}$/i.test(o.cv)&&!current11().some(p=>p.cv===o.cv)
     ?btn('Beli ulang '+plans[tier]+' · Rp'+amount[tier],"reopen29('"+o.cv+"',"+tier+",'"+(o.pdf29==='en'?'en':o.pdf29==='id'?'id':'')+"')"):''
    return '<div class=item style="overflow-wrap:anywhere"><b>'+esc(tier>0?plans[tier]:o.package_code==='ai50-v1'?'Isi ulang 50 kredit AI':o.package_code)+' · Rp'+o.amount.toLocaleString('id-ID')+'</b><p>CV2-'+esc(o.id)+'</p>'+note(o.package_code==='ai50-v1'&&o.status==='ready'?'Kredit masuk':expired&&o.status==='ready'?'Masa unduh berakhir':esc(paymentNames[o.status]||o.status))+(o.expires_at?'<p>Batas unduh '+new Date(o.expires_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB</p>':'')+(['pending','paid','ready'].includes(o.status)?btn('Periksa status',"checkPayment('"+o.id+"')",''):'')+(o.pdf29?'<p>Bahasa PDF · '+(o.pdf29==='en'?'Inggris':'Indonesia')+'</p>':'')+(o.package_code!=='ai50-v1'&&o.status==='ready'&&!expired?downloadsFor(o):'')+again+'</div>'
   }).join(''):note('Belum ada pesanan daring.'))
@@ -297,5 +297,10 @@ async function accountSync27(){
  }catch{msg=note('Sinkronisasi pembayaran belum tersedia. Periksa Riwayat pesanan.')}
  if(!el.isConnected)return
  await Promise.all([loadPasses11(),balance()])
- if(el.isConnected)el.innerHTML=msg+passList11()
+ try{
+  const fresh=await api('/cvs')
+  if(!el.isConnected||!auth)return
+  drafts=fresh
+  el.innerHTML=msg+passList11()
+ }catch{if(el.isConnected)el.innerHTML=note('CV belum terbaca. Coba muat ulang halaman.')}
 }

@@ -41,7 +41,7 @@ let drafts=[],active=null,pending=null,busy=false
 async function run(task){
  if(busy)return
  busy=true
- try{await task()}catch(e){show('Proses belum selesai',note(({'409':'Versi draf berubah. Salin perubahan sebelum membuka versi terbaru.','401':'Sesi habis. Keluar lalu masuk kembali.','413':'Ukuran draf terlalu besar.','422':'Periksa isian CV.','login':'Login gagal. Coba kembali di tab ini.'})[e.message]||'Periksa koneksi dan konfigurasi layanan.'))}finally{busy=false}
+ try{await task()}catch(e){if(e.message==='cancel29')return;show('Proses belum selesai',note(({pending29:'Periksa pembayaran draf sebelumnya di Riwayat.', '409':'Versi draf berubah. Salin perubahan sebelum membuka versi terbaru.','401':'Sesi habis. Keluar lalu masuk kembali.','413':'Ukuran draf terlalu besar.','422':'Periksa isian CV.','login':'Login gagal. Coba kembali di tab ini.'})[e.message]||'Periksa koneksi dan konfigurasi layanan.'))}finally{busy=false}
 }
 function quoteF({cost,balance,unlimited}){
  return unlimited?'Admin · 0 kredit · saldo tanpa batas':cost+' kredit jika berhasil, meski hasil tidak dipakai. Saldo '+balance+' → '+(balance>=cost?balance-cost:'tidak cukup')
@@ -86,19 +86,38 @@ function redirectLogin(next){run(async()=>{
 })}
 async function afterLogin(next,pdf29){
  if(next==='akun'||next==='snapshot'){
+ const original29=JSON.stringify(model)
  const payload={base:active?.revision||0,title:(model.profile.nama||'CV baru').trim().slice(0,120)||'CV baru',template_no:idx+1,palette_no:model.colors?.[idx]||0,lang:englishSource28()?'en':'id',career:['fresh','experienced','switch'][model.k],body:structuredClone(model)}
  delete payload.body.pdf29
  if(pdf29)payload.body.pdf29=pdf29
  const signature=JSON.stringify(payload)
  if(pending?.signature!==signature)pending={signature,cv_id:active?.cv_id||crypto.randomUUID(),request_id:crypto.randomUUID()}
- const savedVersion=await api('/cvs',{...payload,cv_id:pending.cv_id,request_id:pending.request_id})
+ const request=pending
+ let replace29=null
+ if(!payload.base){
+  const stored=await api('/cvs')
+  const free=stored.find(x=>!x.paid&&!x.legacy)
+  if(free&&!stored.some(x=>x.id===request.cv_id)){
+   if(free.busy)throw Error('pending29')
+   if(!free.latest)throw Error('409')
+   if(!await confirmC5('Draf gratis “'+free.title+'” akan diganti saat CV baru disimpan. CV berbayar tetap tersimpan.','Ganti draf','Ganti draf gratis?'))throw Error('cancel29')
+   replace29=free.latest
+  }
+ }
+ if(request!==pending||JSON.stringify(model)!==original29)throw Error('409')
+ const savedVersion=await api('/cvs',{...payload,replace29,cv_id:pending.cv_id,request_id:pending.request_id})
  active=savedVersion;pending=null;draft23.remember();if(next==='snapshot')return
  }
  drafts=await api('/cvs');go(next==='profil'?'akun':next)
 }
 function account(){
  if(auth&&client)client.getSession().then(({data})=>{const el=$('#email5b');if(el&&auth)el.textContent=data.session?.user?.email||''}).catch(()=>{})
- return panel(!auth?btn('Masuk dengan Google',"login('profil')"):linkTo('riwayat','Riwayat pesanan','btn')+btn('Tambah kredit AI','topup14()')+'<h3 id="profile5b">Profil Saya</h3><p id="email5b"></p><p id="balance" aria-live="polite">'+balanceLabel()+'</p>'+'<div id=currentPasses>'+passList11()+'</div><h3 id="drafts5b">CV Saya</h3>'+drafts.map((v,i)=>row('<b>'+esc(v.title)+'</b>'+btn('Buka','readDraft('+i+')'))).join('')+btn('Keluar','logout()',''))}
+ if(!auth)return panel(btn('Masuk dengan Google',"login('profil')"))
+ return '<div class="acGrid"><section class="acWide acRow"><div><h3 id="profile5b">Profil saya</h3><div id="email5b"></div></div>'+btn('Keluar','logout()','')+'</section>'+
+ '<section class=acWide><h3>Kredit AI</h3><div class="acRow"><strong id="balance" aria-live="polite">'+esc(balanceLabel())+'</strong>'+btn('Isi ulang','topup14()','')+'</div></section>'+
+ '<section class="acWide" id="currentPasses"><span id="drafts5b"></span>'+passList11()+'</section>'+
+ '<section class="acWide acRow"><h3>Riwayat transaksi</h3>'+linkTo('riwayat','Lihat pesanan →')+'</section></div>'
+}
 async function readDraft(i){if(await confirmC5('Ganti isi editor dengan draf tersimpan?'))run(async()=>{
  const v=await api('/cvs/'+drafts[i].id)
  if(!v.body.rows||!Number.isInteger(v.body.k)||!paths[v.body.k]||v.body.photo&&!/^[A-Za-z0-9+/]+=*$/.test(v.body.photo))throw Error('422')
@@ -173,8 +192,18 @@ async function loadPasses11(){
  }catch{if(seq===passSeq){passError=true;passes11=[]}}
 }
 function passList11(){
- if(passError)return note('Paket tidak terbaca. Muat ulang sebelum membeli atau periksa SQL 011.')
- return '<h3>Paket aktif</h3>'+ (current11().map(p=>'<div class="item"><b>'+plans[codes.indexOf(p.code)]+' · '+(codes.indexOf(p.code)<3?(p.pdf29==='en'?'Inggris':'Indonesia'):'Dua bahasa')+' · '+esc(p.title||'CV tanpa nama')+'</b><p>Sisa '+duration11(p)+'</p>'+btn('Buka CV & ganti template',"openPass11('"+p.id+"')")+(eligible29(p)?btn('Upgrade paket',"openPass11('"+p.id+"',true)",'')+note('Potongan '+money11(p.discount)+' sampai '+date11(p.until)):'')+'</div>').join('')||note('Tidak ada paket aktif. Lihat Riwayat untuk pesanan sebelumnya.'))+(!current11().length?linkTo('riwayat','Beli ulang dari Riwayat →'):'')+note('Masa akses PDF terpisah dari saldo AI. Kredit terpakai saat menggunakan AI.')
+ if(passError)return note('Status paket belum terbaca. Coba muat ulang halaman.')
+ const rows=current11()
+ const cards=drafts.map((v,i)=>{
+  const list=rows.filter(p=>p.cv===v.id).sort((a,b)=>codes.indexOf(b.code)-codes.indexOf(a.code))
+  const p=list[0], tier=codes.indexOf(v.code)
+  const state=p?'Aktif':v.busy?'Menunggu pembayaran':v.paid?'Paket berakhir':v.legacy?'Draf lama':'Gratis'
+  const actions=p?btn('Buka CV',"openPass11('"+p.id+"')"):btn('Buka CV','readDraft('+i+')')
+  const more=v.busy?linkTo('riwayat','Cek pesanan'):p?(eligible29(p)?btn('Upgrade paket',"openPass11('"+p.id+"',true)",''):''):btn(v.paid?'Beli ulang':'Pilih paket',"reopen29('"+v.id+"',"+(tier>0?tier:1)+",'"+(v.pdf==='en'?'en':v.pdf==='id'?'id':'')+"')",'')
+  const packages=list.map(x=>'<p>'+esc(plans[codes.indexOf(x.code)])+' · '+(codes.indexOf(x.code)>2?'Dua bahasa':x.pdf29==='en'?'Inggris':'Indonesia')+'<br>Unduh hingga '+date11(x.expires)+'</p>')
+  return '<article><div class="acRow"><strong>'+esc(p?.title||v.title||'CV tanpa nama')+'</strong><span class="acStatus" data-state="'+(p?1:v.paid?2:3)+'">'+state+'</span></div>'+(packages[0]||(tier>0?'<p>'+esc(plans[tier])+'</p>':''))+(packages.length>1?'<details><summary>Paket lain</summary>'+packages.slice(1).join('')+'</details>':'')+(v.deadline&&!v.busy?'<p>Tersimpan hingga '+date11(v.deadline)+'</p>':'')+'<div class="acRow">'+actions+more+'</div>'+(eligible29(p)?'<small>Potongan '+money11(p.discount)+' hingga '+date11(p.until)+'</small>':'')+'</article>'
+ })
+ return '<h3>CV dan paket saya</h3>'+(cards.join('')||'<p>Belum ada CV tersimpan.</p>'+linkTo('editor','Buka editor →'))+'<small>Draf gratis tersimpan 7 hari, CV berbayar 3 bulan sejak penyimpanan atau pembayaran terakhir. Draf lama tambahan hanya tersedia sampai tanggal yang tertera. Setelah batas penyimpanan, draf tidak bisa dibuka lagi. Masa unduh dan kredit mengikuti ketentuan paket.</small>'
 }
 async function openPass11(id,upgrade=false){
  const p=current11().find(x=>x.id===id)
