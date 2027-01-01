@@ -49,7 +49,7 @@ async function quoteCV(){
  }catch{if(valid())$('#promoResult').textContent='Voucher gagal diverifikasi. Periksa kode atau hapus untuk membayar harga normal.'}
 }
 const Ops=(()=>{
-const menus=['Ikhtisar','Pengguna','Transaksi','Paket & harga','Template','Manajemen AI','Voucher','Laporan','Website','Aktivitas','Sistem']
+const menus=['Ikhtisar','Pelanggan','Transaksi','Paket & harga','Template','Manajemen AI','Voucher','Laporan','Website','Aktivitas','Sistem']
 let data,tab=0,page=0,rows=[],filtered=[],query='',filter='',period=10
 const money=n=>'Rp'+Number(n).toLocaleString('id-ID'),safe=v=>String(v??'').replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';')
 const date=s=>s?new Date(s).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'}):'—'
@@ -296,7 +296,7 @@ function draw(){
  let html='',table=false;rows=[]
  if(tab===7){html=stats();table=true}
  if(tab===0){html='<div id="overviewF2"></div><details><summary>Statistik tambahan</summary>' +'<h3>Seluruh periode · Versi CV tersimpan per template</h3>'+data.templatesUsed.map(t=>list(safe(titles[t.template_no-1]),t.versions)).join('')+'<h3>Seluruh periode · Aktivitas AI</h3>'+data.usage.map(u=>list(safe(u.action)+' · '+safe(u.state),u.calls+' permintaan')).join('')+'</details>'}
- if(tab===1){table=true;rows=data.users.map(u=>({email:u.email,uid:u.owner_id,kredit:u.balance,status:settings('account',u.owner_id).blocked?'Diblokir':u.review_required?'Tinjau':'Aktif',paket:data.orders.find(o=>o.owner_id===u.owner_id&&['paid','ready'].includes(o.status))?.package_code||'—',terdaftar:date(u.created_at)}))}
+ if(tab===1){table=true;rows=data.users.map(u=>({email:u.email,uid:u.owner_id,kredit:u.balance,status:settings('account',u.owner_id).blocked?'Diblokir':u.review_required?'Tinjau':'Aktif',paket:data.orders.filter(o=>o.owner_id===u.owner_id&&o.status==='ready'&&o.package_code!=='ai50-v1'&&Date.parse(o.expires_at)>Date.now()).map(o=>plans[codes.indexOf(o.package_code)]).join(' · ')||'Tidak ada paket aktif di daftar',terdaftar:date(u.created_at)}))}
  if(tab===2){html=opbtn('Perbarui transaksi','load()')+'<details id="hooks27"><summary>Sinkronisasi Midtrans · 50 terbaru</summary><p>Webhook terverifikasi, pemeriksaan terjadwal dan cek status pesanan. Cek saat masih menunggu tidak dicatat. Muat ulang hanya membaca log.</p><button type="button">Muat ulang</button><div aria-live="polite"></div></details>';table=true;rows=data.orders.map(o=>({pesanan:o.id,email:data.users.find(u=>u.owner_id===o.owner_id)?.email||'',berlaku:o.expires_at,status:o.status,rupiah:o.amount,paket:o.package_code,pengguna:o.owner_id,dibuat:date(o.created_at),lunas:date(o.paid_at),berakhir:date(o.expires_at),voucher:o.voucher}))}
  if(tab===3)html='<div id=margin27></div>'+'<p>Gratis tetap ATS Klasik bercap air. Perubahan berlaku untuk pesanan baru.</p>'+data.packages.filter(p=>p.price&&p.code!=='ai50-v1').sort((a,b)=>a.price-b.price).map(p=>form('package',p.code,'<b>'+safe(p.title)+'</b>'+field('price','Harga Rp',p.price,'number')+field('credits','Kredit AI',p.credits,'number')+field('days','Hari akses',p.access_days,'number')+field('enabled','Aktif',p.enabled,'check'))).join('')
  if(tab===4)html=data.templates.sort((a,b)=>a.id-b.id).map(t=>t.id===1?'<p>01 · ATS Klasik · Gratis</p>':form('template',t.id,'<b>'+t.id+' · '+safe(t.title)+' · '+(ats21(t.id-1)?'ATS':'Kreatif')+' · Premium</b>'+field('enabled','Aktif',t.enabled,'check')+'<label>Rekomendasi<select name="audience">'+Object.entries({fresh:'Lulusan baru',experienced:'Berpengalaman',switch:'Alih karier',all:'Semua','fresh,experienced':'Lulusan baru dan berpengalaman','fresh,switch':'Lulusan baru dan alih karier','experienced,switch':'Berpengalaman dan alih karier','fresh,experienced,switch':'Ketiga level',...(['fresh','experienced','switch','all','fresh,experienced','fresh,switch','experienced,switch','fresh,experienced,switch'].includes(t.audience.join(','))?{}:{[t.audience.join(',')]:t.audience.join(' + ')})}).map(([v,k])=>'<option value="'+safe(v)+'" '+(v===t.audience.join(',')?'selected':'')+'>'+safe(k)+'</option>').join('')+'</select></label>')).join('')
@@ -345,21 +345,64 @@ function orderCards(){
 function showTable(){
  const term=tab===2?query.trim().replace(/^cv2-/,''):query
  filtered=rows.filter(r=>(!filter||r.status===filter)&&Object.values(r).concat(tab===2?[plans[codes.indexOf(r.paket)],statusF[r.status],r.paket==='ai50-v1'?'isi ulang':'']:[]).join(' ').toLowerCase().includes(term))
+ if(tab===1)return customers()
  if(tab===2){page=Math.min(page,Math.max(0,Math.ceil(filtered.length/10)-1));return orderCards()}
  $('#opsTable').innerHTML=filtered.length?'<div style="overflow:auto"><table><thead><tr>'+(tab===1?'<th>Aksi</th>':'')+Object.keys(rows[0]).map(k=>'<th>'+safe(k)+'</th>').join('')+'</tr></thead><tbody>'+filtered.slice(page*10,page*10+10).map((r,i)=>'<tr>'+(tab===1?'<td>'+opbtn('Kelola','edit('+(page*10+i)+')')+'</td>':'')+Object.values(r).map(v=>'<td>'+safe(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+opbtn('←','page(-1)')+' '+(page+1)+' / '+Math.ceil(filtered.length/10)+' '+opbtn('→','page(1)'):'<p>Belum ada data yang sesuai.</p>'
 }
-function edit(i){
- const r=filtered[i],e=$('#opsEdit')
- e.innerHTML='<h3>'+safe(r.email||r.uid)+'</h3>'+form('credit',r.uid,field('delta','Perubahan kredit (+ atau −)','','number')+field('reason','Alasan'))+(r.uid===data.admin?'':form('account',r.uid,field('blocked','Blokir akses API CV Pro',r.status==='Diblokir','check')))
- e.scrollIntoView()
+function customers(){
+ $('#opsEdit').replaceChildren()
+ page=Math.max(0,Math.min(page,Math.ceil(filtered.length/10)-1))
+ $('#opsTable').innerHTML='<p>'+filtered.length+' pelanggan · Paket berdasarkan pesanan yang dimuat. Buka detail untuk data terbaru.</p>'+filtered.slice(page*10,page*10+10).map((r,i)=>'<article class="orderF"><header><strong>'+safe(r.email||r.uid)+'</strong><span>'+safe(r.status)+'</span></header><p>'+safe(r.kredit)+' kredit AI · Terdaftar '+safe(r.terdaftar)+'</p><p>'+safe(r.paket)+'</p>'+opbtn('Kelola pelanggan','edit('+(page*10+i)+')')+'</article>').join('')+(filtered.length>10?opbtn('←','page(-1)')+' '+(page+1)+' / '+Math.ceil(filtered.length/10)+' '+opbtn('→','page(1)'):'')
+}
+async function edit(i){
+ const r=filtered[i],root=$('#opsEdit'),e=document.createElement('div')
+ root.replaceChildren(e)
+ e.textContent='Memuat paket pelanggan…'
+ e.scrollIntoView({block:'start'})
+ try{
+  const info=await api('/manage',{op:'customerF3',d:{id:r.uid}})
+  if(!e.isConnected)return
+  const reason='<label>Alasan tindakan<input name="reason" required minlength="3" maxlength="240" placeholder="Nomor tiket atau alasan"></label>'
+  const title=safe(r.email||r.uid)
+  const parts=info.passes.map((p,j)=>{
+   const locked=r.uid===data.admin||r.status==='Tinjau'
+   const tools=locked?'':'<details><summary>Perpanjang akses</summary><form data-action="extend" data-index="'+j+'"><p>Sisa kredit paket ikut diperpanjang. Jumlah kredit tetap.</p><label>Tambahan hari<input type=number name=days min=1 max=30 required value=1></label>'+reason+'<button>Tinjau perpanjangan</button></form></details>'+
+   (p.lockedName?'<details><summary>Koreksi nama CV</summary><form data-action="correct" data-index="'+j+'"><p>Koreksi mandiri pelanggan · '+(p.used?'Sudah digunakan':'Masih tersedia')+'</p><p>Koreksi admin tidak mengubah hak pelanggan. PDF lama tetap sama.</p><label>Nama yang benar<input name=name required minlength=2 maxlength=120 value="'+safe(p.lockedName)+'"></label>'+reason+'<button>Tinjau koreksi</button></form></details>':'')
+   return '<article class="orderF"><header><strong>'+safe(p.title||'CV tanpa nama')+'</strong><span>'+safe(plans[codes.indexOf(p.code)])+'</span></header><p>Aktif hingga '+date(p.expires)+' WIB</p>'+(Number.isSafeInteger(p.remaining29)?'<p>Sisa kredit paket · '+p.remaining29+'</p>':'')+'<small>CV2-'+safe(p.id)+'</small>'+tools+'</article>'
+  })
+  e.innerHTML='<h3>'+title+'</h3><p>Saldo akun · '+safe(info.balance)+' kredit AI</p><h4>Paket aktif ('+parts.length+')</h4>'+(parts.join('')||'<p>Tidak ada paket aktif.</p>')+
+   '<details><summary>Sesuaikan kredit akun</summary>'+form('credit',r.uid,field('delta','Perubahan kredit (+ atau −)','','number')+reason)+'</details>'+
+   (r.uid===data.admin?'':'<details><summary>Akses akun</summary>'+form('account',r.uid,field('blocked','Blokir akses API CV Pro',r.status==='Diblokir','check'))+'</details>')+
+   '<h4>Pesanan terbaru</h4>'+data.orders.filter(o=>o.owner_id===r.uid).slice(0,10).map(o=>'<p>'+safe(o.package_code)+' · '+safe(statusF[o.status]||o.status)+' · '+money(o.amount)+'<br>CV2-'+safe(o.id)+'</p>').join('')+'<button id="closeF3">Tutup detail</button>'
+  e.querySelector('#closeF3').onclick=()=>{e.remove();$('#opsTable').scrollIntoView()}
+  e.querySelectorAll('form[data-action]').forEach(f=>f.onsubmit=async event=>{
+   event.preventDefault()
+   const p=info.passes[f.dataset.index],action=f.dataset.action,fields=new FormData(f),name=String(fields.get('name')||'').trim(),days=Number(fields.get('days')),reason=fields.get('reason').trim()
+   if(reason.length<3||action==='correct'&&(!name||name===p.lockedName))return noticeC5('Periksa perubahan dan alasan.')
+   const text=action==='extend'?'Perpanjang '+days+' hari hingga '+date(Date.parse(p.expires)+days*86400000)+' WIB?':'Ubah nama menjadi '+name+'? Hak koreksi mandiri pelanggan tetap sama.'
+   const button=f.querySelector('button')
+   if(button.disabled)return
+   button.disabled=true
+   if(!await confirmC5([r.email,p.title,'CV2-'+p.id,text,reason].join('\n'),'Simpan','Konfirmasi perubahan')||!e.isConnected){button.disabled=false;return}
+   try{
+    await api('/manage',{op:'supportF3',d:{id:r.uid,order:p.id,expected:p.expires,old:p.lockedName,action,days,name,reason}})
+    if(e.isConnected)await edit(i)
+    noticeC5('Perubahan tersimpan. Perbarui daftar untuk melihat aktivitas terbaru.')
+   }catch{button.disabled=false;noticeC5('Perubahan belum terkonfirmasi. Periksa kembali detail pelanggan dan riwayat aktivitas sebelum mencoba lagi.')}
+  })
+ }catch{e.textContent='Detail belum tersedia. Periksa akses dan versi layanan.'}
 }
 async function save(f){
  const op=f.dataset.op,d=Object.fromEntries(new FormData(f));d.id=f.dataset.id
  for(const x of f.querySelectorAll('[type=checkbox]'))d[x.name]=x.checked
  if(op==='ai'){for(const k of Object.keys(d))delete d[k];Object.assign(d,readRouting(f))}
  if(op==='promo'){d.id=d.code.trim().toUpperCase();delete d.code}
- if(op==='credit')d.ref=crypto.randomUUID()
- if(!confirm(op==='ai'?'Simpan pengaturan? Model aktif yang berubah akan diuji menggunakan kuota penyedia.':'Simpan perubahan '+d.id+'?'))return
+ if(op==='credit'){
+ if(!Number.isInteger(+d.delta)||!+d.delta||Math.abs(+d.delta)>10000||d.reason.trim().length<3)return noticeC5('Periksa jumlah kredit dan alasan.')
+ d.ref=crypto.randomUUID()
+ if(!await confirmC5((data.users.find(u=>u.owner_id===d.id)?.email||d.id)+' · '+d.delta+' kredit AI · '+d.reason,'Simpan','Ubah saldo akun?'))return
+ }
+ if(op!=='credit'&&!confirm(op==='ai'?'Simpan pengaturan? Model aktif yang berubah akan diuji menggunakan kuota penyedia.':'Simpan perubahan '+d.id+'?'))return
  f.querySelector('button:last-child:not([type])').disabled=true
  try{
  if(op==='ai'){
