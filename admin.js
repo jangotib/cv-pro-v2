@@ -51,11 +51,16 @@ function publish5(s){
 }
 const codes=['free-v1','express-v1','basic-v1','complete-v1','pejuang-v1']
 const off=new Set,disabledPlans=new Set
+let top6={credits:30,price:5000,access_days:30,enabled:true},texts6=[]
+function default6(i){return ['ATS Klasik dengan watermark','CV 1 bahasa','CV dan surat 1 bahasa','Untuk satu nama dan satu CV','CV dan surat 2 bahasa'][i]||'Khusus paket berbayar aktif.'}
 function catalogUpdate(c){
  if(!c)return
  off.clear();disabledPlans.clear()
  for(const p of c.packages){
- const i=codes.indexOf(p.code);if(i<1)continue
+ if(p.code==='ai50-v1'){top6=p;continue}
+ const i=codes.indexOf(p.code);if(i<0)continue
+ texts6[i]=p.description6||''
+ if(!i){credit[0]=p.welcome6||5;const gift=document.querySelector('.gift h3');if(gift)gift.textContent=credit[0]+' kredit AI gratis untuk pengguna baru';continue}
  amount[i]=p.price.toLocaleString('id-ID');credit[i]=p.credits
  rights[i]=benefits11(i,p.access_days)
  if(!p.enabled)disabledPlans.add(i)
@@ -296,7 +301,7 @@ function panelF4(){
  .gridF4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}.gridF4>div{padding:16px;border-radius:14px;background:#eff4ff;color:#40537d}.gridF4 strong{display:block;color:#143bbe;font-size:24px}.rowF4{padding:12px 0;border-bottom:1px solid #dde6ff;overflow-wrap:anywhere}.rowF4 progress{display:block;width:100%;height:12px;accent-color:#1947cf;margin:6px 0}#monitorF4{overflow-wrap:anywhere}#monitorF4 p{font-size:14px;margin:16px 0}#monitorF4 h3{margin-top:24px}</style>
  <div id="navF4"><button>Monitoring</button><button>Pengaturan AI</button><button>Riwayat</button></div><div id="monitorF4"></div><div id="settingsF4">${aiPanel()}</div>`
 }
-function featureNamesF4(r){return {career26:"Konsultan Karier AI",english_assessment:"Tes Bahasa Inggris",...(r.rules.proof_cv?{proof_cv:'Cek CV · Ejaan & Bahasa',proof_letter:'Cek Surat Lamaran · Ejaan & Bahasa',proof_email:'Cek Email · Ejaan & Bahasa'}:{}),ats:'Ulasan ATS',match:'Kecocokan lowongan',letter:'Surat lamaran',email:'Email lamaran',sections:'Impor CV · judul dan isi (Gemini)',bullet:'Butir pengalaman',summary:'Profil singkat',result:'Pencapaian',skill:'Keahlian',translate:'Terjemahan',rewrite:'Penyuntingan'}}
+function featureNamesF4(r){return {career26:"Konsultan Karier AI",english_assessment:"Tes Bahasa Inggris",...(r.rules.proof_cv?{proof_cv:'Cek CV · Ejaan & Bahasa',proof_letter:'Cek Surat Lamaran · Ejaan & Bahasa',proof_email:'Cek Email · Ejaan & Bahasa'}:{}),ats:'Ulasan ATS',match:'Kecocokan lowongan',letter:'Surat lamaran',email:'Email lamaran',sections:'Impor CV · judul dan isi (Gemini)',bullet:'Butir pengalaman',summary:'Ringkasan dan penyesuaian profil',result:'Pencapaian',skill:'Keahlian',translate:'Terjemahan',rewrite:'Penyuntingan'}}
 function aiPanel(){
  const r=data.routing
  if(!r)return '<p>Perbarui Worker ke 007.</p>'
@@ -370,7 +375,7 @@ function hub(r,features,daily){
  const n=new Set(candidates.map(m=>m.provider)).size
  return '<p style="color:'+(n<2?'#924400':'#16644b')+'">'+(n===0?'Tidak ada rute aktif':n===1?'Tanpa cadangan lintas penyedia':n+' penyedia terkonfigurasi')+' · periksa batas harian</p>'
  }
- const prices='<div class="aBox"><h4>Tarif kredit AI</h4><p>1–250 kredit per hasil valid. Admin unlimited tetap 0. Terjemahan CV dihitung sekali per proses. Tarif pemeriksaan berlaku untuk Indonesia dan Inggris. Atur model masing-masing di Urutan per fitur.</p>'+Object.entries(r.prices||{}).map(([k,n])=>'<label>'+safe(({resume:'Ekstraksi lengkap PDF, DOCX atau gambar',cv18:'Terjemahan CV',translate:'Terjemahan surat dan email',sections:'Kenali judul bagian'}[k]||features[k]||k))+'<input type="number" required min="1" max="250" step="1" name="price_'+safe(k)+'" value="'+Number(n)+'"></label>').join('')+'</div>'
+ const prices='<div class="aBox"><h4>Tarif kredit AI</h4><p>1–250 kredit per hasil valid. Admin unlimited tetap 0. Terjemahan CV dihitung sekali per proses. Tarif pemeriksaan berlaku untuk Indonesia dan Inggris. Atur model masing-masing di Urutan per fitur.</p>'+Object.entries(r.prices||{}).map(([k,n])=>'<label>'+safe(({resume:'Ekstraksi lengkap PDF, DOCX atau gambar',cv18:'Terjemahan CV',letter18:'Terjemahan surat lamaran',translate:'Terjemahan email dan teks lain',sections:'Kenali judul bagian'}[k]||features[k]||k))+'<input type="number" required min="1" max="250" step="1" name="price_'+safe(k)+'" value="'+Number(n)+'"></label>').join('')+'</div>'
  const rules=Object.entries(features).map(([k,v])=>tips(v,['free','paid'].map(t=>'<label>'+(t==='free'?'Paket gratis':'Paket aktif')+'<input type="hidden" name="'+k+t+'" value="'+safe(r.rules[k][t])+'"></label><div id="seq'+k+t+'"></div>'+readiness(k,t)).join('')+field(k+'prompt','Petunjuk tambahan untuk fitur ini',r.rules[k].prompt,'area'))).join('')
  return css+form('ai','main',prices+general+cards+'<div class="aBox"><h4>Urutan per fitur</h4><p>Pilihan teratas dicoba dahulu. Maksimal tiga model. Pengguna menyetujui tujuan pengiriman terlebih dahulu. Kosongkan untuk menonaktifkan.</p><p><b>Ekstraksi isi CV</b> membutuhkan ENABLE_RESUME_AI=yes di Worker dan model Gemini Flash dengan dukungan PDF serta JSON Schema. Tambahkan ke urutan Impor CV untuk setiap paket yang diizinkan. Hanya Gemini pertama yang memenuhi syarat menerima sumber setelah persetujuan. Gemma dan Groq tetap dapat dipakai untuk judul saja. Periksa ketentuan privasi akun Google sebelum mengaktifkan.</p>'+rules+tips('Petunjuk umum',field('prompt','Gaya penulisan untuk semua fitur teks',settings('ai').prompt||'','area'))+'</div><p>Tombol di bawah menyimpan semua pengaturan. Perubahan model aktif diuji dengan teks fiktif dan memakai kuota penyedia.</p>')+'<h4>200 percobaan terakhir</h4>'
 }
@@ -550,7 +555,11 @@ function draw(){
  if(tab===0){html='<div id="overviewF2"></div><details><summary>Statistik tambahan</summary>' +'<h3>Seluruh periode · Versi CV tersimpan per template</h3>'+data.templatesUsed.map(t=>list(safe(titles[t.template_no-1]),t.versions)).join('')+'<h3>Seluruh periode · Aktivitas AI</h3>'+data.usage.map(u=>list(safe(u.action)+' · '+safe(u.state),u.calls+' permintaan')).join('')+'</details>'}
  if(tab===1){table=true;rows=data.users.map(u=>({email:u.email,uid:u.owner_id,kredit:u.balance,status:settings('account',u.owner_id).blocked?'Diblokir':u.review_required?'Tinjau':'Aktif',paket:data.orders.filter(o=>o.owner_id===u.owner_id&&o.status==='ready'&&o.package_code!=='ai50-v1'&&Date.parse(o.expires_at)>Date.now()).map(o=>plans[codes.indexOf(o.package_code)]).join(' · ')||'Tidak ada paket aktif di daftar',terdaftar:date(u.created_at)}))}
  if(tab===2){html=opbtn('Perbarui transaksi','load()')+'<details id="hooks27"><summary>Sinkronisasi Midtrans · 50 terbaru</summary><p>Webhook terverifikasi, pemeriksaan terjadwal dan cek status pesanan. Cek saat masih menunggu tidak dicatat. Muat ulang hanya membaca log.</p><button type="button">Muat ulang</button><div aria-live="polite"></div></details>';table=true;rows=data.orders.map(o=>({pesanan:o.id,email:data.users.find(u=>u.owner_id===o.owner_id)?.email||'',berlaku:o.expires_at,status:o.status,rupiah:o.amount,paket:o.package_code,pengguna:o.owner_id,dibuat:date(o.created_at),lunas:date(o.paid_at),berakhir:date(o.expires_at),voucher:o.voucher}))}
- if(tab===3)html='<div id=margin27></div>'+'<p>Gratis tetap ATS Klasik bercap air. Perubahan berlaku untuk pesanan baru.</p>'+data.packages.filter(p=>p.price&&p.code!=='ai50-v1').sort((a,b)=>a.price-b.price).map(p=>form('package',p.code,'<b>'+safe(p.title)+'</b>'+field('price','Harga Rp',p.price,'number')+field('credits','Kredit AI',p.credits,'number')+field('days','Hari akses',p.access_days,'number')+field('enabled','Aktif',p.enabled,'check'))).join('')
+ if(tab===3)html=`<style>.ops form[data-op=package]{display:block;min-width:0}.edit6{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:14px;margin:14px 0}.ops .edit6 input:not([type=checkbox]){width:100%;min-width:0}.ops form[data-op=package] textarea{min-height:80px;width:100%;resize:vertical}.view6{padding:14px;background:#eff4ff;border-radius:12px;margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere;color:#163fa4}</style><div id="margin27"></div><p>Ubah keterangan yang dibaca pelanggan. Kosongkan untuk memakai teks bawaan. Harga dan kredit mengikuti kolom masing-masing.</p>`+
+ data.packages.filter(p=>[...codes,'ai50-v1'].includes(p.code)).sort((a,b)=>[...codes,'ai50-v1'].indexOf(a.code)-[...codes,'ai50-v1'].indexOf(b.code)).map(p=>{
+ const free=p.code==='free-v1',top=p.code==='ai50-v1'
+ return form('package',p.code,'<b>'+safe(top?'Isi ulang AI':p.title)+'</b><div class="edit6">'+(free?'':field('price','Harga Rp',p.price,'number'))+field('credits',free?'Kredit sambutan':'Kredit AI',free?p.welcome6:p.credits,'number')+(free?'':field('days',top?'Masa kredit (hari)':'Hari akses',p.access_days,'number')+field('enabled','Aktif',p.enabled,'check'))+'</div><label>Keterangan paket<textarea name="description6" maxlength="500" placeholder="Tulis manfaat paket untuk pelanggan">'+safe(p.description6||'')+'</textarea></label><small>Pratinjau keterangan</small><div class="view6"></div>')
+ }).join('')
  if(tab===4)html=data.templates.sort((a,b)=>a.id-b.id).map(t=>t.id===1?'<p>01 · ATS Klasik · Gratis</p>':form('template',t.id,'<b>'+t.id+' · '+safe(t.title)+' · '+(ats21(t.id-1)?'ATS':'Kreatif')+' · Premium</b>'+field('enabled','Aktif',t.enabled,'check')+'<label>Rekomendasi<select name="audience">'+Object.entries({fresh:'Lulusan baru',experienced:'Berpengalaman',switch:'Alih karier',all:'Semua','fresh,experienced':'Lulusan baru dan berpengalaman','fresh,switch':'Lulusan baru dan alih karier','experienced,switch':'Berpengalaman dan alih karier','fresh,experienced,switch':'Ketiga level',...(['fresh','experienced','switch','all','fresh,experienced','fresh,switch','experienced,switch','fresh,experienced,switch'].includes(t.audience.join(','))?{}:{[t.audience.join(',')]:t.audience.join(' + ')})}).map(([v,k])=>'<option value="'+safe(v)+'" '+(v===t.audience.join(',')?'selected':'')+'>'+safe(k)+'</option>').join('')+'</select></label>')).join('')
  if(tab===5){html=panelF4();table=true;rows=(data.report?.history||[]).map(x=>({waktu:date(x.started),status:x.status,penyedia:x.provider,model:x.model,fitur:x.feature,paket:x.tier,ms:x.ms,masuk:x.input_tokens,keluar:x.output_tokens,estimasi_Rp:x.estimate_idr??'Tidak diketahui'}))}
  if(tab===6){html='<p>Potongan tetap dalam rupiah. Kuota terpakai saat pesanan dibuat, termasuk pesanan tertunda. Isi kuota 0 untuk menutup promo. Minimum akhir Rp1.000.</p>'+form('promo','',field('code','Kode baru atau yang akan diubah')+field('discount','Diskon Rp','','number')+field('quota','Kuota total','','number')+field('until','Berlaku sampai (WIB)','','date'));rows=data.settings.filter(x=>x.kind==='promo').map(x=>({kode:x.k,...x.v}));table=true}
@@ -611,6 +620,13 @@ function bindSiteF5(el){
  if(tab===8)bindSiteF5(el)
  if(tab===7)bind28(el)
  if(tab===0) overviewF2(el.querySelector('#overviewF2'),data)
+ if(tab===3)for(const f of el.querySelectorAll('form[data-op=package]')){
+ const c=f.elements
+ for(const [k,min,max] of [['credits',1,10000],['days',1,365],['price',1000,10000000]])if(c[k])Object.assign(c[k],{required:true,min,max})
+ f.oninput=()=>{const i=codes.indexOf(f.dataset.id)
+ f.querySelector('.view6').textContent=(c.description6.value.trim()||default6(i))+'\n'+(c.price?'Rp'+Number(c.price.value).toLocaleString('id-ID')+' · ':'Gratis · ')+c.credits.value+' kredit AI · '+(c.days?.value||7)+' hari'}
+ f.oninput()
+ }
  if(tab===3)margin27(el.querySelector('#margin27'),data.packages)
  if(tab===5&&aiForm()){
   sequences()
@@ -733,7 +749,7 @@ return {tryModel,pickModel,key,put,remove,find,catalog,move,load,save,edit,csv,g
 function estimate27(p,rate,fixed,unit,ops,discount){
  const net=Math.max(0,p.price-discount)
  const base=ops+(net?fixed+net*rate/100:0)
- const credits=p.code==='free-v1'?3:p.credits
+ const credits=p.code==='free-v1'?credit[0]:p.credits
  return [25,50,75,100].map(use=>{
   const ai=unit*credits*use/100
   const profit=net-base-ai
@@ -745,7 +761,7 @@ function margin27(root,packages){
  const rp=n=>Math.round(n).toLocaleString('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0})
  root.innerHTML='<details style="background:#f3f7ff;padding:16px;border-radius:14px;margin:16px 0"><summary style="cursor:pointer;color:#153db3;font-weight:bold">Simulasi margin per transaksi</summary><p>Gunakan biaya aktual Anda. Simulasi ini tidak mengubah harga jual. Isikan 0 bila biaya tidak berlaku.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px">'+
  ['Biaya pembayaran (%)','Biaya tetap pembayaran (Rp)','Biaya AI per kredit (Rp)','Biaya operasional (Rp)','Potongan harga (Rp)'].map((s,i)=>'<label>'+s+'<input type="number" inputmode="decimal" min="0" max="'+(i?1e9:100)+'" step="any" required '+(i===4?'value="0"':'placeholder="Masukkan biaya"')+'></label>').join('')+
- '</div><p>Diskon diterapkan pada tiap paket berbayar untuk simulasi saja. Isi ulang dan Gratis tidak mendapat diskon. Gratis memakai 3 kredit sambutan per akun. Biaya pembayaran berlaku jika ada tagihan.</p><div aria-live="polite"></div></details>'
+ '</div><p>Diskon diterapkan pada tiap paket berbayar untuk simulasi saja. Isi ulang dan Gratis tidak mendapat diskon. Gratis memakai '+credit[0]+' kredit sambutan per akun. Biaya pembayaran berlaku jika ada tagihan.</p><div aria-live="polite"></div></details>'
  const output=root.querySelector('[aria-live]')
  function update(){
   const inputs=[...root.querySelectorAll('input')]
@@ -758,7 +774,7 @@ function margin27(root,packages){
    const card=document.createElement('article')
    card.style='background:white;margin:12px 0;padding:12px;border-radius:10px'
    const title=document.createElement('strong')
-   title.textContent=p.title+' · '+rp(results[0].net)+' · '+(free?3:p.credits)+' kredit'+(p.enabled===false?' · Nonaktif':'')
+   title.textContent=p.title+' · '+rp(results[0].net)+' · '+(free?credit[0]:p.credits)+' kredit'+(p.enabled===false?' · Nonaktif':'')
    card.append(title)
    const grid=document.createElement('div')
    grid.style='display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr));gap:10px;margin-top:10px;overflow-wrap:anywhere'

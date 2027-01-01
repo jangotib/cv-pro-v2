@@ -259,13 +259,15 @@ async function topup14(){
  await loadPasses11()
  if(passError)return noticeC5('Status paket belum terbaca. Silakan coba lagi.')
  if(!current11().length)return show('Isi ulang kredit AI',note('Isi ulang tersedia selama paket berbayar Anda aktif.')+btn('Pilih paket',"d.close();go('paket')"))
- show('Isi ulang 50 kredit AI',note('Rp5.000 · Berlaku 30 hari sejak pembelian, termasuk setelah paket berakhir. Masa aktif paket tidak berubah. Simulasi QRIS.')+linkTo('syarat','Ketentuan')+'<label class=tick><input type=checkbox id=agree14>Saya menyetujui ketentuan uji.</label>'+btn('Buat QRIS · Rp5.000','buy14(this)')+'<div id=pay14></div>')
+ if(!top6.enabled)return noticeC5('Isi ulang sedang tidak tersedia.')
+ const rupiah='Rp'+top6.price.toLocaleString('id-ID')
+ show('Isi ulang '+top6.credits+' kredit AI',note(rupiah+' · Berlaku '+top6.access_days+' hari sejak pembelian, termasuk setelah paket berakhir. Masa aktif paket tidak berubah. Simulasi QRIS.')+linkTo('syarat','Ketentuan')+'<label class=tick><input type=checkbox id=agree14>Saya menyetujui ketentuan uji.</label>'+btn('Buat QRIS · '+rupiah,'buy14(this)')+'<div id=pay14></div>')
 }
 async function buy14(b){
  if(paying||!$('#agree14').checked)return noticeC5('Setujui ketentuan dan tunggu proses sebelumnya selesai.')
  const area=$('#pay14');paying=true;b.disabled=true
  try{
- const id=crypto.randomUUID(),r=await api('/checkout',{id,code:'ai50-v1',terms:'sandbox-1',amount:5000})
+ const id=crypto.randomUUID(),r=await api('/checkout',{id,code:'ai50-v1',credits:top6.credits,days:top6.access_days,terms:'sandbox-1',amount:top6.price})
  area.innerHTML=note('CV2-'+esc(r.id||id)+' · '+esc(r.issue||'QRIS Sandbox'))+btn('Periksa status',"d.close();checkPayment('"+(r.id||id)+"')")
  if(r.qr)area.prepend(qrImage(r.qr))
  if(['#tes','#gaji'].includes(location.hash)&&area.isConnected)watchEnglishPayment(area,r.id||id)
