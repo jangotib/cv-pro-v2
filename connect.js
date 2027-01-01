@@ -121,7 +121,7 @@ function account(){
  return '<div class="acGrid"><section class="acWide acRow"><div><h3 id="profile5b">Profil saya</h3><div id="email5b"></div></div>'+btn('Keluar','logout()','')+'</section>'+
  '<section class=acWide><h3>Total kredit AI akun</h3><div class="acRow"><strong id="balance" aria-live="polite">'+esc(balanceLabel())+'</strong>'+btn('Isi ulang','topup14()','')+'</div><small>Kredit dapat digunakan untuk semua CV. Kredit yang paling cepat kedaluwarsa dipakai lebih dulu. Isi ulang dan bonus dihitung terpisah dari paket.</small></section>'+
  '<section class="acWide" id="currentPasses"><span id="drafts5b"></span>'+passList11()+'</section>'+
- '<section class="acWide acRow"><h3>Riwayat transaksi</h3>'+linkTo('riwayat','Lihat pesanan →')+'</section></div>'
+ '<section class="acWide acRow"><h3>Riwayat transaksi</h3>'+linkTo('riwayat','Lihat pesanan →')+'</section><section class="acWide"><details><summary>Pengaturan akun</summary><p>Hapus semua CV dan tutup akun CV Pro secara permanen.</p>'+btn('Hapus akun CV Pro','eraseDialogG6(null)','')+'</details></section></div>'
 }
 async function readDraft(i){if(await confirmC5('Ganti isi editor dengan draf tersimpan?'))run(async()=>{
  const v=await api('/cvs/'+drafts[i].id)
@@ -206,7 +206,7 @@ function passList11(){
   const actions=p?btn('Buka CV',"openPass11('"+p.id+"')"):btn('Buka CV','readDraft('+i+')')
   const more=v.busy?linkTo('riwayat','Cek pesanan'):p?(eligible29(p)?btn('Upgrade paket',"openPass11('"+p.id+"',true)",''):''):btn(v.paid?'Beli ulang':'Pilih paket',"reopen29('"+v.id+"',"+(tier>0?tier:1)+",'"+(v.pdf==='en'?'en':v.pdf==='id'?'id':'')+"')",'')
   const packages=list.map(x=>'<p>'+esc(plans[codes.indexOf(x.code)])+' · '+(codes.indexOf(x.code)>2?'Dua bahasa':x.pdf29==='en'?'Inggris':'Indonesia')+'<br>Unduh hingga '+date11(x.expires)+'</p>'+(Number.isSafeInteger(x.remaining29)?'<div class="creditD2">Sisa kredit AI paket <b>'+x.remaining29.toLocaleString('id-ID')+'</b></div>':''))
-  return '<article><div class="acRow"><strong>'+esc(p?.title||v.title||'CV tanpa nama')+'</strong><span class="acStatus" data-state="'+(p?1:v.paid?2:3)+'">'+state+'</span></div>'+(packages[0]||(tier>0?'<p>'+esc(plans[tier])+'</p>':''))+(packages.length>1?'<details><summary>Paket lain</summary>'+packages.slice(1).join('')+'</details>':'')+(v.deadline&&!v.busy?'<p>Tersimpan hingga '+date11(v.deadline)+'</p>':'')+'<div class="acRow">'+actions+more+'</div>'+(eligible29(p)?'<small>Potongan '+money11(p.discount)+' hingga '+date11(p.until)+'</small>':'')+'</article>'
+  return '<article><div class="acRow"><strong>'+esc(p?.title||v.title||'CV tanpa nama')+'</strong><span class="acStatus" data-state="'+(p?1:v.paid?2:3)+'">'+state+'</span></div>'+(packages[0]||(tier>0?'<p>'+esc(plans[tier])+'</p>':''))+(packages.length>1?'<details><summary>Paket lain</summary>'+packages.slice(1).join('')+'</details>':'')+(v.deadline&&!v.busy?'<p>Tersimpan hingga '+date11(v.deadline)+'</p>':'')+'<div class="acRow">'+actions+more+'<details><summary aria-label="Opsi CV" style="cursor:pointer;padding:12px">•••</summary>'+btn('Hapus CV',"eraseDialogG6('"+v.id+"')",'')+'</details></div>'+(eligible29(p)?'<small>Potongan '+money11(p.discount)+' hingga '+date11(p.until)+'</small>':'')+'</article>'
  })
  return '<h3>CV dan paket saya</h3>'+(cards.join('')||'<p>Belum ada CV tersimpan.</p>'+linkTo('editor','Buka editor →'))+'<small>Draf gratis tersimpan 7 hari, CV berbayar 3 bulan sejak penyimpanan atau pembayaran terakhir. Draf lama tambahan hanya tersedia sampai tanggal yang tertera. Setelah batas penyimpanan, draf tidak bisa dibuka lagi. Masa unduh dan kredit mengikuti ketentuan paket.</small>'
 }
@@ -345,4 +345,36 @@ function feature29(test,q){
 }
 function short29(q){
  return note('Anda perlu '+(q.cost-q.balance)+' kredit lagi.')+btn('Isi ulang kredit AI','topup14()')
+}
+
+async function eraseDialogG6(cv){
+ const all=cv===null, item=drafts.find(x=>x.id===cv)
+ if(!all&&!item)return
+ const label=all?'Hapus akun':'Hapus CV', phrase=label.toUpperCase()
+ const warning=all?'Semua CV, akses paket, hasil tes tersimpan dan seluruh saldo kredit akan hilang. Akun Google Anda tetap ada.':'Isi CV, foto, surat dan email yang tersimpan di CV ini akan dihapus. Hak unduh dan sisa kredit paket CV ini hangus. Saldo isi ulang bersama dan paket CV lain tetap ada.'
+ if(item?.busy)return show(label,note('Tunggu hingga pesanan selesai.')+linkTo('riwayat','Lihat pesanan'))
+ const user=(await client.getSession()).data.session?.user
+ if(!user)return
+ show(label+' secara permanen?', '<p><strong>'+esc(all?user.email:item.title||'CV tanpa nama')+'</strong></p><p>'+warning+'</p><p>Riwayat transaksi tetap disimpan. Tindakan ini tidak dapat dibatalkan.</p><label>Ketik <strong>'+phrase+'</strong> untuk melanjutkan<input id="confirmG6" autocomplete="off" spellcheck="false"></label><p role="status" id="resultG6"></p><div class="row"><button class="btn" id="backG6">Batal</button><button class="btn" style="color:white;background:#ac2036" disabled id="goG6">'+label+'</button></div>')
+ const field=$('#confirmG6'), go=$('#goG6'), back=$('#backG6'), result=$('#resultG6')
+ back.onclick=()=>d.close()
+ field.oninput=()=>go.disabled=field.value!==phrase
+ go.onclick=async()=>{
+  if(go.disabled||field.value!==phrase)return
+  field.disabled=go.disabled=back.disabled=true
+  const wait=e=>e.preventDefault()
+  d.addEventListener('cancel',wait)
+  result.textContent='Memproses penghapusan…'
+  try{
+   const r=await api('/erase-g6',{user:user.id,cv,confirm:phrase})
+   if(!r?.ok)throw Error()
+   if(all){await logout().catch(()=>{});return}
+   if(active?.cv_id===cv||pending?.cv_id===cv||JSON.parse(sessionStorage.getItem('cvpro:023:tab')||'null')?.ref?.cv_id===cv)draft23.clear()
+   sessionStorage.removeItem('cv-return')
+   location.reload()
+  }catch(e){
+   result.textContent=e.message==='409'?'Tunggu hingga transaksi atau proses AI selesai.':e.message==='403'?'Penghapusan akun ini dibatasi. Hubungi admin.':'Status penghapusan belum dapat dipastikan. Muat ulang halaman untuk memeriksa akun.'
+   back.disabled=false
+  }finally{d.removeEventListener('cancel',wait)}
+ }
 }
