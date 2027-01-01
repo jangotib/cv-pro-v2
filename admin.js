@@ -122,6 +122,71 @@ function stats(){
  const max=Math.max(1,...rows.map(x=>x.rupiah))
  return filters28()+'<div class="opsCards">'+[['Pendaftar',data.users.filter(u=>range28(u.created_at)).length],['Pesanan',orders.length],['Menunggu',orders.filter(o=>o.status==='pending').length],['Lunas · diproses',paid.filter(o=>o.status==='paid').length],['Siap',paid.filter(o=>o.status==='ready').length],['Nilai lunas',money(paid.reduce((s,x)=>s+x.amount,0))]].map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</div><h3>Nilai pesanan lunas</h3>'+opbtn('Harian','period(10)')+opbtn('Bulanan','period(7)')+(rows.length?rows.slice(0,10).reverse().map(r=>'<div class="opsBar" title="'+r.lunas+' lunas dari '+r.pesanan+' pesanan">'+r.periode+'<meter value="'+r.rupiah+'" max="'+max+'"></meter>'+money(r.rupiah)+'</div>').join(''):'<p>Belum ada transaksi.</p>')+summary28(orders,paid.reduce((s,x)=>s+Number(x.amount),0))
 }
+function simulateF4(root,history,names){
+ const key=x=>JSON.stringify([x.provider,x.model])
+ const models=[...new Map(history.map(x=>[key(x),x])).values()]
+ const storage='cvpro.simF4b:'+location.pathname
+ let saved={}
+ try{saved=JSON.parse(localStorage.getItem(storage))||{}}catch{}
+ const configured=data.routing?.models||[]
+ const number=v=>typeof v==='number'?v:/^\d+([.,]\d+)?$/.test(String(v).trim())?Number(String(v).trim().replace(',','.')):NaN
+ const valid=v=>Number.isFinite(number(v))&&number(v)>0&&number(v)<=1e12
+ const fmt=v=>v.toLocaleString('id-ID',{maximumFractionDigits:4})
+ const rp=v=>v>0&&v<0.0001?'Di bawah Rp0,0001':'Rp'+fmt(v)
+ const input=(id,title,v)=>'<label>'+title+'<input id="'+id+'" inputmode="decimal" placeholder="Belum diisi" value="'+(valid(v)?number(v):'')+'"></label>'
+ root.insertAdjacentHTML('beforeend',`<style>#simF4{margin:20px 0;padding:16px;border:1px solid #ccdcff;border-radius:16px}#simF4 summary{color:#153db4;cursor:pointer;font-weight:700}#simF4 .rowF4{margin-bottom:12px}#simF4 input,#simF4 select{width:100%;min-width:0}#simF4 [aria-invalid=true]{border-color:#c43341}#simF4 button{background:#173fc7;color:white;border-radius:10px;padding:10px 14px;border:0;margin:6px 0}</style>
+ <details id="simF4"><summary>Simulasi biaya API berbayar</summary>
+ <p>Gunakan jumlah token yang tercatat untuk memperkirakan biaya jika Anda beralih ke API berbayar. Simulasi ini tidak mengaktifkan pembayaran atau memotong kredit.</p>
+ <div id="costF4" aria-live="polite"></div>
+ <h3>Tarif per 1 juta token</h3>
+ <p>Salin harga Input dan Output dari halaman harga resmi penyedia. Untuk dolar, isi kurs rupiah tanpa pemisah ribuan. Contoh penulisan kurs 16000 dan tarif 0,15.</p>
+ ${input('fxF4','Kurs rupiah per US$1',saved.fx)}
+ ${models.map((x,i)=>{
+  const m=configured.find(y=>key(y)===key(x)&&valid(y.ri)&&valid(y.ro))
+  const row=saved.rates?.[key(x)]||m||{}
+  return '<div class="rowF4"><b>'+safe([x.provider,x.model].join(' / '))+'</b><p>'+(row===m?'Tarif awal dari Pengaturan AI.':row.unit?'Tarif tersimpan di perangkat ini.':'Masukkan tarif resmi model ini.')+'</p><div class="gridF4"><label>Mata uang<select id="unitF'+i+'"><option>IDR</option><option '+(row.unit==='USD'?'selected':'')+'>USD</option></select></label>'+input('inF'+i,'Masuk (Input)',row.ri)+input('outF'+i,'Keluar (Output)',row.ro)+'</div></div>'
+ }).join('')}
+ <button type="button" id="saveF4">Simpan simulasi di perangkat ini</button><p id="noticeF4" role="status"></p>
+ <div id="breakF4"></div>
+ <p>Hanya token masuk dan keluar yang tercatat. Diskon, tarif khusus, pajak dan biaya tambahan belum dihitung. Panggilan cadangan dihitung jika tercatat. Satu panggilan belum tentu sama dengan satu penggunaan fitur.</p></details>`)
+ const get=id=>root.querySelector('#'+id)
+ function calculate(calls,save=false){
+  const rates={...saved.rates},fx=get('fxF4').value
+  let bad=false
+  get('simF4').querySelectorAll('input').forEach(e=>{
+   const invalid=e.value!==''&&!valid(e.value)
+   e.setAttribute('aria-invalid',String(invalid))
+   bad||=invalid
+  })
+  models.forEach((x,i)=>{
+   rates[key(x)]={unit:get('unitF'+i).value,ri:get('inF'+i).value,ro:get('outF'+i).value}
+  })
+  get('noticeF4').textContent=bad?'Isi angka positif tanpa pemisah ribuan atau kosongkan kolom.':''
+  if(save&&!bad){
+   try{localStorage.setItem(storage,JSON.stringify({fx,rates}));get('noticeF4').textContent='Tersimpan di browser ini. Pengaturan AI tetap sama.'}
+   catch{get('noticeF4').textContent='Browser tidak mengizinkan penyimpanan.'}
+  }
+  let total=0,count=0,missing=0,exchange=0
+  const groups=new Map()
+  for(const x of calls){
+   const a=number(x.input_tokens),b=number(x.output_tokens),r=rates[key(x)]
+   if(x.status==='started'||![a,b].every(n=>Number.isSafeInteger(n)&&n>=0)||a+b===0){missing++;continue}
+   if(!valid(r.ri)||!valid(r.ro))continue
+   if(r.unit==='USD'&&!valid(fx)){exchange++;continue}
+   const amount=(a*number(r.ri)+b*number(r.ro))*(r.unit==='USD'?number(fx):1)/1e6
+   total+=amount;count++
+   const title=Object.hasOwn(names,x.feature)?names[x.feature]:x.feature||'Lainnya'
+   const g=groups.get(title)||{n:0,sum:0}
+   g.n++;g.sum+=amount;groups.set(title,g)
+  }
+  get('costF4').innerHTML='<div class="gridF4"><div>Estimasi sesuai periode<strong>'+(count?rp(total):'Belum dihitung')+'</strong>'+count+' dari '+calls.length+' panggilan</div></div><p>'+(missing?missing+' belum selesai atau token tidak lengkap. ':'')+(exchange?exchange+' perlu kurs. ':'')+(calls.length-count-missing-exchange? (calls.length-count-missing-exchange)+' perlu tarif lengkap.':'')+'</p>'
+  get('breakF4').innerHTML=count?'<h3>Estimasi per fitur</h3>'+[...groups].sort((a,b)=>b[1].sum-a[1].sum).map(([title,g])=>'<div class="rowF4"><b>'+safe(title)+' · '+rp(g.sum)+'</b><br>'+g.n+' panggilan · Rata-rata '+rp(g.sum/g.n)+'</div>').join(''):''
+ }
+ let current=history
+ get('simF4').oninput=()=>calculate(current)
+ get('saveF4').onclick=()=>calculate(current,true)
+ return calls=>{current=calls;calculate(calls)}
+}
 function monitoringF4(el){
  const root=el.querySelector('#monitorF4')
  const history=data.report?.history
@@ -139,10 +204,13 @@ function monitoringF4(el){
  root.innerHTML=`<div class="gridF4"><label>Periode pemantauan<select id="periodF4"><option value="0">Semua data terbaru</option><option value="1">Hari ini</option><option value="7">7 hari terakhir</option><option value="30">30 hari terakhir</option></select></label>
  <label>Kelompokkan menurut<select id="groupF4"><option value="feature">Fitur</option><option value="provider">Penyedia</option><option value="model">Model</option></select></label></div>
  <p>Filter hanya berlaku di Monitoring. Maksimal 200 panggilan terbaru (WIB). Satu permintaan bisa memanggil beberapa model.</p><div id="statsF4"></div>`
+ const simulate=simulateF4(root,history,names)
+ root.querySelector('#statsF4').before(root.querySelector('#simF4'))
  const period=root.querySelector('#periodF4'),group=root.querySelector('#groupF4')
  function render(){
   const now=Date.now(),start=day28(now-(Number(period.value)-1)*86400000)
   const calls=history.filter(x=>!+period.value||day28(x.started)>=start&&day28(x.started)<=day28(now))
+  simulate(calls)
   const out=root.querySelector('#statsF4')
   if(!calls.length){out.textContent='Tidak ada panggilan dalam periode ini.';return}
   const done=calls.filter(x=>x.status!=='started'),failed=done.filter(x=>x.status!=='ok')
@@ -161,7 +229,7 @@ function monitoringF4(el){
    groups.get(key).push(x)
   }
   const card=(a,b)=>'<div>'+a+'<strong>'+b+'</strong></div>'
-  out.innerHTML='<div class="gridF4">'+card('Panggilan',calls.length)+card('Berhasil dari yang selesai',rate(done))+card('Rata-rata respons',times.length?fmt(times.reduce((s,x)=>s+Number(x.ms),0)/times.length/1000)+' dtk':'—')+card('Estimasi biaya',total(calls,'estimate_idr'))+card('Token masuk',total(calls,'input_tokens'))+card('Token keluar',total(calls,'output_tokens'))+'</div>'+
+  out.innerHTML='<div class="gridF4">'+card('Panggilan',calls.length)+card('Berhasil dari yang selesai',rate(done))+card('Rata-rata respons',times.length?fmt(times.reduce((s,x)=>s+Number(x.ms),0)/times.length/1000)+' dtk':'—')+card('Estimasi dari riwayat',total(calls,'estimate_idr'))+card('Token masuk',total(calls,'input_tokens'))+card('Token keluar',total(calls,'output_tokens'))+'</div>'+
   '<p>'+failed.length+' gagal · '+(calls.length-done.length)+' belum selesai. Rata-rata memakai '+times.length+' catatan waktu. * Data sebagian. — Data tidak tersedia.</p><h3>Rincian pemakaian</h3>'+
   [...groups].sort((a,b)=>b[1].length-a[1].length).map(([key,a])=>{
    const finished=a.filter(x=>x.status!=='started')
