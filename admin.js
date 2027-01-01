@@ -1,3 +1,54 @@
+let siteFull5={},defaultsFull5,clockFull5
+function gate5(){
+ const s=siteFull5
+ const closed=s.maintenance==='1'&&location.hash!=='#admin'
+ document.body.classList.toggle('maintenance5',closed)
+ const now=Date.now()
+ const bar=document.getElementById('noticeFull5')
+ if(bar)bar.hidden=!(s.announce==='1'&&s.message&&(!s.startAt||Date.parse(s.startAt+':00+07:00')<=now)&&(!s.endAt||Date.parse(s.endAt+':00+07:00')>now))
+}
+window.addEventListener('hashchange',gate5)
+function publish5(s){
+ siteFull5=s
+ const q=x=>document.querySelector(x),title=q('#mulai h1'),desc=q('#mulai .copy p'),pic=q('#mulai .portrait'),faq=q('#faq'),logo=q('a.logo'),foot=q('footer')
+ if(!defaultsFull5){
+  defaultsFull5=[title.innerHTML,desc.textContent,pic.src,faq.innerHTML,logo.innerHTML,foot.innerHTML]
+  document.body.insertAdjacentHTML('afterbegin',`<style>#noticeFull5{text-align:center;background:#153cba;color:white;padding:12px;overflow-wrap:anywhere;white-space:pre-wrap}body.maintenance5>:is(header,footer,.hero,.strip,.block,#workspace,#noticeFull5){display:none!important}body:not(.maintenance5) #pauseFull5{display:none}#pauseFull5{margin:12vh auto;max-width:560px;padding:25px;background:white;border-radius:20px;overflow-wrap:anywhere}#mulai h1.custom5{font:800 clamp(32px,5vw,68px)/1.13 J,sans-serif;white-space:normal;overflow-wrap:anywhere}#faq,#mulai .copy p,footer{overflow-wrap:anywhere}</style><div id="noticeFull5" hidden></div><div id="pauseFull5"><h2>Website sedang dalam pemeliharaan</h2><p></p><a href="#admin">Masuk admin</a></div>`)
+ }
+ const [h,d,p,f,l,b]=defaultsFull5
+ logo.innerHTML=l;foot.innerHTML=b
+ q('#noticeFull5').textContent=s.message||''
+ q('#pauseFull5 p').textContent=s.offline||'Silakan kembali beberapa saat lagi.'
+ gate5();clearInterval(clockFull5);if(s.announce==='1')clockFull5=setInterval(gate5,10000)
+ title.classList.toggle('custom5',!!s.headline)
+ if(s.headline)title.textContent=s.headline;else title.innerHTML=h
+ desc.textContent=s.intro||d
+ pic.onerror=()=>{pic.onerror=null;pic.src=p}
+ pic.referrerPolicy='no-referrer';pic.src=/^https:\/\//i.test(s.photo)?s.photo:p
+ faq.innerHTML=f
+ if(s.questions?.trim()){
+  faq.innerHTML='<h2>Pertanyaan umum</h2>'
+  for(const line of s.questions.split('\n').filter(x=>x.trim())){
+   const [question,...answer]=line.split('|')
+   const details=document.createElement('details'),summary=document.createElement('summary')
+   summary.textContent=question.trim();details.append(summary,answer.join('|').trim());faq.append(details)
+  }
+ }
+ if(s.copyright)foot.lastChild.textContent=s.copyright
+ for(const k of ['Instagram','Facebook','LinkedIn','TikTok']){
+  const url=s[k.toLowerCase()]
+  if(/^https:\/\//i.test(url)){
+   const a=document.createElement('a');a.href=url;a.textContent=k;a.target='_blank';a.rel='noopener noreferrer';foot.querySelector('.links').append(a)
+  }
+ }
+ document.title=s.seo||s.name||'CV Pro'
+ for(const [attr,k,value] of [['name','description',s.description],['property','og:title',document.title],['property','og:description',s.description],['property','og:image',s.share]]){
+  const m=q('meta['+attr+'="'+k+'"]')||document.createElement('meta')
+  m.setAttribute(attr,k);m.content=value||'';document.head.append(m)
+ }
+ q('#iconFull5')?.remove()
+ if(/^https:\/\//i.test(s.icon)){const x=document.createElement('link');x.id='iconFull5';x.rel='icon';x.href=s.icon;document.head.append(x)}
+}
 const codes=['free-v1','express-v1','basic-v1','complete-v1','pejuang-v1']
 const off=new Set,disabledPlans=new Set
 function catalogUpdate(c){
@@ -14,6 +65,7 @@ function catalogUpdate(c){
  ;['fresh','experienced','switch'].forEach((k,j)=>{sets[j]=sets[j].filter(x=>x!==i);if(t.enabled&&(t.audience.includes(k)||t.audience.includes('all')))sets[j].push(i)})
  }
  const site=c.site||{}
+ publish5(site)
  updateSite(site)
  const logo=document.querySelector('a.logo')
  if(logo&&site.name)logo.setAttribute('title',site.name)
@@ -414,6 +466,83 @@ function readRouting(f){
  for(const k of Object.keys(r.prices||{}))r.prices[k]=Number(get("price_"+k))
  return {routing:r,prompt:get('prompt')}
 }
+const webTabs5=[
+ ['Identitas',['icon','Ikon tab browser','url'],['copyright','Hak cipta']],
+ ['Kontak',['instagram','Instagram','url'],['facebook','Facebook','url'],['linkedin','LinkedIn','url'],['tiktok','TikTok','url']],
+ ['Beranda',['headline','Judul utama'],['intro','Deskripsi','area'],['photo','Foto utama','url'],['questions','FAQ · satu baris per pasangan pertanyaan | jawaban','area']],
+ ['Pengumuman',['announce','Tampilkan pengumuman','toggle'],['message','Isi pengumuman','area'],['startAt','Mulai (WIB)','datetime-local'],['endAt','Berakhir (WIB)','datetime-local']],
+ ['Operasional',['maintenance','Aktifkan pemeliharaan','toggle'],['closeJoin','Tutup pendaftaran akun CV Pro baru','toggle'],['closeBuy','Tutup pembelian baru','toggle'],['offline','Pesan pemeliharaan','area']],
+ ['SEO',['seo','Judul halaman'],['description','Deskripsi mesin pencari','area'],['share','Gambar saat dibagikan','url']],
+ ['Kebijakan',['privasi','Kebijakan privasi','area']]
+]
+function extend5(f,s){
+ const root=f.querySelector('#siteF5'),[identity,contact,preview]=root.querySelectorAll('article'),legal=root.querySelector('details')
+ const nav=document.createElement('div');nav.id='tabsFull5';root.prepend(nav)
+ const panels=[]
+ function select(i){
+  panels.forEach((a,j)=>{a.hidden=i!==j;nav.children[j].setAttribute('aria-pressed',String(i===j))})
+  preview.hidden=i!==1
+ }
+ webTabs5.forEach(([label,...fields],i)=>{
+  const a=i===0?identity:i===1?contact:document.createElement('article')
+  if(i>1){root.append(a);a.innerHTML='<h4>'+label+'</h4>'}
+  if(i===6){legal.querySelector('summary').remove();a.append(...legal.childNodes);legal.remove()}
+  const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>select(i);nav.append(b);panels.push(a)
+  for(const [key,title,type] of fields){
+   if(type==='toggle')a.insertAdjacentHTML('beforeend','<label>'+safe(title)+'<select name="'+key+'"><option value="">Tidak</option><option value="1" '+(s[key]==='1'?'selected':'')+'>Ya</option></select></label>')
+   else a.insertAdjacentHTML('beforeend',field(key,title+(type==='url'?' · HTTPS':''),s[key]||'',type||'text'))
+  }
+  if(i===2)a.insertAdjacentHTML('beforeend','<p>Contoh FAQ</p><p>Bagaimana cara memulai? | Pilih Buat CV Baru.</p>')
+  if(i===3)a.insertAdjacentHTML('beforeend','<p>Kosongkan jadwal untuk menampilkan pengumuman selama aktif.</p>')
+  if(i===4)a.insertAdjacentHTML('beforeend','<p>Pemeliharaan membatasi layanan pelanggan. Admin tetap dapat masuk. Pembayaran yang telah dibuat tetap diproses.</p>')
+  if(i===5)a.insertAdjacentHTML('beforeend','<p>Untuk pratinjau WhatsApp, simpan dahulu, lalu unduh dan unggah index.html ke GitHub Pages.</p><button type="button" id="export5">Unduh index.html dengan SEO tersimpan</button>')
+ })
+ select(0)
+ root.insertAdjacentHTML('beforeend',`<style>#tabsFull5{display:flex;gap:8px;flex-wrap:wrap}#tabsFull5 button,#siteF5 button{border-radius:10px;padding:10px;background:#edf3ff;color:#1540bb;border:1px solid #cedeef}#tabsFull5 button[aria-pressed=true]{background:#173fc7;color:white}#siteF5 [hidden]{display:none!important}#siteF5 select{width:100%}#siteF5 textarea{min-height:110px}#siteF5 #draftView5{white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto}#draftView5 img{max-width:100%;max-height:140px}</style>
+ <div><button type="button" id="review5">Pratinjau isian</button> <button type="button" id="reset5">Kembalikan ke bawaan</button></div><article hidden id="draftView5"></article>`)
+ const c=f.elements
+ f.querySelector('#reset5').onclick=()=>{
+  if(!confirm('Kosongkan semua pengaturan website dan buka kembali layanan? Perubahan berlaku setelah disimpan.'))return
+  for(const x of f.querySelectorAll('input,textarea,select'))x.value=''
+  f.dispatchEvent(new Event('input'));select(0)
+ }
+ f.querySelector('#review5').onclick=()=>{
+  if(!f.reportValidity())return
+  const out=f.querySelector('#draftView5');out.hidden=false;out.replaceChildren()
+  for(const a of panels)for(const e of a.querySelectorAll('input,textarea,select')){
+   if(!e.value)continue
+   const p=document.createElement('p');p.textContent=e.closest('label').firstChild.textContent+' — '+(e.tagName==='SELECT'?'Ya':e.value);out.append(p)
+   if(['icon','photo','share','logo'].includes(e.name)){const img=new Image();img.referrerPolicy='no-referrer';img.src=e.value;out.append(img)}
+  }
+  if(!out.childElementCount)out.textContent='Semua pengaturan memakai nilai bawaan.'
+  out.scrollIntoView({block:'nearest'})
+ }
+ f.addEventListener('invalid',()=>select(panels.findIndex(a=>a.querySelector(':invalid'))),true)
+ function validate(){
+  f.querySelector('#draftView5').hidden=true
+  for(const e of f.querySelectorAll('input[type=url]'))e.setCustomValidity(!e.value||/^https:\/\/[^/\s@]+(?:\/|$)/i.test(e.value)?'':'Gunakan tautan HTTPS.')
+  c.message.required=c.announce.value==='1'
+  c.message.setCustomValidity(c.message.required&&!c.message.value.trim()?'Isi pengumuman.':'')
+  c.endAt.setCustomValidity(c.startAt.value&&c.endAt.value&&c.endAt.value<=c.startAt.value?'Waktu akhir harus setelah waktu mulai.':'')
+  c.questions.setCustomValidity(c.questions.value.split('\n').some(v=>v.trim()&&!/^[^|]*\S\s*\|\s*\S.*$/.test(v.trim()))?'Pisahkan pertanyaan dan jawaban dengan |.':'')
+ }
+ f.addEventListener('input',validate);validate()
+ f.querySelector('#export5').onclick=async()=>{
+  try{
+   const res=await fetch(location.pathname.replace(/\/?$/,'').replace(/\/index\.html$/,'')+'/index.html',{cache:'no-store'})
+   const html=await res.text()
+   if(!res.ok||!html.includes('<!--seo5-->'))throw Error()
+   const a=document.createElement('a')
+   a.href=URL.createObjectURL(new Blob([html.replace(/<!--seo5-->[\s\S]*?<!--end5-->/,()=>'<!--seo5-->'+tags5(s)+'<!--end5-->')],{type:'text/html'}))
+   a.download='index.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+  }catch{alert('Gagal membaca index.html. Pastikan versi 029F5 sudah terpasang.')}
+ }
+}
+function tags5(s){
+ const title=s.seo||s.name||'CV Pro'
+ return '<title>'+safe(title)+'</title><meta property="og:title" content="'+safe(title)+'"><meta name="description" content="'+safe(s.description||'')+'"><meta property="og:description" content="'+safe(s.description||'')+'">'+(s.share?'<meta property="og:image" content="'+safe(s.share)+'">':'')
+}
+
 function draw(){
  const el=$('#records');if(!el)return
  let html='',table=false;rows=[]
@@ -425,11 +554,61 @@ function draw(){
  if(tab===4)html=data.templates.sort((a,b)=>a.id-b.id).map(t=>t.id===1?'<p>01 · ATS Klasik · Gratis</p>':form('template',t.id,'<b>'+t.id+' · '+safe(t.title)+' · '+(ats21(t.id-1)?'ATS':'Kreatif')+' · Premium</b>'+field('enabled','Aktif',t.enabled,'check')+'<label>Rekomendasi<select name="audience">'+Object.entries({fresh:'Lulusan baru',experienced:'Berpengalaman',switch:'Alih karier',all:'Semua','fresh,experienced':'Lulusan baru dan berpengalaman','fresh,switch':'Lulusan baru dan alih karier','experienced,switch':'Berpengalaman dan alih karier','fresh,experienced,switch':'Ketiga level',...(['fresh','experienced','switch','all','fresh,experienced','fresh,switch','experienced,switch','fresh,experienced,switch'].includes(t.audience.join(','))?{}:{[t.audience.join(',')]:t.audience.join(' + ')})}).map(([v,k])=>'<option value="'+safe(v)+'" '+(v===t.audience.join(',')?'selected':'')+'>'+safe(k)+'</option>').join('')+'</select></label>')).join('')
  if(tab===5){html=panelF4();table=true;rows=(data.report?.history||[]).map(x=>({waktu:date(x.started),status:x.status,penyedia:x.provider,model:x.model,fitur:x.feature,paket:x.tier,ms:x.ms,masuk:x.input_tokens,keluar:x.output_tokens,estimasi_Rp:x.estimate_idr??'Tidak diketahui'}))}
  if(tab===6){html='<p>Potongan tetap dalam rupiah. Kuota terpakai saat pesanan dibuat, termasuk pesanan tertunda. Isi kuota 0 untuk menutup promo. Minimum akhir Rp1.000.</p>'+form('promo','',field('code','Kode baru atau yang akan diubah')+field('discount','Diskon Rp','','number')+field('quota','Kuota total','','number')+field('until','Berlaku sampai (WIB)','','date'));rows=data.settings.filter(x=>x.kind==='promo').map(x=>({kode:x.k,...x.v}));table=true}
- if(tab===8)html=form('site','main',Object.entries({name:'Nama bisnis',logo:'URL logo HTTPS',kontak:'Kontak publik · WhatsApp 08… atau +628… dan email bisnis',syarat:'Syarat dan ketentuan',refund:'Pengembalian dana'}).map(([k,v])=>field(k,v,data.site?.[k],['name','logo'].includes(k)?'text':'area')).join(''))
+function siteF5(){
+ const s=data.site||{},extra=[],parts={}
+ for(const line of (s.kontak||'').split('\n')){
+  const m=line.match(/^(WhatsApp|Email|Jam layanan): (.+)$/)
+  if(m&&!parts[m[1]]&&(m[1]==='Jam layanan'||(m[1]==='WhatsApp'?/^(?:0|\+?62)8\d{8,11}$/:/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i).test(m[2])))parts[m[1]]=m[2]
+  else extra.push(line)
+ }
+ return form('site','main',`<style>#siteF5{display:grid;gap:16px;min-width:0}#siteF5 article,#siteF5 details{padding:18px;border:1px solid #d8e3ff;border-radius:16px;min-width:0}#siteF5 h4{margin:0 0 12px}#siteF5 summary{cursor:pointer;font-weight:bold;color:#153db4}#siteF5 p{font-size:14px}#siteF5 label{display:block;margin-top:12px;min-width:0}#siteF5 input,#siteF5 textarea{width:100%}#siteF5 .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px}#previewF5{background:#f1f5ff;overflow-wrap:anywhere}#previewF5 img{width:38px;height:38px;object-fit:contain;vertical-align:middle;margin-right:10px}#previewF5 a{display:inline-block;padding:8px 12px;margin:4px;background:white;border-radius:10px;color:#1641bd}</style>
+ <div id="siteF5"><article><h4>Identitas website</h4><div class="pair">${field('name','Nama yang tampil di website',s.name||'')}${field('logo','Tautan logo (HTTPS)',s.logo||'')}</div><p>Kosongkan untuk memakai nama atau logo bawaan.</p></article>
+ <article><h4>Layanan pelanggan</h4><div class="pair">${field('wa5','WhatsApp',parts.WhatsApp)}${field('email5','Email layanan',parts.Email,'email')}</div>
+ ${field('hours5','Jam layanan',parts['Jam layanan'])}
+ ${field('kontak','Informasi tambahan dan kontak lama',extra.join('\n'),'area')}
+ <p>Jika nomor atau email sudah tercantum di informasi tambahan, pindahkan ke kolom di atas agar tidak tampil dua kali.</p></article>
+ <article id="previewF5"><h4>Pratinjau kontak pelanggan</h4><div id="contactF5"></div></article>
+ <details><summary>Syarat dan pengembalian dana</summary><p>Biarkan kosong untuk memakai teks bawaan.</p>${field('syarat','Syarat dan ketentuan',s.syarat||'','area')}${field('refund','Kebijakan pengembalian dana',s.refund||'','area')}</details></div>`)
+}
+function bindSiteF5(el){
+ const f=el.querySelector('[data-op="site"]'),c=f.elements
+ for(const x of f.querySelectorAll('input,textarea'))x.maxLength=3000
+ c.wa5.placeholder='081234567890'
+ c.hours5.placeholder='Senin–Jumat, 09.00–17.00 WIB'
+ c.logo.placeholder='https://…'
+ extend5(f,data.site||{})
+ const preview=f.querySelector('#contactF5')
+ let timer
+ function refresh(){
+  const wa=c.wa5.value.trim().replace(/[ .-]/g,''),mail=c.email5.value.trim(),url=c.logo.value.trim()
+  let validURL=!url
+  try{const u=new URL(url);validURL=/^https:\/\//.test(url)&&!u.username&&!u.password}catch{}
+  c.logo.setCustomValidity(validURL?'':'Gunakan tautan HTTPS yang valid.')
+  c.wa5.setCustomValidity(!wa&&!c.wa5.value.trim()||/^(?:0|\+?62)8\d{8,11}$/.test(wa)?'':'Gunakan nomor WhatsApp Indonesia, misalnya 081234567890.')
+  c.email5.setCustomValidity(!mail||/^[\w.+-]+@[\w.-]+\.[a-z]{2,}$/i.test(mail)?'':'Periksa alamat email.')
+  const raw=[wa&&'WhatsApp: '+wa,mail&&'Email: '+mail,c.hours5.value.trim()&&'Jam layanan: '+c.hours5.value.trim(),c.kontak.value].filter(Boolean).join('\n')
+  c.kontak.setCustomValidity(raw.length>3000?'Singkat kontak hingga total maksimal 3.000 karakter.':'')
+  f.contactText=raw
+  preview.innerHTML='<b>'+safe(c.namedItem('name').value.trim()||'CV Pro')+'</b><p style="white-space:pre-wrap">'+safe(raw||'Kontak bawaan')+'</p>'+contactLinksF5(raw)
+  clearTimeout(timer)
+  if(url&&validURL)timer=setTimeout(()=>{
+   const img=new Image()
+   img.referrerPolicy='no-referrer'
+   img.alt='Logo'
+   img.onerror=()=>img.replaceWith('Logo gagal dimuat · ')
+   preview.prepend(img);img.src=url
+  },500)
+ }
+ f.oninput=refresh
+ f.addEventListener('submit',refresh,true)
+ refresh()
+}
+ if(tab===8)html=siteF5()
  if(tab===9){table=true;rows=data.events.map(x=>({waktu:date(x.ts),admin:x.actor,aksi:x.kind,target:x.k,rincian:JSON.stringify(x.details)}))}
  if(tab===10)html=list('Cloudflare Worker','Merespons')+list('Supabase','Data terbaca')+list('Kunci AI',safe(data.configured?.join(', ')||'Belum diatur'))+list('Midtrans Sandbox',data.sandbox?'Terkonfigurasi':'Nonaktif')+opbtn('Perbarui','load()')
  const states=[...new Set(rows.map(x=>x.status).filter(Boolean))]
- el.innerHTML='<div class="ops"><aside>'+menus.map((s,i)=>'<button class="'+(tab===i?'on':'')+'" onclick="Ops.go('+i+')">'+s+'</button>').join('')+'</aside><section>'+(tab===5?'<h3>Manajemen AI</h3>':tab===0?'':'<h3>'+menus[tab]+'</h3><p>Sandbox · WIB · Maks. 1.000 akun dan pesanan terbaru, 500 aktivitas admin. Laporan berdasarkan tanggal pesanan.</p>')+html+(table?'<div class="opsTools"><input aria-label="Cari" value="'+safe(query)+'" placeholder="'+(tab===2?'Nomor pesanan, email atau paket':'Cari…')+'" oninput="Ops.search(this.value)">'+(states.length?'<select aria-label="Status" onchange="Ops.filter(this.value)"><option value="">Semua status</option>'+states.map(x=>'<option value="'+safe(x)+'" '+(filter===x?'selected':'')+'>'+safe(tab===2?statusF[x]||x:x)+'</option>').join('')+'</select>':'')+opbtn('Ekspor CSV','csv()')+'</div><div id="opsTable"></div>':'')+'<div id="opsEdit"></div></section></div>'
+ el.innerHTML='<div class="ops"><aside>'+menus.map((s,i)=>'<button class="'+(tab===i?'on':'')+'" onclick="Ops.go('+i+')">'+s+'</button>').join('')+'</aside><section>'+(tab===8?'<h3>Pengaturan website</h3>':tab===5?'<h3>Manajemen AI</h3>':tab===0?'':'<h3>'+menus[tab]+'</h3><p>Sandbox · WIB · Maks. 1.000 akun dan pesanan terbaru, 500 aktivitas admin. Laporan berdasarkan tanggal pesanan.</p>')+html+(table?'<div class="opsTools"><input aria-label="Cari" value="'+safe(query)+'" placeholder="'+(tab===2?'Nomor pesanan, email atau paket':'Cari…')+'" oninput="Ops.search(this.value)">'+(states.length?'<select aria-label="Status" onchange="Ops.filter(this.value)"><option value="">Semua status</option>'+states.map(x=>'<option value="'+safe(x)+'" '+(filter===x?'selected':'')+'>'+safe(tab===2?statusF[x]||x:x)+'</option>').join('')+'</select>':'')+opbtn('Ekspor CSV','csv()')+'</div><div id="opsTable"></div>':'')+'<div id="opsEdit"></div></section></div>'
+ if(tab===8)bindSiteF5(el)
  if(tab===7)bind28(el)
  if(tab===0) overviewF2(el.querySelector('#overviewF2'),data)
  if(tab===3)margin27(el.querySelector('#margin27'),data.packages)
@@ -526,7 +705,8 @@ async function save(f){
  d.ref=crypto.randomUUID()
  if(!await confirmC5((data.users.find(u=>u.owner_id===d.id)?.email||d.id)+' · '+d.delta+' kredit AI · '+d.reason,'Simpan','Ubah saldo akun?'))return
  }
- if(op!=='credit'&&!confirm(op==='ai'?'Simpan pengaturan? Model aktif yang berubah akan diuji menggunakan kuota penyedia.':'Simpan perubahan '+d.id+'?'))return
+ if(op==='site'&&!confirm(d.maintenance==='1'&&data.site?.maintenance!=='1'?'Aktifkan mode pemeliharaan? Layanan pelanggan akan dibatasi sampai Anda menonaktifkannya.':'Publikasikan pengaturan website?'))return
+ if(op!=='site'&&op!=='credit'&&!confirm(op==='ai'?'Simpan pengaturan? Model aktif yang berubah akan diuji menggunakan kuota penyedia.':'Simpan perubahan '+d.id+'?'))return
  f.querySelector('button:last-child:not([type])').disabled=true
  try{
  if(op==='ai'){
@@ -538,7 +718,7 @@ async function save(f){
    }
   }
  }
- if(op==='site')delete d.id
+ if(op==='site'){delete d.id;for(const k in d)if(typeof d[k]==='string')d[k]=d[k].trim();delete d.wa5;delete d.email5;delete d.hours5;d.kontak=f.contactText;d.logo=d.logo.trim();d.name=d.name.trim()}
  await api('/manage',{op,d});query=filter='';page=0;await load();alert('Tersimpan. Muat ulang situs untuk menerapkan semua perubahan.')}catch(e){alert(op==='site'?'Website gagal disimpan ('+e.message+'). '+(e.message==='422'?'Maksimal 3.000 karakter per kolom.':'Periksa sesi admin dan koneksi.'):'Gagal menyimpan. Periksa isian dan riwayat sebelum mencoba lagi.');f.querySelector('button:last-child:not([type])').disabled=false}
 }
 function csv(){

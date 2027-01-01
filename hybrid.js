@@ -150,6 +150,7 @@ function checkoutPage(){
  deal=null;applied11=null
  if(auth&&passError)return panel(note('Status paket belum terbaca. Muat ulang akun sebelum membayar.')+linkTo('akun','Akun'))
  if(covered11())return panel(action11()+linkTo('editor','Kembali ke editor'))
+ if(siteFull5.closeBuy==='1')return panel(note('Pembelian sementara ditutup. Paket aktif tetap dapat digunakan.')+linkTo('akun','Akun'))
  if(!plan||disabledPlans.has(plan)||off.has(idx))return panel(linkTo('paket','Pilih paket dan template aktif'))
  const total='Rp'+amount[plan]
  const user=esc(model.profile.nama?.trim()||'Diisi saat unduhan pertama')

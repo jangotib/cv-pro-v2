@@ -70,10 +70,16 @@ async function api(path,body){
   }
   throw error
  }
+ if(res.status===423){
+  const issue=await res.json()
+  noticeC5(({join:'Pendaftaran sementara ditutup. Akun lama tetap bisa masuk.',buy:'Pembelian paket dan kredit sementara ditutup.',pause:'Layanan sedang dalam pemeliharaan.'})[issue.closed]||'Layanan sementara ditutup.')
+  throw Error('cancel29')
+ }
  if(!res.ok)throw Error(String(res.status))
  return res.json()
 }
 function login(next){
+ if(location.hash==='#admin')next='admin'
  sync()
  if(!client)return show('Mode lokal',note('Login belum tersedia di halaman ini. Impor, edit dan unduh ATS Klasik tersedia di perangkat ini.')+btn('Kembali','d.close()'))
  if(auth)return run(()=>afterLogin(next))
