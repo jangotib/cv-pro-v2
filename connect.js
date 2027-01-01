@@ -6,9 +6,8 @@ function noticeC5(message){
  box.onclose=()=>box.remove()
  document.body.append(box);box.showModal()
 }
-function detailsC5(q){
- return '<details class="providerC5"><summary>Detail layanan AI</summary>'+esc((q.labels||[q.label]).join(' → '))+'</details>'
-}
+// Shared by import, translation, proofreading and AI consent. Keep routing out of customer dialogs.
+function detailsC5(){return ""}
 function confirmC5(info,ok='Lanjutkan',title='Konfirmasi',q=null,name=null){
  return new Promise(resolve=>{
  const el=document.createElement('dialog')
