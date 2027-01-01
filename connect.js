@@ -48,7 +48,7 @@ function quoteF({cost,balance,unlimited}){
 }
 async function api(path,body){
  if(path==='/ai'&&body?.consent&&!body.cancel&&!body.approved){
-  const quote=await api('/selection',{action:body.action,context:body.context}),{labels}=quote;if(body.intent&&quote.writing!=='023A')throw Error('VERSION23')
+  const quote=await api('/selection',{action:body.action,context:body.context,intent:body.intent}),{labels}=quote;if(body.intent&&quote.writing!=='023A')throw Error('VERSION23')
   body.cost=quote.cost;if(!quote.unlimited&&quote.balance<quote.cost){emptyCredits(quote);throw Error('declined')}
   if(!labels?.length){noticeC5('Fitur ini sementara belum tersedia.');throw Error('503')}
   if(inFlight!==body)throw Error('declined')
