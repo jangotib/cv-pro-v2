@@ -122,10 +122,65 @@ function stats(){
  const max=Math.max(1,...rows.map(x=>x.rupiah))
  return filters28()+'<div class="opsCards">'+[['Pendaftar',data.users.filter(u=>range28(u.created_at)).length],['Pesanan',orders.length],['Menunggu',orders.filter(o=>o.status==='pending').length],['Lunas · diproses',paid.filter(o=>o.status==='paid').length],['Siap',paid.filter(o=>o.status==='ready').length],['Nilai lunas',money(paid.reduce((s,x)=>s+x.amount,0))]].map(([k,v])=>'<div>'+k+'<strong>'+v+'</strong></div>').join('')+'</div><h3>Nilai pesanan lunas</h3>'+opbtn('Harian','period(10)')+opbtn('Bulanan','period(7)')+(rows.length?rows.slice(0,10).reverse().map(r=>'<div class="opsBar" title="'+r.lunas+' lunas dari '+r.pesanan+' pesanan">'+r.periode+'<meter value="'+r.rupiah+'" max="'+max+'"></meter>'+money(r.rupiah)+'</div>').join(''):'<p>Belum ada transaksi.</p>')+summary28(orders,paid.reduce((s,x)=>s+Number(x.amount),0))
 }
+function monitoringF4(el){
+ const root=el.querySelector('#monitorF4')
+ const history=data.report?.history
+ const names=featureNamesF4(data.routing||{rules:{}})
+ const fmt=n=>n.toLocaleString('id-ID',{maximumFractionDigits:2})
+ const panes=[root,el.querySelector('#settingsF4'),el.querySelector('.opsTools'),el.querySelector('#opsTable')]
+ const buttons=el.querySelectorAll('#navF4 button')
+ function openPane(i){
+  panes.forEach((p,j)=>p.style.display=(Math.min(j,2)===i?'':'none'))
+  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+ }
+ buttons.forEach((b,i)=>b.onclick=()=>openPane(i))
+ openPane(0)
+ if(!Array.isArray(history)){root.textContent='Riwayat AI belum tersedia.';return}
+ root.innerHTML=`<div class="gridF4"><label>Periode pemantauan<select id="periodF4"><option value="0">Semua data terbaru</option><option value="1">Hari ini</option><option value="7">7 hari terakhir</option><option value="30">30 hari terakhir</option></select></label>
+ <label>Kelompokkan menurut<select id="groupF4"><option value="feature">Fitur</option><option value="provider">Penyedia</option><option value="model">Model</option></select></label></div>
+ <p>Filter hanya berlaku di Monitoring. Maksimal 200 panggilan terbaru (WIB). Satu permintaan bisa memanggil beberapa model.</p><div id="statsF4"></div>`
+ const period=root.querySelector('#periodF4'),group=root.querySelector('#groupF4')
+ function render(){
+  const now=Date.now(),start=day28(now-(Number(period.value)-1)*86400000)
+  const calls=history.filter(x=>!+period.value||day28(x.started)>=start&&day28(x.started)<=day28(now))
+  const out=root.querySelector('#statsF4')
+  if(!calls.length){out.textContent='Tidak ada panggilan dalam periode ini.';return}
+  const done=calls.filter(x=>x.status!=='started'),failed=done.filter(x=>x.status!=='ok')
+  const times=done.filter(x=>x.ms!=null&&Number.isFinite(+x.ms))
+  function total(arr,key){
+   const known=arr.filter(x=>x[key]!=null&&Number.isFinite(+x[key]))
+   if(!known.length)return '—'
+   const amount=known.reduce((s,x)=>s+Number(x[key]),0)
+   return (key==='estimate_idr'?'Rp':'')+fmt(amount)+(known.length<arr.length?' *':'')
+  }
+  const rate=a=>a.length?fmt(100*a.filter(x=>x.status==='ok').length/a.length)+'%':'—'
+  const groups=new Map()
+  for(const x of calls){
+   const key=group.value==='model'?[x.provider,x.model].join(' / '):group.value==='feature'&&Object.hasOwn(names,x.feature)?names[x.feature]:x[group.value]||'Lainnya'
+   if(!groups.has(key))groups.set(key,[])
+   groups.get(key).push(x)
+  }
+  const card=(a,b)=>'<div>'+a+'<strong>'+b+'</strong></div>'
+  out.innerHTML='<div class="gridF4">'+card('Panggilan',calls.length)+card('Berhasil dari yang selesai',rate(done))+card('Rata-rata respons',times.length?fmt(times.reduce((s,x)=>s+Number(x.ms),0)/times.length/1000)+' dtk':'—')+card('Estimasi biaya',total(calls,'estimate_idr'))+card('Token masuk',total(calls,'input_tokens'))+card('Token keluar',total(calls,'output_tokens'))+'</div>'+
+  '<p>'+failed.length+' gagal · '+(calls.length-done.length)+' belum selesai. Rata-rata memakai '+times.length+' catatan waktu. * Data sebagian. — Data tidak tersedia.</p><h3>Rincian pemakaian</h3>'+
+  [...groups].sort((a,b)=>b[1].length-a[1].length).map(([key,a])=>{
+   const finished=a.filter(x=>x.status!=='started')
+   return '<div class="rowF4"><b>'+safe(key)+'</b><progress max="'+calls.length+'" value="'+a.length+'" aria-label="Porsi panggilan"></progress>'+a.length+' panggilan · Berhasil '+rate(finished)+' · '+total(a,'estimate_idr')+'</div>'
+  }).join('')+'<h3>Kendala terbaru</h3>'+ (failed.slice(0,5).map(x=>'<div class="rowF4"><b>'+safe(reason(x.status))+'</b><br>'+safe([date(x.started),x.provider,x.model,x.feature].join(' · '))+'</div>').join('')||'<p>Tidak ada kegagalan tercatat.</p>')
+ }
+ period.onchange=group.onchange=render
+ render()
+}
+function panelF4(){
+ return `<style>#navF4{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0}#navF4 button{padding:10px;border:1px solid #cad7ff;border-radius:12px;color:#18399e;background:white;font-size:14px}#navF4 button[aria-pressed=true]{background:#173fc7;color:white}
+ .gridF4{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}.gridF4>div{padding:16px;border-radius:14px;background:#eff4ff;color:#40537d}.gridF4 strong{display:block;color:#143bbe;font-size:24px}.rowF4{padding:12px 0;border-bottom:1px solid #dde6ff;overflow-wrap:anywhere}.rowF4 progress{display:block;width:100%;height:12px;accent-color:#1947cf;margin:6px 0}#monitorF4{overflow-wrap:anywhere}#monitorF4 p{font-size:14px;margin:16px 0}#monitorF4 h3{margin-top:24px}</style>
+ <div id="navF4"><button>Monitoring</button><button>Pengaturan AI</button><button>Riwayat</button></div><div id="monitorF4"></div><div id="settingsF4">${aiPanel()}</div>`
+}
+function featureNamesF4(r){return {career26:"Konsultan Karier AI",english_assessment:"Tes Bahasa Inggris",...(r.rules.proof_cv?{proof_cv:'Cek CV · Ejaan & Bahasa',proof_letter:'Cek Surat Lamaran · Ejaan & Bahasa',proof_email:'Cek Email · Ejaan & Bahasa'}:{}),ats:'Ulasan ATS',match:'Kecocokan lowongan',letter:'Surat lamaran',email:'Email lamaran',sections:'Impor CV · judul dan isi (Gemini)',bullet:'Butir pengalaman',summary:'Profil singkat',result:'Pencapaian',skill:'Keahlian',translate:'Terjemahan',rewrite:'Penyuntingan'}}
 function aiPanel(){
  const r=data.routing
  if(!r)return '<p>Perbarui Worker ke 007.</p>'
- const features={career26:"Konsultan Karier AI",english_assessment:"Tes Bahasa Inggris",...(r.rules.proof_cv?{proof_cv:'Cek CV · Ejaan & Bahasa',proof_letter:'Cek Surat Lamaran · Ejaan & Bahasa',proof_email:'Cek Email · Ejaan & Bahasa'}:{}),ats:'Ulasan ATS',match:'Kecocokan lowongan',letter:'Surat lamaran',email:'Email lamaran',sections:'Impor CV · judul dan isi (Gemini)',bullet:'Butir pengalaman',summary:'Profil singkat',result:'Pencapaian',skill:'Keahlian',translate:'Terjemahan',rewrite:'Penyuntingan'}
+ const features=featureNamesF4(r)
  const daily=(data.report.daily||[]).map(x=>list(safe(x.provider),x.calls+' panggilan · '+(x.input??'—')+' / '+(x.output??'—')+' token · '+(x.estimated==null?'—':money(x.estimated))+' · '+x.unknown_cost+' biaya tak diketahui')).join('')
  return hub(r,features,daily)
 }
@@ -300,13 +355,13 @@ function draw(){
  if(tab===2){html=opbtn('Perbarui transaksi','load()')+'<details id="hooks27"><summary>Sinkronisasi Midtrans · 50 terbaru</summary><p>Webhook terverifikasi, pemeriksaan terjadwal dan cek status pesanan. Cek saat masih menunggu tidak dicatat. Muat ulang hanya membaca log.</p><button type="button">Muat ulang</button><div aria-live="polite"></div></details>';table=true;rows=data.orders.map(o=>({pesanan:o.id,email:data.users.find(u=>u.owner_id===o.owner_id)?.email||'',berlaku:o.expires_at,status:o.status,rupiah:o.amount,paket:o.package_code,pengguna:o.owner_id,dibuat:date(o.created_at),lunas:date(o.paid_at),berakhir:date(o.expires_at),voucher:o.voucher}))}
  if(tab===3)html='<div id=margin27></div>'+'<p>Gratis tetap ATS Klasik bercap air. Perubahan berlaku untuk pesanan baru.</p>'+data.packages.filter(p=>p.price&&p.code!=='ai50-v1').sort((a,b)=>a.price-b.price).map(p=>form('package',p.code,'<b>'+safe(p.title)+'</b>'+field('price','Harga Rp',p.price,'number')+field('credits','Kredit AI',p.credits,'number')+field('days','Hari akses',p.access_days,'number')+field('enabled','Aktif',p.enabled,'check'))).join('')
  if(tab===4)html=data.templates.sort((a,b)=>a.id-b.id).map(t=>t.id===1?'<p>01 · ATS Klasik · Gratis</p>':form('template',t.id,'<b>'+t.id+' · '+safe(t.title)+' · '+(ats21(t.id-1)?'ATS':'Kreatif')+' · Premium</b>'+field('enabled','Aktif',t.enabled,'check')+'<label>Rekomendasi<select name="audience">'+Object.entries({fresh:'Lulusan baru',experienced:'Berpengalaman',switch:'Alih karier',all:'Semua','fresh,experienced':'Lulusan baru dan berpengalaman','fresh,switch':'Lulusan baru dan alih karier','experienced,switch':'Berpengalaman dan alih karier','fresh,experienced,switch':'Ketiga level',...(['fresh','experienced','switch','all','fresh,experienced','fresh,switch','experienced,switch','fresh,experienced,switch'].includes(t.audience.join(','))?{}:{[t.audience.join(',')]:t.audience.join(' + ')})}).map(([v,k])=>'<option value="'+safe(v)+'" '+(v===t.audience.join(',')?'selected':'')+'>'+safe(k)+'</option>').join('')+'</select></label>')).join('')
- if(tab===5){html=aiPanel();table=true;rows=(data.report?.history||[]).map(x=>({waktu:date(x.started),status:x.status,penyedia:x.provider,model:x.model,fitur:x.feature,paket:x.tier,ms:x.ms,masuk:x.input_tokens,keluar:x.output_tokens,estimasi_Rp:x.estimate_idr??'Tidak diketahui'}))}
+ if(tab===5){html=panelF4();table=true;rows=(data.report?.history||[]).map(x=>({waktu:date(x.started),status:x.status,penyedia:x.provider,model:x.model,fitur:x.feature,paket:x.tier,ms:x.ms,masuk:x.input_tokens,keluar:x.output_tokens,estimasi_Rp:x.estimate_idr??'Tidak diketahui'}))}
  if(tab===6){html='<p>Potongan tetap dalam rupiah. Kuota terpakai saat pesanan dibuat, termasuk pesanan tertunda. Isi kuota 0 untuk menutup promo. Minimum akhir Rp1.000.</p>'+form('promo','',field('code','Kode baru atau yang akan diubah')+field('discount','Diskon Rp','','number')+field('quota','Kuota total','','number')+field('until','Berlaku sampai (WIB)','','date'));rows=data.settings.filter(x=>x.kind==='promo').map(x=>({kode:x.k,...x.v}));table=true}
  if(tab===8)html=form('site','main',Object.entries({name:'Nama bisnis',logo:'URL logo HTTPS',kontak:'Kontak publik · WhatsApp 08… atau +628… dan email bisnis',syarat:'Syarat dan ketentuan',refund:'Pengembalian dana'}).map(([k,v])=>field(k,v,data.site?.[k],['name','logo'].includes(k)?'text':'area')).join(''))
  if(tab===9){table=true;rows=data.events.map(x=>({waktu:date(x.ts),admin:x.actor,aksi:x.kind,target:x.k,rincian:JSON.stringify(x.details)}))}
  if(tab===10)html=list('Cloudflare Worker','Merespons')+list('Supabase','Data terbaca')+list('Kunci AI',safe(data.configured?.join(', ')||'Belum diatur'))+list('Midtrans Sandbox',data.sandbox?'Terkonfigurasi':'Nonaktif')+opbtn('Perbarui','load()')
  const states=[...new Set(rows.map(x=>x.status).filter(Boolean))]
- el.innerHTML='<div class="ops"><aside>'+menus.map((s,i)=>'<button class="'+(tab===i?'on':'')+'" onclick="Ops.go('+i+')">'+s+'</button>').join('')+'</aside><section>'+(tab===0?'':'<h3>'+menus[tab]+'</h3><p>Sandbox · WIB · Maks. 1.000 akun dan pesanan terbaru, 500 aktivitas admin. Laporan berdasarkan tanggal pesanan.</p>')+html+(table?'<div class="opsTools"><input aria-label="Cari" value="'+safe(query)+'" placeholder="'+(tab===2?'Nomor pesanan, email atau paket':'Cari…')+'" oninput="Ops.search(this.value)">'+(states.length?'<select aria-label="Status" onchange="Ops.filter(this.value)"><option value="">Semua status</option>'+states.map(x=>'<option value="'+safe(x)+'" '+(filter===x?'selected':'')+'>'+safe(tab===2?statusF[x]||x:x)+'</option>').join('')+'</select>':'')+opbtn('Ekspor CSV','csv()')+'</div><div id="opsTable"></div>':'')+'<div id="opsEdit"></div></section></div>'
+ el.innerHTML='<div class="ops"><aside>'+menus.map((s,i)=>'<button class="'+(tab===i?'on':'')+'" onclick="Ops.go('+i+')">'+s+'</button>').join('')+'</aside><section>'+(tab===5?'<h3>Manajemen AI</h3>':tab===0?'':'<h3>'+menus[tab]+'</h3><p>Sandbox · WIB · Maks. 1.000 akun dan pesanan terbaru, 500 aktivitas admin. Laporan berdasarkan tanggal pesanan.</p>')+html+(table?'<div class="opsTools"><input aria-label="Cari" value="'+safe(query)+'" placeholder="'+(tab===2?'Nomor pesanan, email atau paket':'Cari…')+'" oninput="Ops.search(this.value)">'+(states.length?'<select aria-label="Status" onchange="Ops.filter(this.value)"><option value="">Semua status</option>'+states.map(x=>'<option value="'+safe(x)+'" '+(filter===x?'selected':'')+'>'+safe(tab===2?statusF[x]||x:x)+'</option>').join('')+'</select>':'')+opbtn('Ekspor CSV','csv()')+'</div><div id="opsTable"></div>':'')+'<div id="opsEdit"></div></section></div>'
  if(tab===7)bind28(el)
  if(tab===0) overviewF2(el.querySelector('#overviewF2'),data)
  if(tab===3)margin27(el.querySelector('#margin27'),data.packages)
@@ -316,6 +371,7 @@ function draw(){
  }
  if(tab===2)history27(el.querySelector("#hooks27"))
  if(table)showTable()
+ if(tab===5)monitoringF4(el)
 }
 const statusF={pending:'Menunggu pembayaran',paid:'Lunas · diproses',ready:'Siap',expired:'Pembayaran kedaluwarsa',refunded:'Dana dikembalikan'}
 function orderCards(){
