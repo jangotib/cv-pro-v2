@@ -533,6 +533,14 @@ function checkC3(){
  if(model.summary?.trim())used.add(6)
  return {issues,used}
 }
+function hintG2(en,check=checkC3()){
+ const {issues,used}=check
+ if(issues.length)return en?'Some fields need review. You can still download your CV.':'Beberapa isian perlu diperiksa. CV tetap bisa diunduh.'
+ const missing=[1,3,6].find(i=>!used.has(i))
+ if(!missing)return ''
+ const label=({1:['pendidikan','education'],3:['keahlian','skills'],6:['profil singkat','summary']})[missing][+en]
+ return en?'Consider adding your '+label+'. You can still download your CV.':'Bagian '+label+' masih kosong. CV tetap bisa diunduh.'
+}
 function warnC(){
  const e=document.getElementById('warningC')
  if(!e)return
@@ -545,7 +553,7 @@ function warnC(){
  const list=tab>=6?issues:issues.filter(x=>x.t===tab)
  e.hidden=!list.length&&tab<6
  e.replaceChildren()
- if(!list.length){if(tab>=6)e.textContent=en?'No missing required fields.':'Kolom wajib sudah lengkap.';return}
+ if(!list.length){if(tab>=6){e.textContent=hintG2(en,{issues,used});e.hidden=!e.textContent;}return}
  e.append(en?'Review these fields when ready. You can continue.':'Periksa saat siap. Anda tetap bisa melanjutkan.')
  const links=document.createElement('div')
  for(const item of list){

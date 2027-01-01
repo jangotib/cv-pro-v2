@@ -274,7 +274,17 @@ async function fingerprint24(key){
  }catch{return ''}
 }
 async function proof24(kind,next,force=false){
- if(!force&&model.translated285?.[kind]&&model.translated285[kind]===stamp285(kind))return next()
+ const hint=!force&&kind.startsWith('cv')?hintG2(englishSource28()):''
+ function directG2(){
+  if(hint){
+   const box=document.createElement('div')
+   box.setAttribute('role','status');box.textContent=hint
+   box.style.cssText='position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;padding:12px;border-radius:12px;background:#152e68;color:white;z-index:10000;pointer-events:none'
+   document.body.append(box);setTimeout(()=>box.remove(),4500)
+  }
+  return next()
+ }
+ if(!force&&model.translated285?.[kind]&&model.translated285[kind]===stamp285(kind))return directG2()
  const draft=model,route=location.hash,mail=kind.startsWith('email'),cv=kind.startsWith('cv'),en=kind.endsWith('_en')
  const context='proof24_'+kind
  const cache=proofCache24.get(model)||new Map()
@@ -286,7 +296,7 @@ async function proof24(kind,next,force=false){
  const offered=src.rows.map((row,i)=>({row,i,entry:src.entries27[i]})).concat(src.context287.map(c=>({row:[14,c.line],i:-1,entry:c.entry})))
  const previewRows=offered.map(({row,i},n)=>'<label style="display:flex;align-items:flex-start;gap:10px;padding:8px 0"><input type="checkbox" style="width:auto" checked id="send287-'+n+'"><span>'+(i<0?'<b>Konteks saja · </b>':'')+esc(row[1])+'</span></label>').join('')
  const guidance=en?'Spelling dan typo saja. ':'Mengacu pada EYD V dan kata baku KBBI. '
- if(!force&&cache.get(kind)===src.key)return next()
+ if(!force&&cache.get(kind)===src.key)return directG2()
   let partial287=false,expected=src.key,changes=[],cost=0,quote,done=false
  const current=()=>model===draft&&route===location.hash&&collectProof24(kind).key===expected
  function remember(key){
@@ -298,7 +308,7 @@ async function proof24(kind,next,force=false){
  if(!current()||inFlight)return
  let checked=false
  try{checked=id&&localStorage.getItem(id)==='1'}catch{}
- if(!force&&checked){cache.set(kind,expected);return next()}
+ if(!force&&checked){cache.set(kind,expected);return directG2()}
  const fixes=[]
  if(saved?.key!==expected)for(const [i,[code]] of src.rows.entries()){
   const {f,offset}=src.refs[i],raw=f.text.slice(offset).split(/[\r\n]/)[0]
@@ -327,7 +337,7 @@ async function proof24(kind,next,force=false){
  const skip=()=>btn(force?'Tutup':mail?'Lewati & Langsung Salin':'Lewati & Langsung Unduh','finishProof24()','')
  window.finishProof24=proceed
  show(en?'Periksa Ejaan & Typo':'Periksa Ejaan & Kata Baku',
- '<div style="overflow-wrap:anywhere"><b>'+title+'</b><p>'+guidance+'Periksa ejaan, spasi dan tanda baca tanpa menulis ulang kalimat. Anda memilih koreksi yang diterapkan.</p>'+
+ '<div style="overflow-wrap:anywhere"><b>'+title+'</b>'+(hint?note(esc(hint)):'')+'<p>'+guidance+'Periksa ejaan, spasi dan tanda baca tanpa menulis ulang kalimat. Anda memilih koreksi yang diterapkan.</p>'+
  src.warnings.filter(w=>/spasi|kata berulang|tanda baca/i.test(w)).map(note).join('')+
  (fixes.length?'<h3>Saran ejaan tanpa kredit</h3><p>Pilih perbaikan sebelum pemeriksaan AI. Bagian yang disamarkan tetap dipertahankan. Teks asli tetap dipakai jika Anda melewati saran.</p>'+fixes.map(({f,raw,fixed},i)=>'<div class=item><b>'+esc(f.label)+'</b><p><del>'+esc(raw)+'</del></p><p>'+esc(fixed)+'</p>'+mini('Terapkan saran','fix28A('+i+')')+'</div>').join(''):'')+
  '<div id=quote24 role=status>Memeriksa saldo…</div><details open><summary>Tinjau data untuk AI</summary><p>Hapus centang baris berisi data pribadi atau rahasia. Baris yang tidak dicentang tetap ada di dokumen.</p><div style="max-height:32vh;overflow:auto">'+previewRows+'</div></details>'+

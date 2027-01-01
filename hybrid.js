@@ -244,7 +244,7 @@ async function orderList(admin=false){
  }catch{el.textContent='Tidak dapat membuka data. Periksa akses akun.'}
 }
 function records(admin=false){
- if(!auth)return panel(btn('Masuk dengan Google',"login('profil')"))
+ if(!auth)return panel(btn('Masuk dengan Google',admin?"login('profil')":"login('riwayat')"))
  setTimeout(()=>orderList(admin),0)
  return panel('<div id=records aria-live=polite>Memuat…</div>')
 }
