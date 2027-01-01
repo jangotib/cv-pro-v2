@@ -26,7 +26,7 @@ async function init(){
  const node=document.querySelector('#eng26')
  if(!node)return
  box=node
- if(!auth)return put('<h3>Tes Kemampuan Bahasa Inggris</h3><p>40 soal dan 2 tugas menulis · 30 menit. Masuk untuk melihat tarif dan riwayat.</p>'+btn('Masuk dengan Google',"login('tes')"))
+ if(!auth)return put(feature29(true)+'<p>Masuk untuk melihat biaya dan riwayat tes.</p>'+btn('Masuk dengan Google',"login('tes')"))
  try{
  const user=(await client.getSession()).data.session.user.id
  if(!node.isConnected)return
@@ -34,7 +34,7 @@ async function init(){
  if(busy26)return put('Menunggu evaluasi…')
  if(s&&!s.sent&&!s.retry)return question()
  await home()
- }catch{put(note('Tes belum tersedia. Periksa koneksi dan instalasi 026C.')+button('Muat ulang','init()'))}
+ }catch{put(note('Tes belum tersedia. Periksa koneksi dan coba lagi.')+button('Muat ulang','init()'))}
 }
 async function home(){
  const [q,h]=await Promise.all([api('/selection',{action}),req('history')])
@@ -42,16 +42,14 @@ async function home(){
  if(s&&history.some(x=>x.id===s.id))clear()
  if(s?.sent)return put(note('Periksa riwayat setelah satu menit jika koneksi terputus. Batalkan hanya bila evaluasi tidak selesai.')+button('Periksa hasil','init()')+button('Batalkan evaluasi','cancel(true)'))
  const fee=q.unlimited?'Admin · 0 kredit':q.cost+' kredit AI'
- put('<h3>Tes Kemampuan Bahasa Inggris</h3><p>40 soal pilihan ganda dan 2 tugas menulis · 30 menit</p><p>Grammar, vocabulary, reading, listening dan writing. Periksa suara sebelum memulai.</p>'+audio(0)+
- note('Hasil berupa perkiraan untuk CV. Tes tidak mengukur speaking dan tidak menghasilkan sertifikat. Soal dapat berulang pada tes berikutnya.')+
- '<p>Saldo '+(q.unlimited?'∞':q.balance)+' kredit</p>'+
+ put(feature29(true,q)+'<p>Tes mencakup tata bahasa, kosakata, membaca, menyimak dan menulis. Soal bisa berulang. Coba audio sebelum mulai.</p>'+audio(0)+
+ '<p>Kredit ditahan saat tes dimulai dan dipotong setelah evaluasi berhasil.</p>'+
  (s?.retry?note('Jawaban tersimpan di tab ini. Reservasi sebelumnya dilepas. Coba evaluasi kembali tanpa mengulang soal.'):'')+
  (!q.unlimited&&q.balance<q.cost
-   ? note('Tes membutuhkan '+q.cost+' kredit. Saldo Anda kurang '+(q.cost-q.balance)+' kredit.')+
-     btn('Beli Kredit AI','topup14()')
+   ? short29(q)
    : q.labels.length?button((s?.retry?'Evaluasi ulang':'Mulai Tes')+' · '+fee,'start()'):note('Tes belum tersedia. Coba lagi nanti.'))+
  (s?.retry?button('Hapus jawaban','cancel()'):'')+
- '<h3>Riwayat hasil</h3>'+ (history.map((r,i)=>button(new Date(r.date).toLocaleString('id-ID')+' · '+(r.level||'Belum lengkap'),'result('+i+')')).join(' ')||'Belum ada hasil.'))
+ '<h3>Riwayat hasil</h3><p>Buka kembali hasil tanpa biaya.</p>'+ (history.map((r,i)=>button(new Date(r.date).toLocaleString('id-ID')+' · '+(r.level||'Belum lengkap'),'result('+i+')')).join(' ')||'Belum ada hasil.'))
 }
 async function start(){
  if(busy26)return
@@ -117,7 +115,7 @@ function result(i){
  const r=history[i]
  put('<h3>Hasil Tes Bahasa Inggris</h3>'+parts.map((n,j)=>'<p>'+n+' · '+(j===4?r.writing[0]+r.writing[1]+'/20':r.scores[j]+'/10')+'</p>').join('')+
  '<h3>Evaluasi AI</h3>'+[r.feedback,r.correction,r.tip].map(x=>'<p>'+esc(x)+'</p>').join('')+
- note('Estimasi internal berdasarkan tes ini. Percakapan belum diuji. Sesuaikan tingkat dengan kemampuan Anda.')+
+ note('Estimasi internal berdasarkan tes ini. Tes ini tidak menilai percakapan dan tidak menghasilkan sertifikat. Sesuaikan tingkat dengan kemampuan Anda.')+
  (r.level?'<label>Bahasa Inggris<select id="level26">'+levels.map(l=>'<option '+(r.level===l?'selected':'')+'>'+l+'</option>').join('')+'</select></label>'+button('Terapkan ke CV','apply()') :note('Bukti belum cukup untuk menyarankan tingkat bahasa. Gunakan pilihan manual di CV.'))+button('Riwayat & tes baru','init()'))
 }
 async function apply(){

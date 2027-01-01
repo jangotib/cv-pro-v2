@@ -22,7 +22,7 @@ const career26=(()=>{
   const node=document.getElementById('career26')
   if(!node)return
   box=node
-  if(!auth)return put('<p>Gunakan CV Anda untuk menyusun jalur karier dan rencana 90 hari.</p>'+btn('Masuk dengan Google',"login('gaji')"))
+  if(!auth)return put(feature29(false)+'<p>Masuk untuk melihat biaya dan riwayat laporan.</p>'+btn('Masuk dengan Google',"login('gaji')"))
   if(busy)return put(note('Analisis sedang berlangsung…'))
   try{
    const [user,quote,h]=await Promise.all([session(),api('/selection',{action}),api('/career',{op:'history'})])
@@ -49,18 +49,18 @@ const career26=(()=>{
    }
    if(!node.isConnected||ticket!==sequence||busy)return
    const {cv,target,industry}=source
-   put('<h3>Seberapa siap Anda untuk posisi impian?</h3><p>Temukan pilihan jabatan, keterampilan yang perlu diasah, dan rencana 90 hari berdasarkan CV Anda.</p>'+
+   put(feature29(false,q)+
     '<label>Sumber CV<select id="pick26" onchange="career26.reload()">'+options.map(o=>'<option value="'+esc(o.id)+'" '+(o.id===id?'selected':'')+'>'+esc(o.title)+'</option>').join('')+'</select></label>'+
     (info||(!cv?note('Riwayat CV kosong. Lengkapi di editor atau tempel riwayat di bawah.')+linkTo('editor','Buka editor CV'):''))+
     '<label>Posisi target<input id="goal26" maxlength="100" placeholder="Contoh, Finance Manager" value="'+esc(target)+'"></label>'+
     '<label>Industri (opsional)<input placeholder="Isi jika belum tercantum di CV" id="sector26" maxlength="100" value="'+esc(industry)+'"></label>'+
     '<label>Ringkasan dan riwayat dari CV<textarea id="source26" style="height:200px">'+esc(cv)+'</textarea></label>'+
     '<p>Periksa jabatan, tanggal, dan pencapaian. Hapus data pribadi atau rahasia. Perubahan di sini hanya berlaku untuk analisis ini.</p>'+
-    note(q.unlimited?'Admin unlimited · 0 kredit':('Saldo '+q.balance+' kredit · '+q.cost+' kredit per laporan baru, termasuk analisis ulang.'))+
-    (!q.unlimited&&q.balance<q.cost?note('Kurang '+(q.cost-q.balance)+' kredit.')+btn('Beli Kredit AI','topup14()'):q.labels.length?button('Analisis Karier Saya · '+q.cost+' kredit','generate()'):note('Layanan belum tersedia. Coba lagi nanti.'))+
+    '<p>Kredit dipotong saat laporan berhasil dibuat. Analisis ulang dihitung sebagai laporan baru.</p>'+
+    (!q.unlimited&&q.balance<q.cost?short29(q):q.labels.length?button('Analisis Karier Saya · '+(q.unlimited?0:q.cost)+' kredit','generate()'):note('Layanan belum tersedia. Coba lagi nanti.'))+
     '<h3>Riwayat laporan</h3><p>Buka atau unduh kembali tanpa biaya.</p>'+
     (rows.map((r,i)=>'<p>'+button(esc(r.target)+' · '+new Date(r.date).toLocaleString('id-ID'),'view('+i+')')+'</p>').join('')||'Belum ada laporan.'))
-  }catch{if(node.isConnected)put(note('Profil belum dapat dimuat. Periksa koneksi dan instalasi 026D.')+button('Coba lagi','init()'))}
+  }catch{if(node.isConnected)put(note('Profil belum dapat dimuat. Periksa koneksi dan coba lagi.')+button('Coba lagi','init()'))}
  }
  async function generate(){
   if(busy)return
@@ -78,7 +78,7 @@ const career26=(()=>{
    if(node.isConnected&&await session()===owner){rows.unshift(report);view(0)}
    else await refresh()
   }catch(e){
-   put(note(e.message==='424'?'Hasil AI belum valid atau layanan tidak tersedia. Reservasi kredit dilepas.':e.message==='402'?'Saldo tidak cukup. Buka kembali untuk membeli kredit.':'Periksa riwayat dan saldo sebelum mencoba kembali. Tarif, sesi, atau koneksi mungkin berubah.')+button('Tinjau kembali','init(&quot;retry&quot;)'))
+   put(note(e.message==='424'?'Hasil AI belum valid atau layanan tidak tersedia. Kredit dikembalikan.':e.message==='402'?'Saldo tidak cukup. Buka kembali untuk membeli kredit.':'Periksa riwayat dan saldo sebelum mencoba kembali. Tarif, sesi, atau koneksi mungkin berubah.')+button('Tinjau kembali','init(&quot;retry&quot;)'))
   }finally{busy=false}
  }
  async function refresh(){busy=false;await init()}

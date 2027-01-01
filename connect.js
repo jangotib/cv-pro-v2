@@ -200,7 +200,7 @@ function passList11(){
   const state=p?'Aktif':v.busy?'Menunggu pembayaran':v.paid?'Paket berakhir':v.legacy?'Draf lama':'Gratis'
   const actions=p?btn('Buka CV',"openPass11('"+p.id+"')"):btn('Buka CV','readDraft('+i+')')
   const more=v.busy?linkTo('riwayat','Cek pesanan'):p?(eligible29(p)?btn('Upgrade paket',"openPass11('"+p.id+"',true)",''):''):btn(v.paid?'Beli ulang':'Pilih paket',"reopen29('"+v.id+"',"+(tier>0?tier:1)+",'"+(v.pdf==='en'?'en':v.pdf==='id'?'id':'')+"')",'')
-  const packages=list.map(x=>'<p>'+esc(plans[codes.indexOf(x.code)])+' · '+(codes.indexOf(x.code)>2?'Dua bahasa':x.pdf29==='en'?'Inggris':'Indonesia')+'<br>Unduh hingga '+date11(x.expires)+'</p><div class="creditD2">'+(Number.isSafeInteger(x.remaining29)?'Sisa kredit AI paket <b>'+x.remaining29.toLocaleString('id-ID')+'</b>':'Saldo paket belum terinci')+'</div>')
+  const packages=list.map(x=>'<p>'+esc(plans[codes.indexOf(x.code)])+' · '+(codes.indexOf(x.code)>2?'Dua bahasa':x.pdf29==='en'?'Inggris':'Indonesia')+'<br>Unduh hingga '+date11(x.expires)+'</p>'+(Number.isSafeInteger(x.remaining29)?'<div class="creditD2">Sisa kredit AI paket <b>'+x.remaining29.toLocaleString('id-ID')+'</b></div>':''))
   return '<article><div class="acRow"><strong>'+esc(p?.title||v.title||'CV tanpa nama')+'</strong><span class="acStatus" data-state="'+(p?1:v.paid?2:3)+'">'+state+'</span></div>'+(packages[0]||(tier>0?'<p>'+esc(plans[tier])+'</p>':''))+(packages.length>1?'<details><summary>Paket lain</summary>'+packages.slice(1).join('')+'</details>':'')+(v.deadline&&!v.busy?'<p>Tersimpan hingga '+date11(v.deadline)+'</p>':'')+'<div class="acRow">'+actions+more+'</div>'+(eligible29(p)?'<small>Potongan '+money11(p.discount)+' hingga '+date11(p.until)+'</small>':'')+'</article>'
  })
  return '<h3>CV dan paket saya</h3>'+(cards.join('')||'<p>Belum ada CV tersimpan.</p>'+linkTo('editor','Buka editor →'))+'<small>Draf gratis tersimpan 7 hari, CV berbayar 3 bulan sejak penyimpanan atau pembayaran terakhir. Draf lama tambahan hanya tersedia sampai tanggal yang tertera. Setelah batas penyimpanan, draf tidak bisa dibuka lagi. Masa unduh dan kredit mengikuti ketentuan paket.</small>'
@@ -312,4 +312,32 @@ async function correctName13(){
 function file21(m,kind){
  if(kind.startsWith('letter_'))return 'Surat_Lamaran_'+[m.profile.nama||'Nama',m.application23?.position||m.application23?.role||'Posisi',kind.endsWith('en')?'EN':'ID'].map(x=>String(x).replace(/[^\p{L}\p{N}]+/gu,'_').slice(0,70)).join('_')+'.pdf'
  return 'CV_'+[m.profile.nama||'Nama',kind==='cv_en'&&m.english?.[0]||m.profile.roleidn||'Posisi'].map(x=>String(x).replace(/[^\p{L}\p{N}]+/gu,'_').slice(0,70)).join('_')+'.pdf'
+}
+
+function feature29(test,q){
+ const title=test?'Seberapa baik bahasa Inggris Anda?':'Siapkan langkah karier berikutnya'
+ const intro=test?'Perkirakan tingkat bahasa Inggris untuk CV dan dapatkan koreksi tulisan Anda.':'Temukan keterampilan yang perlu Anda perkuat untuk posisi tujuan dan susun rencana 90 hari.'
+ const example=test?`<section class="sample29">
+<strong>Menengah · Intermediate</strong>
+<table aria-label="Contoh nilai tes"><tbody>
+<tr><th>Grammar</th><td>8/10</td></tr>
+<tr><th>Vocabulary</th><td>7/10</td></tr>
+<tr><th>Reading</th><td>8/10</td></tr>
+<tr><th>Listening</th><td>5/10</td></tr>
+<tr><th>Writing</th><td>13/20</td></tr>
+</tbody><tfoot><tr><th>Total</th><td>41/60</td></tr></tfoot></table>
+<b>Evaluasi AI</b>
+<p>Anda memahami teks kerja sehari-hari dan mampu menulis pesan yang jelas. Untuk melatih kemampuan menyimak, dengarkan rekaman rapat singkat dan catat keputusan pentingnya.</p>
+<b>Rekomendasi untuk CV</b>
+<p lang="en">English — Intermediate</p>
+<button class="btn" type="button" disabled>Terapkan ke CV</button>
+<small>Tombol ini tersedia setelah Anda menyelesaikan tes dan mendapat rekomendasi tingkat bahasa.</small>
+</section>`:'<b>Rencana 90 hari</b><p>Hari 1–30 · Pelajari cara membaca laporan penjualan.</p><p>Hari 31–60 · Buat laporan mingguan dari data latihan.</p>Hari 61–90 · Presentasikan temuan dan usulkan satu perbaikan.'
+ return '<div class="feature29"><h3>'+title+'</h3><p>'+intro+'</p>'+
+ (q?'<div class="cost29"><b>'+(q.unlimited?'0':Number(q.cost))+' kredit AI '+(test?'per tes':'per laporan')+'</b><span>Saldo '+(q.unlimited?'∞':Number(q.balance))+' kredit</span></div>':'')+
+ '<details><summary>Contoh hasil</summary><div>'+example+'</div></details><small>'+
+ (test?'30 menit · 40 soal pilihan ganda dan 2 tugas menulis. Hasil hanya perkiraan untuk CV. Kemampuan berbicara tidak diuji dan Anda tidak mendapat sertifikat.':'Rekomendasi didasarkan pada riwayat yang Anda berikan. Waktu pengembangan karier dapat berbeda untuk setiap orang.')+'</small></div>'
+}
+function short29(q){
+ return note('Anda perlu '+(q.cost-q.balance)+' kredit lagi.')+btn('Isi ulang kredit AI','topup14()')
 }
