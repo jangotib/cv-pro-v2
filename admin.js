@@ -294,7 +294,8 @@ function readRouting(f){
 function draw(){
  const el=$('#records');if(!el)return
  let html='',table=false;rows=[]
- if(tab===0||tab===7){html=stats();table=tab===7;if(!tab)html+='<h3>Seluruh periode · Versi CV tersimpan per template</h3>'+data.templatesUsed.map(t=>list(safe(titles[t.template_no-1]),t.versions)).join('')+'<h3>Seluruh periode · Aktivitas AI</h3>'+data.usage.map(u=>list(safe(u.action)+' · '+safe(u.state),u.calls+' permintaan')).join('')}
+ if(tab===7){html=stats();table=true}
+ if(tab===0){html='<div id="overviewF2"></div><details><summary>Statistik tambahan</summary>' +'<h3>Seluruh periode · Versi CV tersimpan per template</h3>'+data.templatesUsed.map(t=>list(safe(titles[t.template_no-1]),t.versions)).join('')+'<h3>Seluruh periode · Aktivitas AI</h3>'+data.usage.map(u=>list(safe(u.action)+' · '+safe(u.state),u.calls+' permintaan')).join('')+'</details>'}
  if(tab===1){table=true;rows=data.users.map(u=>({email:u.email,uid:u.owner_id,kredit:u.balance,status:settings('account',u.owner_id).blocked?'Diblokir':u.review_required?'Tinjau':'Aktif',paket:data.orders.find(o=>o.owner_id===u.owner_id&&['paid','ready'].includes(o.status))?.package_code||'—',terdaftar:date(u.created_at)}))}
  if(tab===2){html=opbtn('Perbarui transaksi','load()')+'<details id="hooks27"><summary>Sinkronisasi Midtrans · 50 terbaru</summary><p>Webhook terverifikasi, pemeriksaan terjadwal dan cek status pesanan. Cek saat masih menunggu tidak dicatat. Muat ulang hanya membaca log.</p><button type="button">Muat ulang</button><div aria-live="polite"></div></details>';table=true;rows=data.orders.map(o=>({pesanan:o.id,email:data.users.find(u=>u.owner_id===o.owner_id)?.email||'',berlaku:o.expires_at,status:o.status,rupiah:o.amount,paket:o.package_code,pengguna:o.owner_id,dibuat:date(o.created_at),lunas:date(o.paid_at),berakhir:date(o.expires_at),voucher:o.voucher}))}
  if(tab===3)html='<div id=margin27></div>'+'<p>Gratis tetap ATS Klasik bercap air. Perubahan berlaku untuk pesanan baru.</p>'+data.packages.filter(p=>p.price&&p.code!=='ai50-v1').sort((a,b)=>a.price-b.price).map(p=>form('package',p.code,'<b>'+safe(p.title)+'</b>'+field('price','Harga Rp',p.price,'number')+field('credits','Kredit AI',p.credits,'number')+field('days','Hari akses',p.access_days,'number')+field('enabled','Aktif',p.enabled,'check'))).join('')
@@ -305,8 +306,9 @@ function draw(){
  if(tab===9){table=true;rows=data.events.map(x=>({waktu:date(x.ts),admin:x.actor,aksi:x.kind,target:x.k,rincian:JSON.stringify(x.details)}))}
  if(tab===10)html=list('Cloudflare Worker','Merespons')+list('Supabase','Data terbaca')+list('Kunci AI',safe(data.configured?.join(', ')||'Belum diatur'))+list('Midtrans Sandbox',data.sandbox?'Terkonfigurasi':'Nonaktif')+opbtn('Perbarui','load()')
  const states=[...new Set(rows.map(x=>x.status).filter(Boolean))]
- el.innerHTML='<div class="ops"><aside>'+menus.map((s,i)=>'<button class="'+(tab===i?'on':'')+'" onclick="Ops.go('+i+')">'+s+'</button>').join('')+'</aside><section><h3>'+menus[tab]+'</h3><p>Sandbox · WIB · Maks. 1.000 akun dan pesanan terbaru, 500 aktivitas admin. Laporan berdasarkan tanggal pesanan.</p>'+html+(table?'<div class="opsTools"><input aria-label="Cari" value="'+safe(query)+'" placeholder="'+(tab===2?'Nomor pesanan, email atau paket':'Cari…')+'" oninput="Ops.search(this.value)">'+(states.length?'<select aria-label="Status" onchange="Ops.filter(this.value)"><option value="">Semua status</option>'+states.map(x=>'<option value="'+safe(x)+'" '+(filter===x?'selected':'')+'>'+safe(tab===2?statusF[x]||x:x)+'</option>').join('')+'</select>':'')+opbtn('Ekspor CSV','csv()')+'</div><div id="opsTable"></div>':'')+'<div id="opsEdit"></div></section></div>'
- if(tab===0||tab===7)bind28(el)
+ el.innerHTML='<div class="ops"><aside>'+menus.map((s,i)=>'<button class="'+(tab===i?'on':'')+'" onclick="Ops.go('+i+')">'+s+'</button>').join('')+'</aside><section>'+(tab===0?'':'<h3>'+menus[tab]+'</h3><p>Sandbox · WIB · Maks. 1.000 akun dan pesanan terbaru, 500 aktivitas admin. Laporan berdasarkan tanggal pesanan.</p>')+html+(table?'<div class="opsTools"><input aria-label="Cari" value="'+safe(query)+'" placeholder="'+(tab===2?'Nomor pesanan, email atau paket':'Cari…')+'" oninput="Ops.search(this.value)">'+(states.length?'<select aria-label="Status" onchange="Ops.filter(this.value)"><option value="">Semua status</option>'+states.map(x=>'<option value="'+safe(x)+'" '+(filter===x?'selected':'')+'>'+safe(tab===2?statusF[x]||x:x)+'</option>').join('')+'</select>':'')+opbtn('Ekspor CSV','csv()')+'</div><div id="opsTable"></div>':'')+'<div id="opsEdit"></div></section></div>'
+ if(tab===7)bind28(el)
+ if(tab===0) overviewF2(el.querySelector('#overviewF2'),data)
  if(tab===3)margin27(el.querySelector('#margin27'),data.packages)
  if(tab===5&&aiForm()){
   sequences()
@@ -446,4 +448,88 @@ function history27(panel){
  }
  panel.ontoggle=()=>{if(panel.open)refresh()}
  button.onclick=refresh
+}
+
+function overviewF2(host,data){
+const root=host.attachShadow({mode:"open"});root.innerHTML=`<style>
+*{box-sizing:border-box}:host{display:block;margin:0;background:#f4f7fe;color:#101d49;font:15px/1.5 system-ui}main,nav{width:100%;margin:auto}header,article{background:white;border:1px solid #dfe6f5}nav,.row,summary{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}nav{padding:17px 0}nav b{font-size:22px;letter-spacing:-1px}i{background:#112661;color:white;border-radius:10px;padding:7px 10px;font:700 16px system-ui}a{color:#234ac5;text-decoration:none;font-weight:600}nav span{background:#fff1ca;color:#815006;border-radius:20px;padding:6px 12px;font-size:13px}h1,h2,p{margin:0}h1{font-size:clamp(25px,4vw,34px);letter-spacing:-1.2px}h2{font-size:18px;letter-spacing:-.4px}small,p{color:#566683;font-size:13px}button,select,input{font:600 14px system-ui;padding:10px 13px;border:1px solid #d5dff4;border-radius:10px;background:white;color:#2444a1;max-width:100%;min-height:43px}button,summary,select{cursor:pointer}button:hover{border-color:#264dea}button.on,#csv{background:#1945d5;color:white;border-color:#1945d5}main{padding:8px 0}#filters{display:flex;gap:6px;flex-wrap:wrap;margin:20px 0 10px}article{border-radius:18px;padding:21px;min-width:0;box-shadow:0 4px 12px #173a8804}section,#kpi{display:grid;gap:16px;margin-top:18px;grid-template-columns:1.6fr 1fr}#kpi{grid-template-columns:repeat(4,1fr)}#kpi strong{display:block;font-size:clamp(20px,2.2vw,29px);letter-spacing:-1px;margin:6px 0}#kpi article:first-child{background:linear-gradient(120deg,#102ea2,#265cf0);color:white}em{font:600 13px system-ui;color:#007254;background:#dcf8ed;border-radius:7px;padding:3px 7px}em.down{color:#ad3333;background:#fff0ee}#plot{height:225px;display:flex;align-items:end;gap:3px;background:repeating-linear-gradient(to top,#dee6f7 0 1px,transparent 1px 25%);margin-top:15px}#plot button{height:100%;padding:0;min-width:0;flex:1;border:0;background:none;display:flex;align-items:end;justify-content:center}#plot span{width:100%;max-width:60px;background:linear-gradient(#3363f5,#a2c4ff);border-radius:5px 5px 0 0}#plot button:is(:hover,:focus) span,#plot .pick span{background:#133bbb}#tip{display:block;margin-top:15px;color:#2046be}.line{padding:10px 0;border-bottom:1px solid #edf0f8}.track{height:7px;background:#eef2fb;border-radius:6px;margin:6px 0}.track div{background:#365ded;height:100%;border-radius:6px}.total{background:#eaf0ff;padding:14px;border-radius:12px;margin:12px 0;color:#133da9}details{margin-top:12px}summary{color:#2147bd;font-weight:600;padding:9px 0}summary:after{content:'＋'}details[open]>summary:after{content:'−'}input[type=number]{width:145px}html{scroll-behavior:smooth}#custom{padding:10px 0}#custom input{margin:4px}#notice{margin-top:16px}#notice summary{justify-content:start}#notice p{padding-left:12px}#costs label{margin:6px 0}#plot+div{margin-top:6px}article>p{margin:8px 0}#sales .line:first-child .track div{background:#009e85}
+@media(max-width:1170px){#kpi{grid-template-columns:1fr 1fr}section{grid-template-columns:1fr}nav .row{display:none}}@media(max-width:680px){:host{display:block;font-size:14px}article{padding:14px}#kpi,section{gap:9px}#kpi article{padding:12px;font-size:13px}#kpi strong{font-size:clamp(16px,4.8vw,22px)}button,select{font-size:13px;padding:9px}#plot{gap:1px;height:170px}#filters{gap:4px}#kpi em{font-size:12px}#costs input{width:115px}nav span{font-size:12px}}
+</style><main><div class=row><h1>Ikhtisar bisnis</h1><button id=csv>↓ Ekspor CSV</button></div>
+<p>Sandbox · WIB · Berdasarkan tanggal pembayaran. Pengembalian dana dan transaksi gratis dikecualikan. Maksimal 1.000 pesanan, 1.000 akun dan 200 panggilan AI terbaru.</p><p id=limit></p><div id=filters></div><form hidden id=custom><label>Dari <input required type=date id=start></label><label>Sampai <input required type=date id=end></label><button>Terapkan</button></form>
+<p id=range></p><div id=kpi></div>
+<section><article><div class=row><h2>Tren bisnis</h2><div><select id=metric aria-label=Indikator><option>Pendapatan</option><option>Transaksi</option><option>Pendaftaran</option><option>Panggilan AI</option></select> <select id=unit aria-label=Interval><option>Harian</option><option>Mingguan</option><option>Bulanan</option></select></div></div><b id=tip aria-live=polite></b><div id=plot></div><div class=row id=axis></div><div id=avg class="row total"></div></article>
+<article><h2>Penjualan paket</h2><p>Diurutkan berdasarkan jumlah terjual</p><div id=sales></div></article></section>
+<section id=finance><article><h2>Estimasi laba</h2><p>Biaya manual dalam rupiah. Isian kosong belum diperhitungkan.</p><p id=warning></p><div id=profit></div><details id=edit><summary>Ubah biaya manual</summary><div id=costs></div><button id=reset>Atur ulang</button><p>Perubahan hanya berlaku untuk rentang ini hingga meninggalkan ikhtisar.</p></details><details><summary>Dasar perhitungan</summary><p>Biaya pembayaran awal diasumsikan 0,7% dari nilai lunas. Ganti dengan biaya aktual jika tersedia. Biaya AI dijumlahkan dari riwayat panggilan. Estimasi sebelum pajak hanya memperhitungkan biaya yang terisi.</p></details></article>
+<article><h2>Perjalanan pelanggan</h2><p>Akun baru dalam periode ini · Pembelian paket pertama dalam periode yang sama</p><div id=funnel></div><p id=loss></p></article></section>
+<article id=notice><div class=row><h2>Perlu perhatian</h2><small>Data terbaru · Semua tanggal</small></div></article>
+</main>`
+
+const $=id=>root.getElementById(id),day=86400000,today=Math.floor((Date.now()+7*3600000)/day),iso=d=>new Date(d*day).toISOString().slice(0,10),date=d=>new Date(d*day).toLocaleDateString('id-ID',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'}),num=n=>Math.round(n).toLocaleString('id-ID'),rp=n=>'Rp'+num(n),pct=n=>n.toLocaleString('id-ID',{maximumFractionDigits:1})+'%',names=['Express','Basic','Complete','Pejuang Kerja','Isi ulang AI'],manual=['Server dan database','TikTok Ads','Meta Ads','Google Ads','Influencer','Iklan lain','Biaya lain','Pembayaran','Penggunaan AI'],memory={}
+let a,b,tot,fees,key,report,partial
+
+const stamp=s=>s?Math.floor((Date.parse(s)+25200000)/day):NaN
+const paid=data.orders.filter(x=>['ready','paid'].includes(x.status)&&x.amount>0&&x.paid_at)
+const calls=data.report?.history||[]
+const packages=['express-v1','basic-v1','complete-v1','pejuang-v1','ai50-v1']
+function sum(l,r){
+ const within=s=>stamp(s)>=l&&stamp(s)<=r
+ const orders=paid.filter(o=>within(o.paid_at)),people=data.users.filter(u=>within(u.created_at))
+ const set=new Set(people.map(u=>u.owner_id))
+ const checked=new Set(data.orders.filter(o=>o.amount>0&&o.package_code!=='ai50-v1'&&within(o.created_at)&&set.has(o.owner_id)).map(o=>o.owner_id))
+ const buyers=new Set(orders.filter(o=>checked.has(o.owner_id)&&within(o.created_at)&&o.package_code!=='ai50-v1').map(o=>o.owner_id))
+ const amounts=packages.map(k=>orders.filter(o=>o.package_code===k).reduce((n,o)=>n+Number(o.amount),0))
+ const runs=calls.filter(c=>within(c.started))
+ return [amounts.reduce((x,y)=>x+y,0),orders.length,people.length,runs.length,new Set(orders.map(o=>o.owner_id)).size,checked.size,buyers.size,0,...packages.map(k=>orders.filter(o=>o.package_code===k).length),...amounts]
+}
+function line(k,v){return '<div class="row line"><span>'+k+'</span><b>'+v+'</b></div>'}
+function bar(v){return '<div class=track><div style="width:'+v+'%"></div></div>'}
+function chart(){
+ let j=$('metric').selectedIndex,u=$('unit').selectedIndex,groups=[]
+ for(let l=a;l<=b;){let r=Math.min(b,u===0?l:u===1?l+6:Date.UTC(new Date(l*day).getUTCFullYear(),new Date(l*day).getUTCMonth()+1,1)/day-1)
+ groups.push([date(l)+(r>l?' – '+date(r):''),sum(l,r)[j]]);l=r+1}
+ let max=Math.max(1,...groups.map(x=>x[1]))
+ $('plot').replaceChildren()
+ groups.forEach(([label,n],i)=>{let el=document.createElement('button');el.title=label+' · '+(j?num:rp)(n);el.setAttribute('aria-label',el.title);el.innerHTML='<span style="height:'+Math.max(1,n/max*100)+'%"></span>';el.onfocus=el.onclick=el.onmouseenter=()=>{$('plot').querySelector('.pick')?.classList.remove('pick');el.className='pick';$('tip').textContent=el.title};$('plot').append(el);if(i===groups.length-1)el.onclick()})
+ $('axis').innerHTML='<small>'+date(a)+'</small><small>'+date(b)+'</small>'
+}
+function profit(){
+ $('warning').textContent=partial&&!fees.corrected?'Biaya AI belum lengkap. Isi total biaya AI agar laba lebih akurat.':'Estimasi memakai biaya yang tercantum.';let rev=tot[0],cost=[fees[7],fees[8],...fees.slice(0,7)],net=rev-cost.reduce((x,y)=>x+y),ads=fees.slice(1,6).reduce((x,y)=>x+y)
+ $('profit').innerHTML=line('Pendapatan',rp(rev))+line('Pembayaran',rp(cost[0]))+line('Penggunaan AI',rp(cost[1]))+line('Iklan',rp(ads))+line('Operasional lain',rp(fees[0]+fees[6]))+'<div class="total row"><b>'+(partial&&!fees.corrected?'Sementara · ':'')+rp(net)+'</b> Margin '+(rev?pct(net/rev*100):'—')+'</div>'
+ report=[['Periode WIB',iso(a)+' sampai '+iso(b)],['Pendapatan',rev],['Transaksi',tot[1]],['Pelanggan',tot[4]],['Pendaftaran',tot[2]],['Panggilan AI',tot[3]],...names.map((n,i)=>[n,tot[i+13],tot[i+8]+' terjual']),...['Biaya pembayaran','Biaya AI',...manual].map((n,i)=>[n,cost[i]]),['Estimasi laba',net],['Cakupan', $('limit').textContent+' '+$('warning').textContent],['Akun baru ke checkout',tot[5]],['Akun baru membeli',tot[6]]]
+}
+function editor(){
+ const runs=calls.filter(c=>stamp(c.started)>=a&&stamp(c.started)<=b)
+ partial=!data.report||runs.some(c=>c.estimate_idr==null)||calls.length>=200&&stamp(calls.at(-1).started)>=a
+ fees=memory[key]??=[0,0,0,0,0,0,0,Math.round(tot[0]*.007),Math.round(runs.reduce((n,c)=>n+Number(c.estimate_idr||0),0))]
+ $('costs').innerHTML=manual.map((n,i)=>'<label class=row>'+n+' (Rp)<input type=number min=0 max=999999999999 value="'+fees[i]+'"></label>').join('')
+ $('costs').querySelectorAll('input').forEach((el,i)=>el.oninput=()=>{if(el.validity.valid){fees[i]=Number(el.value);if(i===8)fees.corrected=el.value!=='';profit()}})
+ profit()
+}
+function render(l,r,idx){
+ a=l;b=r;key=a+'-'+b;tot=sum(a,b);let prev=sum(a-(b-a+1),a-1)
+ $('start').value=iso(a);$('end').value=iso(b)
+ Array.from($('filters').children).forEach((el,i)=>el.className=i===idx?'on':'')
+ $('range').textContent=date(a)+' – '+date(b)+' WIB · Dibandingkan dengan '+date(a-(b-a+1))+' – '+date(a-1)
+ $('kpi').innerHTML=['Pendapatan','Transaksi berhasil','Pengguna baru','Pembeli unik'].map((n,i)=>{let j=[0,1,2,4][i],v=tot[j],p=prev[j];return '<article>'+n+'<strong>'+(i?num:rp)(v)+'</strong><em class="'+(v<p?'down':'')+'">'+(p?(v>=p?'↗ ':'↘ ')+pct(Math.abs(v/p-1)*100):'Tanpa pembanding')+'</em></article>'}).join('')
+ $('avg').innerHTML='Rata-rata per transaksi <b>'+(tot[1]?rp(tot[0]/tot[1]):'—')+'</b>'
+ let units=tot.slice(8,13),peak=Math.max(...units.slice(0,4),1)
+ $('sales').innerHTML=[0,1,2,3].sort((x,y)=>units[y]-units[x]).map(i=>line(names[i]+' · '+units[i],rp(tot[13+i]))+bar(100*units[i]/peak)).join('')+line('Isi ulang AI · '+units[4],rp(tot[17]))
+ let flow=[tot[2],tot[5],tot[6]],labels=['Mendaftar','Checkout paket','Membayar paket']
+ $('funnel').innerHTML=flow.map((n,i)=>line(labels[i],num(n))+bar(flow[0]?n/flow[0]*100:0)).join('')+'<div class="total row">Konversi pendaftar <b>'+(tot[2]?pct(tot[6]/tot[2]*100):'—')+'</b></div>'
+ $('loss').textContent='Kunjungan dan awal pengisian CV belum dilacak. Isi ulang tidak termasuk dalam konversi.'
+ $('limit').textContent=data.orders.length>=1000||data.users.length>=1000||calls.length>=200?'Batas data tercapai. Angka dan perbandingan periode dapat mencakup sebagian data saja.':''
+ chart();editor()
+}
+$('reset').onclick=()=>{delete memory[key];editor()}
+$('metric').onchange=$('unit').onchange=chart
+for(let id of ['start','end']){$(id).min=iso(today-364);$(id).max=iso(today);$(id).oninput=()=>$('end').setCustomValidity('')}
+$('custom').onsubmit=e=>{e.preventDefault();let x=$('start').valueAsNumber/day,y=$('end').valueAsNumber/day;if(x>y){$('end').setCustomValidity('Pilih tanggal akhir setelah tanggal mulai.');$('end').reportValidity();return}render(x,y,4)}
+;['Hari ini','7 hari','30 hari','Bulan ini','Pilih tanggal'].forEach((n,i)=>{let el=document.createElement('button');el.textContent=n;el.onclick=()=>{$('custom').hidden=i!==4;if(i!==4)render(today-[0,6,29,new Date(today*day).getUTCDate()-1][i],today,i)};$('filters').append(el)})
+const alerts=[['Lunas, masih diproses',data.orders.filter(o=>o.status==='paid').length,2],['Pembayaran tertunda lebih dari 30 menit',data.orders.filter(o=>o.status==='pending'&&Date.now()-Date.parse(o.created_at)>1800000).length,2],['Panggilan AI bermasalah',calls.filter(c=>!['ok','started'].includes(c.status)).length,5]]
+for(const [title,count,tab] of alerts){
+ const el=document.createElement('button');el.textContent=title+' · '+count+' →';el.onclick=()=>Ops.go(tab);el.style.margin='10px 6px 0 0';$('notice').append(el)
+}
+$('csv').onclick=()=>{let el=document.createElement('a');el.download='Sandbox-CVPro-'+key+'.csv';el.href=URL.createObjectURL(new Blob(['\ufeff'+report.map(r=>r.map(v=>JSON.stringify(v)).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));el.click();setTimeout(()=>URL.revokeObjectURL(el.href),1000)}
+render(today-29,today,2)
+
 }
