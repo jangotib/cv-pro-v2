@@ -23,13 +23,25 @@ function askC(q,title='Gunakan bantuan AI?',info='Teks yang Anda pilih dan konte
 }
 const cfg=window.cvSettings,baseURL=location.origin+location.pathname
 let client=null
+let payment7='unknown'
+function applyPayment7(p){
+ payment7=p?.mode==='sandbox'&&p.live===false&&typeof p.enabled==='boolean'?(p.enabled?'sandbox':'disabled'):p?.mode==='locked'?'locked':'unknown'
+ const line=document.getElementById('trial7')
+ if(line)line.textContent=(payment7==='sandbox'?'Pembayaran simulasi':'Pembayaran belum tersedia')+' · Gunakan data fiktif. Jangan gunakan uang asli.'
+}
+function canPay7(){return payment7==='sandbox'}
 async function initAuth(){
+ applyPayment7(null)
  if(location.protocol==='https:'&&location.origin==='https://jangotib.github.io'){
   try{
-   const response=await fetch(cfg.api+'/config',{redirect:'error'})
+   const response=await fetch(cfg.api+'/config',{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000)})
    if(response.ok){
-    const settings=await response.json();catalogUpdate(settings.catalog)
-    if(/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(settings.url))Object.assign(cfg,{url:settings.url,key:settings.key,ai:settings.ai,sandbox:settings.sandbox})
+    const settings=await response.json()
+    if(/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(settings.url)){
+     Object.assign(cfg,{url:settings.url,key:settings.key,ai:settings.ai})
+     applyPayment7(settings.payment)
+     catalogUpdate(settings.catalog)
+    }
    }
   }catch{}
  }
@@ -46,6 +58,7 @@ function quoteF({cost,balance,unlimited}){
  return unlimited?'Admin · 0 kredit · saldo tanpa batas':cost+' kredit jika berhasil, meski hasil tidak dipakai. Saldo '+balance+' → '+(balance>=cost?balance-cost:'tidak cukup')
 }
 async function api(path,body){
+ if(path==='/checkout'&&!canPay7())throw Error('503')
  if(path==='/ai'&&body?.consent&&!body.cancel&&!body.approved){
   const quote=await api('/selection',{action:body.action,context:body.context,intent:body.intent}),{labels}=quote;if(body.intent&&quote.writing!=='023A')throw Error('VERSION23')
   body.cost=quote.cost;if(!quote.unlimited&&quote.balance<quote.cost){emptyCredits(quote);throw Error('declined')}
@@ -80,7 +93,7 @@ async function api(path,body){
 function login(next){
  if(location.hash==='#admin')next='admin'
  sync()
- if(!client)return show('Mode lokal',note('Login belum tersedia di halaman ini. Impor, edit dan unduh ATS Klasik tersedia di perangkat ini.')+btn('Kembali','d.close()'))
+ if(!client)return show('Layanan masuk belum tersedia',note('Coba lagi nanti. Impor, edit dan unduh ATS Klasik tersedia di perangkat ini.')+btn('Kembali','d.close()'))
  if(auth)return run(()=>afterLogin(next))
  show('Masuk dengan Google',note('Draf sementara disimpan di tab ini selama login.'+(next==='akun'?' Setelah masuk, isi CV dan foto disimpan ke akun Anda.':''))+btn('Lanjut dengan Google',"redirectLogin('"+next+"')"))
 }

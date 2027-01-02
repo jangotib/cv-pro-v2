@@ -112,7 +112,7 @@ function assist(i,key,tailor=false,ideas=false){
   '<label>Bahasa hasil<select id="aiLang23"><option value="id">Indonesia</option><option value="en" '+(english?'selected':'')+'>English</option></select></label><small>Hasil diterapkan ke kolom ini. Untuk versi terpisah, gunakan Terjemahkan CV.</small>'+
   note('Konteks dan teks di atas dikirim setelah Anda menyetujui biaya. Hapus data pribadi. Satu hasil valid dikenai tarif meski diabaikan.'+(ideas?' Memilih beberapa ide tidak menambah biaya.':''))+
   row(local+btn('Setuju dan kirim · cek tarif','requestAI()')):
-  note(!client?'Mode lokal. AI membutuhkan koneksi akun.':!auth?'Masuk untuk menggunakan kredit AI.':'Layanan AI belum diaktifkan.')+row(local+(client&&!auth?btn('Masuk',"d.close();login('profil')"):''))
+  note(!client?'Layanan AI belum tersedia. Coba lagi nanti.':!auth?'Masuk untuk menggunakan kredit AI.':'Layanan AI belum diaktifkan.')+row(local+(client&&!auth?btn('Masuk',"d.close();login('profil')"):''))
  )+'</div>')
  if(online)balance()
 }
@@ -259,16 +259,16 @@ async function topup14(){
  await loadPasses11()
  if(passError)return noticeC5('Status paket belum terbaca. Silakan coba lagi.')
  if(!current11().length)return show('Isi ulang kredit AI',note('Isi ulang tersedia selama paket berbayar Anda aktif.')+btn('Pilih paket',"d.close();go('paket')"))
- if(!top6.enabled)return noticeC5('Isi ulang sedang tidak tersedia.')
+ if(!canPay7()||!top6.enabled)return noticeC5('Isi ulang sedang tidak tersedia.')
  const rupiah='Rp'+top6.price.toLocaleString('id-ID')
- show('Isi ulang '+top6.credits+' kredit AI',note(rupiah+' · Berlaku '+top6.access_days+' hari sejak pembelian, termasuk setelah paket berakhir. Masa aktif paket tidak berubah. Simulasi QRIS.')+linkTo('syarat','Ketentuan')+'<label class=tick><input type=checkbox id=agree14>Saya menyetujui ketentuan uji.</label>'+btn('Buat QRIS · '+rupiah,'buy14(this)')+'<div id=pay14></div>')
+ show('Isi ulang '+top6.credits+' kredit AI',note(rupiah+' · Berlaku '+top6.access_days+' hari sejak pembelian, termasuk setelah paket berakhir. Masa aktif paket tidak berubah. Simulasi QRIS. Jangan gunakan uang asli.')+linkTo('syarat','Ketentuan')+'<label class=tick><input type=checkbox id=agree14>Saya menyetujui ketentuan uji.</label>'+btn('Buat QRIS · '+rupiah,'buy14(this)')+'<div id=pay14></div>')
 }
 async function buy14(b){
  if(paying||!$('#agree14').checked)return noticeC5('Setujui ketentuan dan tunggu proses sebelumnya selesai.')
  const area=$('#pay14');paying=true;b.disabled=true
  try{
  const id=crypto.randomUUID(),r=await api('/checkout',{id,code:'ai50-v1',credits:top6.credits,days:top6.access_days,terms:'sandbox-1',amount:top6.price})
- area.innerHTML=note('CV2-'+esc(r.id||id)+' · '+esc(r.issue||'QRIS Sandbox'))+btn('Periksa status',"d.close();checkPayment('"+(r.id||id)+"')")
+ area.innerHTML=note('CV2-'+esc(r.id||id)+' · '+(r.issue?'Kode QR belum tersedia. Periksa status pesanan.':'QRIS simulasi'))+btn('Periksa status',"d.close();checkPayment('"+(r.id||id)+"')")
  if(r.qr)area.prepend(qrImage(r.qr))
  if(['#tes','#gaji'].includes(location.hash)&&area.isConnected)watchEnglishPayment(area,r.id||id)
  }catch{area.textContent='Status belum pasti. Periksa Riwayat sebelum memesan kembali.'}finally{paying=false}

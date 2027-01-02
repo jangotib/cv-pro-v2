@@ -163,9 +163,9 @@ function checkoutPage(){
  <p>${plan===1?'CV':'CV dan surat lamaran'} tanpa watermark</p>
  ${pdfPicker29()}<p>Memilih bahasa tidak menerjemahkan dokumen.</p></div>`
  const pay=`<div class="co29"><h3>Pembayaran QRIS</h3>
- <p class="sandbox29">Simulasi Midtrans. Jangan gunakan uang asli.</p>
- ${!auth?btn('Masuk untuk melanjutkan',"login('checkout')"):!cfg.sandbox?note('QRIS simulasi belum aktif.'):
- discount11()+'<details><summary>Punya kode voucher?</summary><label>Kode voucher<input id="promoCV" oninput="resetQuote27()" autocomplete="off"></label><button class="btn" onclick="quoteCV()">Cek voucher</button><p>Minimum Rp1.000. Tidak dapat digabung dengan potongan upgrade.</p></details><div id="cut29"></div><div id="promoResult" aria-live="polite">Total akhir '+total+'</div><p>Sekali bayar, tanpa perpanjangan otomatis.</p><label class="tick"><input id="terms" type="checkbox"><span>Saya menyetujui '+linkTo('syarat','ketentuan uji')+' dan penyimpanan draf. '+(model.profile.nama?.trim()?'Nama dikunci saat pembayaran.':'Nama dikunci saat unduhan pertama.')+' Nama dapat direvisi satu kali per CV.</span></label>'+btn('Buat QRIS simulasi','makeOrder()')}
+ <p class="sandbox29">Pembayaran simulasi. Jangan gunakan uang asli.</p>
+ ${!auth?btn('Masuk untuk melanjutkan',"login('checkout')"):!canPay7()?note('Pembayaran belum tersedia. Coba muat ulang halaman.'):
+ discount11()+'<details><summary>Punya kode voucher?</summary><label>Kode voucher<input id="promoCV" oninput="resetQuote27()" autocomplete="off"></label><button class="btn" onclick="quoteCV()">Cek voucher</button><p>Minimum Rp1.000. Tidak dapat digabung dengan potongan upgrade.</p></details><div id="cut29"></div><div id="promoResult" aria-live="polite">Total akhir '+total+'</div><p>Sekali bayar, tanpa perpanjangan otomatis.</p><label class="tick"><input id="terms" type="checkbox"><span>Saya menyetujui '+linkTo('syarat','syarat dan ketentuan')+' dan penyimpanan draf. '+(model.profile.nama?.trim()?'Nama dikunci saat pembayaran.':'Nama dikunci saat unduhan pertama.')+' Nama dapat direvisi satu kali per CV.</span></label>'+btn('Buat QRIS simulasi','makeOrder()')}
  <div id="qrArea" aria-live="polite"></div></div>`
  return split(panel(recap),panel(pay+row(linkTo('refund','Pengembalian dana')+linkTo('kontak','Kontak')+linkTo('privasi','Privasi'))))
 }
@@ -175,15 +175,16 @@ function cut29(value){
 }
 function qrImage(url){
  const img=new Image()
- img.style.width='min(100%,300px)';img.alt='QRIS Sandbox';img.referrerPolicy='no-referrer'
+ img.style.width='min(100%,300px)';img.alt='QRIS simulasi';img.referrerPolicy='no-referrer'
  img.onerror=()=>img.replaceWith(document.createTextNode('MID_IMAGE · Gambar tidak termuat. Periksa status di Riwayat.'))
  img.src=url
  return img
 }
 async function makeOrder(){
+ if(!canPay7())return noticeC5('Pembayaran belum tersedia.')
  const area=$('#qrArea')
  if(paying||!area)return
- if(!$('#terms')?.checked){area.textContent='Setujui ketentuan uji.';return}
+ if(!$('#terms')?.checked){area.textContent='Setujui syarat dan ketentuan terlebih dahulu.';return}
  const promo=$('#promoCV')?.value.trim().toUpperCase()||''
  if(promo&&(!deal||deal.code!==codes[plan]||deal.voucher!==promo)){area.textContent='Cek voucher terlebih dahulu.';return}
  const upgrade=applied11?.id
@@ -203,7 +204,7 @@ async function makeOrder(){
   if(!area.isConnected||choice!==plan)return
   const v=await api('/checkout',{id,pdf29,confirmedName:model.profile.nama,code:['','express-v1','basic-v1','complete-v1','pejuang-v1'][choice],amount:total,upgrade,voucher:promo,version:active.version_id,terms:'sandbox-1'})
   await loadPasses11();const ref=v.id||id
-  const reason=v.issue==='RECENT'?'Ada pesanan dengan paket dan nominal sama dalam 5 menit terakhir. Periksa pesanan lama, termasuk versi CV dan voucher. Tidak dibuat pesanan baru.':v.qr?'':'QR belum tersedia. Periksa transaksi di Sandbox sebelum mencoba lagi.'
+  const reason=v.issue==='RECENT'?'Ada pesanan dengan paket dan nominal sama dalam 5 menit terakhir. Periksa pesanan lama, termasuk versi CV dan voucher. Tidak dibuat pesanan baru.':v.qr?'':'Kode QR belum tersedia. Periksa pesanan di Riwayat sebelum mencoba lagi.'
   area.innerHTML='<h3>'+money11(total)+' · '+plans[choice]+'</h3><p>Pesanan CV2-'+esc(ref)+'</p>'+note(esc(reason||'Pindai QRIS dengan simulator Midtrans.'))+btn('Periksa status',"checkPayment('"+ref+"')")+linkTo('riwayat','Riwayat')
   if(v.qr)area.prepend(qrImage(v.qr))
   const button=area.parentElement.querySelector('[onclick="makeOrder()"]')
@@ -222,7 +223,7 @@ async function checkPayment(id,download=false){
    a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(res.pdf),x=>x.charCodeAt(0))],{type:'application/pdf'}))
    a.download=res.filename||'CV-Pro-'+download+'-'+id+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000)
   }else if(res.status==='ready'){await loadPasses11();go('riwayat');balance()}
-  else if(res.status==='pending'&&res.qr){show('QRIS Sandbox',note('CV2-'+esc(id)+' · Simulator saja'));content.append(qrImage(res.qr))}
+  else if(res.status==='pending'&&res.qr){show('QRIS simulasi',note('CV2-'+esc(id)+' · Gunakan simulator Midtrans. Jangan gunakan uang asli.'));content.append(qrImage(res.qr))}
   else show('Status pesanan',note(esc(paymentNames[res.status]||'Belum dikonfirmasi')))
  }catch{show('Pesanan belum tersedia',note('Periksa koneksi, status pembayaran dan masa akses. Jangan membayar dua kali.'))}
  finally{paying=false}
@@ -241,7 +242,7 @@ async function orderList(admin=false){
    const again=!deleted&&drafts.some(x=>x.id===o.cv)&&expired&&o.status==='ready'&&tier>0&&/^[a-f0-9-]{36}$/i.test(o.cv)&&!current11().some(p=>p.cv===o.cv)
     ?btn('Beli ulang '+plans[tier]+' · Rp'+amount[tier],"reopen29('"+o.cv+"',"+tier+",'"+(o.pdf29==='en'?'en':o.pdf29==='id'?'id':'')+"')"):''
    return '<div class=item style="overflow-wrap:anywhere"><b>'+esc(tier>0?plans[tier]:o.package_code==='ai50-v1'?'Isi ulang '+(o.credits==null?'':esc(String(o.credits))+' ')+'kredit AI':o.package_code)+' · Rp'+o.amount.toLocaleString('id-ID')+'</b><p>CV2-'+esc(o.id)+'</p>'+note(deleted?'CV telah dihapus · '+(o.status==='ready'?'Unduhan tidak tersedia':esc(paymentNames[o.status]||o.status)):o.package_code==='ai50-v1'&&o.status==='ready'?'Kredit masuk':expired&&o.status==='ready'?'Masa unduh berakhir':esc(paymentNames[o.status]||o.status))+(!deleted&&o.expires_at?'<p>Batas unduh '+new Date(o.expires_at).toLocaleString('id-ID',{timeZone:'Asia/Jakarta'})+' WIB</p>':'')+(!deleted&&['pending','paid','ready'].includes(o.status)?btn('Periksa status',"checkPayment('"+o.id+"')",''):'')+(!deleted&&o.pdf29?'<p>Bahasa PDF · '+(o.pdf29==='en'?'Inggris':'Indonesia')+'</p>':'')+(!deleted&&o.package_code!=='ai50-v1'&&o.status==='ready'&&!expired?downloadsFor(o):'')+again+'</div>'
-  }).join(''):note('Belum ada pesanan daring.'))
+  }).join(''):note('Belum ada transaksi.'))
  }catch{el.textContent='Tidak dapat membuka data. Periksa akses akun.'}
 }
 function records(admin=false){
