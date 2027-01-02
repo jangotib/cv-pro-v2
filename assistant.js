@@ -261,7 +261,7 @@ async function topup14(){
  if(!current11().length)return show('Isi ulang kredit AI',note('Isi ulang tersedia selama paket berbayar Anda aktif.')+btn('Pilih paket',"d.close();go('paket')"))
  if(!canPay7()||!top6.enabled)return noticeC5('Isi ulang sedang tidak tersedia.')
  const rupiah='Rp'+top6.price.toLocaleString('id-ID')
- show('Isi ulang '+top6.credits+' kredit AI',note(rupiah+' · Berlaku '+top6.access_days+' hari sejak pembelian, termasuk setelah paket berakhir. Masa aktif paket tidak berubah. Simulasi QRIS. Jangan gunakan uang asli.')+linkTo('syarat','Ketentuan')+'<label class=tick><input type=checkbox id=agree14>Saya menyetujui ketentuan uji.</label>'+btn('Buat QRIS · '+rupiah,'buy14(this)')+'<div id=pay14></div>')
+ show('Isi ulang '+top6.credits+' kredit AI',note(rupiah+' · Berlaku '+top6.access_days+' hari sejak pembelian, termasuk setelah paket berakhir. Masa aktif paket tidak berubah. '+paymentWarning7())+linkTo('syarat','Ketentuan')+'<label class=tick><input type=checkbox id=agree14>Saya menyetujui syarat dan ketentuan.</label>'+btn('Buat QRIS · '+rupiah,'buy14(this)')+'<div id=pay14></div>')
 }
 async function buy14(b){
  if(paying||!$('#agree14').checked)return noticeC5('Setujui ketentuan dan tunggu proses sebelumnya selesai.')

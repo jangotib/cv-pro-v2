@@ -26,9 +26,8 @@ let client=null
 let payment7='unknown'
 function applyPayment7(p){
  payment7=p?.mode==='sandbox'&&p.live===false&&typeof p.enabled==='boolean'?(p.enabled?'sandbox':'disabled'):p?.mode==='locked'?'locked':'unknown'
- const line=document.getElementById('trial7')
- if(line)line.textContent=(payment7==='sandbox'?'Pembayaran simulasi':'Pembayaran belum tersedia')+' · Gunakan data fiktif. Jangan gunakan uang asli.'
 }
+function paymentWarning7(){return canPay7()?'Pembayaran simulasi. Gunakan hanya simulator Midtrans. Jangan gunakan uang asli.':'Pembayaran belum tersedia.'}
 function canPay7(){return payment7==='sandbox'}
 async function initAuth(){
  applyPayment7(null)

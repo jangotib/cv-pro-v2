@@ -163,7 +163,7 @@ function checkoutPage(){
  <p>${plan===1?'CV':'CV dan surat lamaran'} tanpa watermark</p>
  ${pdfPicker29()}<p>Memilih bahasa tidak menerjemahkan dokumen.</p></div>`
  const pay=`<div class="co29"><h3>Pembayaran QRIS</h3>
- <p class="sandbox29">Pembayaran simulasi. Jangan gunakan uang asli.</p>
+ ${canPay7()?'<p class="sandbox29">'+paymentWarning7()+'</p>':''}
  ${!auth?btn('Masuk untuk melanjutkan',"login('checkout')"):!canPay7()?note('Pembayaran belum tersedia. Coba muat ulang halaman.'):
  discount11()+'<details><summary>Punya kode voucher?</summary><label>Kode voucher<input id="promoCV" oninput="resetQuote27()" autocomplete="off"></label><button class="btn" onclick="quoteCV()">Cek voucher</button><p>Minimum Rp1.000. Tidak dapat digabung dengan potongan upgrade.</p></details><div id="cut29"></div><div id="promoResult" aria-live="polite">Total akhir '+total+'</div><p>Sekali bayar, tanpa perpanjangan otomatis.</p><label class="tick"><input id="terms" type="checkbox"><span>Saya menyetujui '+linkTo('syarat','syarat dan ketentuan')+' dan penyimpanan draf. '+(model.profile.nama?.trim()?'Nama dikunci saat pembayaran.':'Nama dikunci saat unduhan pertama.')+' Nama dapat direvisi satu kali per CV.</span></label>'+btn('Buat QRIS simulasi','makeOrder()')}
  <div id="qrArea" aria-live="polite"></div></div>`
@@ -205,7 +205,7 @@ async function makeOrder(){
   const v=await api('/checkout',{id,pdf29,confirmedName:model.profile.nama,code:['','express-v1','basic-v1','complete-v1','pejuang-v1'][choice],amount:total,upgrade,voucher:promo,version:active.version_id,terms:'sandbox-1'})
   await loadPasses11();const ref=v.id||id
   const reason=v.issue==='RECENT'?'Ada pesanan dengan paket dan nominal sama dalam 5 menit terakhir. Periksa pesanan lama, termasuk versi CV dan voucher. Tidak dibuat pesanan baru.':v.qr?'':'Kode QR belum tersedia. Periksa pesanan di Riwayat sebelum mencoba lagi.'
-  area.innerHTML='<h3>'+money11(total)+' · '+plans[choice]+'</h3><p>Pesanan CV2-'+esc(ref)+'</p>'+note(esc(reason||'Pindai QRIS dengan simulator Midtrans.'))+btn('Periksa status',"checkPayment('"+ref+"')")+linkTo('riwayat','Riwayat')
+  area.innerHTML='<h3>'+money11(total)+' · '+plans[choice]+'</h3><p>Pesanan CV2-'+esc(ref)+'</p>'+note(esc(reason||paymentWarning7()))+btn('Periksa status',"checkPayment('"+ref+"')")+linkTo('riwayat','Riwayat')
   if(v.qr)area.prepend(qrImage(v.qr))
   const button=area.parentElement.querySelector('[onclick="makeOrder()"]')
   if(button)button.disabled=true
@@ -223,7 +223,7 @@ async function checkPayment(id,download=false){
    a.href=URL.createObjectURL(new Blob([Uint8Array.from(atob(res.pdf),x=>x.charCodeAt(0))],{type:'application/pdf'}))
    a.download=res.filename||'CV-Pro-'+download+'-'+id+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000)
   }else if(res.status==='ready'){await loadPasses11();go('riwayat');balance()}
-  else if(res.status==='pending'&&res.qr){show('QRIS simulasi',note('CV2-'+esc(id)+' · Gunakan simulator Midtrans. Jangan gunakan uang asli.'));content.append(qrImage(res.qr))}
+  else if(res.status==='pending'&&res.qr){show('QRIS simulasi',note('CV2-'+esc(id)+' · '+paymentWarning7()));content.append(qrImage(res.qr))}
   else show('Status pesanan',note(esc(paymentNames[res.status]||'Belum dikonfirmasi')))
  }catch{show('Pesanan belum tersedia',note('Periksa koneksi, status pembayaran dan masa akses. Jangan membayar dua kali.'))}
  finally{paying=false}
