@@ -29,11 +29,12 @@ function applyPayment7(p){
 }
 function paymentWarning7(){return canPay7()?'Pembayaran simulasi. Gunakan hanya simulator Midtrans. Jangan gunakan uang asli.':'Pembayaran belum tersedia.'}
 function canPay7(){return payment7==='sandbox'}
+let configPending7=true
 async function initAuth(){
  applyPayment7(null)
  if(location.protocol==='https:'&&location.origin==='https://cvpro.ai.id'){
   try{
-   const response=await fetch(cfg.api+'/config',{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000)})
+   const response=await (typeof cvConfigStart7!=="undefined" && cvConfigStart7 || fetch(cfg.api+'/config',{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000)}))
    if(response.ok){
     const settings=await response.json()
     if(/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(settings.url)){
@@ -45,7 +46,9 @@ async function initAuth(){
   }catch{}
  }
  client=/^sb_publishable_[\w-]+$/.test(cfg.key)?new AuthClient({url:cfg.url+'/auth/v1',headers:{apikey:cfg.key},flowType:'pkce',storage:sessionStorage,storageKey:'cvpro-v2',detectSessionInUrl:false}):null
- resumeSession()
+ configPending7=false
+ await resumeSession()
+ if(d.open && document.getElementById("waitingForLogin7")){d.close();if(!busy)login(waitLogin7)}
 }
 let drafts=[],active=null,pending=null,busy=false
 async function run(task){
@@ -89,7 +92,12 @@ async function api(path,body){
  if(!res.ok)throw Error(String(res.status))
  return res.json()
 }
+let waitLogin7
 function login(next){
+ if(configPending7){
+  waitLogin7=next
+  return show('Menyiapkan login','<p role="status" id="waitingForLogin7">Menghubungkan ke layanan masuk…</p>'+btn('Batal','d.close()'))
+ }
  if(location.hash==='#admin')next='admin'
  sync()
  if(!client)return show('Layanan masuk belum tersedia',note('Coba lagi nanti. Impor, edit dan unduh ATS Klasik tersedia di perangkat ini.')+btn('Kembali','d.close()'))
@@ -141,7 +149,7 @@ async function readDraft(i){if(await confirmC5('Ganti isi editor dengan draf ter
  model=v.body;lang=+englishSource28();active=v;if(right11()?.lockedName)model.profile.nama=right11().lockedName;pending=null;idx=v.template_no-1;plan=codes.indexOf(right11()?.code)>0?codes.indexOf(right11().code):idx?1:0;tab=0;sync();go('editor')
 })}
 async function logout(){try{await client.signOut({scope:'local'})}finally{draft23.clear();for(const k of Object.keys(sessionStorage))if(k.startsWith('cvpro-v2')||k==='cv-return')sessionStorage.removeItem(k);location.replace(baseURL)}}
-function resumeSession(){if(client)run(async()=>{
+function resumeSession(){if(client)return run(async()=>{
  const q=new URLSearchParams(location.search),code=q.get('code')
  if(code||q.has('error')){
  history.replaceState({},'',baseURL)
@@ -151,7 +159,7 @@ function resumeSession(){if(client)run(async()=>{
  if(!code||!back||(await client.exchangeCodeForSession(code)).error)throw Error('login')
  await api('/me',{});auth=true;await loadPasses11();await afterLogin(back.next);return
  }
- if((await client.getSession()).data.session){await api('/me',{});drafts=await api('/cvs');auth=true;await loadPasses11();renderPage()}
+ if((await client.getSession()).data.session){await api('/me',{});const [saved]=await Promise.all([api('/cvs'),loadPasses11()]);drafts=saved;auth=true;renderPage()}
 })}
 const choice29=new WeakMap()
 function selected29(){return choice29.get(model)||(englishSource28()?'en':'id')}
