@@ -579,6 +579,66 @@ function tags5(s){
  return '<title>'+safe(title)+'</title><meta property="og:title" content="'+safe(title)+'"><meta name="description" content="'+safe(s.description||'')+'"><meta property="og:description" content="'+safe(s.description||'')+'">'+(s.share?'<meta property="og:image" content="'+safe(s.share)+'">':'')
 }
 
+function readiness7(){
+ const s=data.site||{},pay=data.payment,checks=[],found=[]
+ const check=(name,ok,info)=>checks.push({name,ok:!!ok,info})
+ const scan=(label,v)=>{
+  const hit=String(v||'').match(/simula(?:si\w*|tor|tion)|sand[\s-]*box|uji[ -]*coba|uang (?:asli|nyata)|pembayaran (?:uji|tes\b)|data fiktif|mode (?:demo|test)|midtrans (?:test|uji)/i)
+  if(hit)found.push(label+' — '+hit[0])
+ }
+ const siteFields={name:'Nama website',copyright:'Hak cipta',headline:'Judul beranda',intro:'Deskripsi beranda',questions:'FAQ',message:'Pengumuman',offline:'Pemeliharaan',seo:'Judul SEO',description:'Deskripsi SEO',kontak:'Kontak'}
+ for(const [k,title] of Object.entries(siteFields))scan(title,s[k])
+ for(const k of ['tentang','panduan','syarat','refund','privasi']){
+  const tmp=document.createElement('div')
+  tmp.innerHTML=policy[k][1]
+  scan(policy[k][0],tmp.textContent)
+  if(!['tentang','panduan'].includes(k)){
+   const custom=!!s[k]?.trim()
+   check(policy[k][0],tmp.textContent.trim().length>0,(custom?'Teks khusus':'Teks bawaan')+' · Tinjau isi di Website → Kebijakan.')
+  }
+ }
+ for(const p of data.packages)scan('Paket '+p.code,p.description6)
+ scan('Footer',document.querySelector('footer')?.textContent)
+ scan('Judul tab',document.title)
+ scan('Deskripsi halaman',document.querySelector('meta[name=description]')?.content)
+ const paid=data.packages.filter(p=>codes.indexOf(p.code)>0&&p.enabled===true)
+ const valid=paid.filter(p=>Number.isInteger(p.price)&&p.price>0&&p.access_days>0)
+ const closed=['maintenance','closeJoin','closeBuy'].filter(k=>s[k]==='1').map(k=>({maintenance:'pemeliharaan',closeJoin:'pendaftaran ditutup',closeBuy:'pembelian ditutup'})[k])
+ check('Kontak bisnis',contactLinksF5(s.kontak||''),'Email atau WhatsApp yang dikenali di Website → Kontak. Uji langsung salurannya.')
+ check('Paket berbayar',paid.length&&valid.length===paid.length,valid.length+' dari '+paid.length+' paket aktif memiliki harga rupiah dan masa akses positif. Periksa Paket & harga.')
+ check('Akses layanan',data.site&&!closed.length,closed.join(', ')|| (data.site?'Tidak ada pembatasan di Website → Operasional.':'Pengaturan belum terbaca.'))
+ check('HTTPS',location.protocol==='https:',location.host+' · Periksa kembali setelah memasang domain resmi.')
+ check('Istilah pengujian',!found.length,found.length?found.join(' • '):'Tidak ditemukan pada bagian yang diperiksa.')
+ const issues=checks.filter(c=>!c.ok).length
+ const sandbox=pay?.mode==='sandbox'&&pay.live===false
+ const status=sandbox?(pay.enabled===true&&canPay7()?'Sandbox terkonfigurasi. Uji QRIS dengan simulator Midtrans.':'Sandbox belum siap untuk QRIS. Periksa konfigurasi pembayaran.'):'Status Sandbox belum terverifikasi. Periksa konfigurasi Worker.'
+ return `<section id="ready7"><style>
+ #ready7{margin-bottom:24px;overflow-wrap:anywhere;color:#132959}
+ #ready7 .summary7{background:#eff4ff;padding:16px;border-radius:14px}
+ #ready7 h4{margin:14px 0 8px}#ready7 p,#ready7 li{font-size:15px;line-height:1.6;margin:6px 0}
+ #ready7 .check7{border-bottom:1px solid #dce5fa;padding:10px 0}
+ #ready7 .check7 div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}
+ #ready7 .check7 span{color:#096449;background:#e1f8ef;padding:3px 10px;border-radius:12px;font-size:14px}
+ #ready7 .check7 .todo7{background:#fff0cd;color:#804400}
+ #ready7 summary{font-weight:bold;cursor:pointer;color:#1640be;padding:14px 0}
+ #ready7 button{margin:6px 6px 0 0}#ready7 ol{padding-left:22px}
+ </style><h3>Kesiapan produksi</h3>
+ <div class="summary7"><b>${issues?issues+' dari '+checks.length+' pemeriksaan perlu ditinjau':'Pemeriksaan otomatis selesai. Lanjutkan verifikasi manual.'}</b>
+ <p>${status} Pembayaran nyata tetap nonaktif hingga tahap 030C.</p>
+ ${opbtn('Periksa ulang','load()')}${opbtn('Pengaturan website','go(8)')}</div>
+ <h4>Persiapan pengajuan Midtrans</h4>
+ ${checks.sort((a,b)=>Number(a.ok)-Number(b.ok)).map(c=>'<div class="check7"><div><b>'+safe(c.name)+'</b><span class="'+(c.ok?'':'todo7')+'">'+(c.ok?'Sesuai pemeriksaan':'Perlu ditinjau')+'</span></div><p>'+safe(c.info)+'</p></div>').join('')}
+ <p>Pemindaian mencakup teks pengaturan website, deskripsi paket, halaman informasi dan kebijakan, footer, judul serta deskripsi halaman. Peringatan di layar pembayaran dan isi ulang tetap diperlukan selama Sandbox.</p>
+ <details open><summary>Verifikasi manual sebelum mengajukan</summary><ol>
+ <li>Buka domain resmi tanpa login di HP dan komputer. Periksa HTTPS, logo, nama usaha, email, dan tampilan saat tautan dibagikan.</li>
+ <li>Pastikan deskripsi layanan jelas dan paket dapat dipesan. Cocokkan harga dalam rupiah dari pilihan paket hingga pembayaran.</li>
+ <li>Hubungi email atau WhatsApp bisnis. Pastikan pesan diterima.</li>
+ <li>Tinjau syarat, privasi, prosedur pengaduan serta ketentuan dan waktu pengembalian dana.</li>
+ <li>Uji masuk dengan Google, checkout di CV Pro tanpa pengalihan ke toko lain, isi ulang, status transaksi, saldo dan unduhan PDF. Gunakan data fiktif dan simulator selama Sandbox.</li>
+ </ol></details>
+ <details><summary>Setelah aktivasi Midtrans · 030C</summary><p>Verifikasi konfigurasi produksi, notifikasi pembayaran, pemisahan laporan Sandbox dan transaksi nyata, serta seluruh label QRIS. Uji transaksi produksi secara terkendali setelah integrasi siap.</p></details>
+ <p>Hasil ini membantu pemeriksaan internal. Persetujuan aktivasi ditentukan oleh Midtrans.</p></section><h3>Informasi sistem</h3>`
+}
 function draw(){
  const el=$('#records');if(!el)return
  let html='',table=false;rows=[]
@@ -646,9 +706,9 @@ function bindSiteF5(el){
 }
  if(tab===8)html=siteF5()
  if(tab===9){table=true;rows=data.events.map(x=>({waktu:date(x.ts),admin:x.actor,aksi:x.kind,target:x.k,rincian:JSON.stringify(x.details)}))}
- if(tab===10)html=list('Cloudflare Worker','Merespons')+list('Supabase','Data terbaca')+list('Kunci AI',safe(data.configured?.join(', ')||'Belum diatur'))+list('Versi website','029G7d')+list('Versi Worker',safe(data.build||'Belum diketahui'))+list('Mode pembayaran',data.payment?.mode==='sandbox'?'Sandbox':data.payment?.mode==='locked'?'Terkunci':'Belum terverifikasi')+list('QRIS simulasi',data.payment?.enabled===true&&canPay7()?'Terkonfigurasi':'Tidak tersedia')+list('Pembayaran nyata','Nonaktif')+'<small>Koneksi Midtrans dan notifikasi transaksi perlu diuji terpisah.</small>'+opbtn('Perbarui','load()')
+ if(tab===10)html=readiness7()+list('Cloudflare Worker','Merespons')+list('Supabase','Data terbaca')+list('Kunci AI',safe(data.configured?.join(', ')||'Belum diatur'))+list('Versi website','029G7e')+list('Versi Worker',safe(data.build||'Belum diketahui'))+list('Mode pembayaran',data.payment?.mode==='sandbox'?'Sandbox':data.payment?.mode==='locked'?'Terkunci':'Belum terverifikasi')+list('QRIS simulasi',data.payment?.enabled===true&&canPay7()?'Terkonfigurasi':'Tidak tersedia')+list('Pembayaran nyata','Nonaktif')+'<small>Koneksi Midtrans dan notifikasi transaksi perlu diuji terpisah.</small>'+opbtn('Perbarui','load()')
  const states=[...new Set(rows.map(x=>x.status).filter(Boolean))]
- el.innerHTML='<div class="ops"><aside>'+menus.map((s,i)=>'<button class="'+(tab===i?'on':'')+'" onclick="Ops.go('+i+')">'+s+'</button>').join('')+'</aside><section>'+(tab===8?'<h3>Pengaturan website</h3>':tab===5?'<h3>Manajemen AI</h3>':tab===0?'':'<h3>'+menus[tab]+'</h3><p>'+(data.payment?.mode==='sandbox'?'Sandbox':data.payment?.mode==='locked'?'Pembayaran terkunci':'Mode belum terverifikasi')+' · WIB · Maks. 1.000 akun dan pesanan terbaru, 500 aktivitas admin. Laporan berdasarkan tanggal pesanan.</p>')+html+(table?'<div class="opsTools"><input aria-label="Cari" value="'+safe(query)+'" placeholder="'+(tab===2?'Nomor pesanan, email atau paket':'Cari…')+'" oninput="Ops.search(this.value)">'+(states.length?'<select aria-label="Status" onchange="Ops.filter(this.value)"><option value="">Semua status</option>'+states.map(x=>'<option value="'+safe(x)+'" '+(filter===x?'selected':'')+'>'+safe(tab===2?statusF[x]||x:x)+'</option>').join('')+'</select>':'')+opbtn('Ekspor CSV','csv()')+'</div><div id="opsTable"></div>':'')+'<div id="opsEdit"></div></section></div>'
+ el.innerHTML='<div class="ops"><aside>'+menus.map((s,i)=>'<button class="'+(tab===i?'on':'')+'" onclick="Ops.go('+i+')">'+s+'</button>').join('')+'</aside><section>'+(tab===8?'<h3>Pengaturan website</h3>':tab===5?'<h3>Manajemen AI</h3>':tab===0||tab===10?'':'<h3>'+menus[tab]+'</h3><p>'+(data.payment?.mode==='sandbox'?'Sandbox':data.payment?.mode==='locked'?'Pembayaran terkunci':'Mode belum terverifikasi')+' · WIB · Maks. 1.000 akun dan pesanan terbaru, 500 aktivitas admin. Laporan berdasarkan tanggal pesanan.</p>')+html+(table?'<div class="opsTools"><input aria-label="Cari" value="'+safe(query)+'" placeholder="'+(tab===2?'Nomor pesanan, email atau paket':'Cari…')+'" oninput="Ops.search(this.value)">'+(states.length?'<select aria-label="Status" onchange="Ops.filter(this.value)"><option value="">Semua status</option>'+states.map(x=>'<option value="'+safe(x)+'" '+(filter===x?'selected':'')+'>'+safe(tab===2?statusF[x]||x:x)+'</option>').join('')+'</select>':'')+opbtn('Ekspor CSV','csv()')+'</div><div id="opsTable"></div>':'')+'<div id="opsEdit"></div></section></div>'
  if(tab===8)bindSiteF5(el)
  if(tab===7)bind28(el)
  if(tab===0) overviewF2(el.querySelector('#overviewF2'),data)
