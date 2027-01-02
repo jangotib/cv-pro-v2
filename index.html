@@ -1,7 +1,7 @@
 <!doctype html><html lang=id><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><script src="config.js" ></script><script>
 const cvConfigStart7 = location.origin==='https://cvpro.ai.id' && window.cvSettings?.api && typeof AbortSignal!=='undefined' && AbortSignal.timeout
  ? fetch(window.cvSettings.api+'/config',{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000)}).catch(()=>null) : null
-</script><!--seo5--><title>CV Pro – Buat CV Profesional Dua Bahasa</title><style>.row29 small{overflow-wrap:anywhere;white-space:normal}</style><!--end5-->
+</script><!-- Build 029G7h --><!--seo5--><title>CV Pro – Buat CV Profesional Dua Bahasa</title><style>.row29 small{overflow-wrap:anywhere;white-space:normal}</style><!--end5-->
 <style>
 @font-face {
   font-family: J;
@@ -202,6 +202,16 @@ footer .end7{margin-top:20px;border-top:1px solid #dce3fa;font-size:14px;line-he
 .info7 ol{padding-left:1.5em}
 .info7 li{padding:6px 0 9px 6px}
 .info7 li::marker{color:#153cca;font-weight:bold}
+
+.info7{max-width:76ch;margin-inline:auto;overflow-wrap:anywhere}
+.info7 h3{line-height:1.35;margin:1.6em 0 .45em}
+.info7 h3:first-child{margin-top:0}
+.info7 .help7{padding:clamp(14px,3vw,24px);border:1px solid #cfdbfb;border-radius:16px;background:#f6f9ff;margin:18px 0}
+.info7 .help7 .btn{background:#153dc7;color:white;padding:12px 18px}
+.info7 .help7 .row:empty{display:none}
+.info7 .more7{display:flex;flex-wrap:wrap;gap:12px 22px;padding-top:20px;margin-top:26px;border-top:1px solid #dae2f6;font-size:.95em}
+.info7 .more7 a{text-decoration:underline;text-underline-offset:4px}
+@media(max-width:520px){.info7 .help7 .btn{width:100%;text-align:center}.info7 .more7{flex-direction:column}}
 .info7 li b{display:block}
 .info7 aside{background:#eef3ff;padding:16px;border-radius:12px;margin:16px 0}
 .info7 .row{flex-wrap:wrap;gap:10px}
@@ -2114,17 +2124,18 @@ function openOrder(i){selected=orders[i];go('dokumen')}
 function historyView(){return panel(orders.length?orders.map((o,i)=>'<div class=item>'+row('<div><b>'+o.id+' · '+plans[o.p]+'</b><br>'+esc(o.a[0])+' · Rp'+amount[o.p]+' · '+titles[o.i]+'</div><span class=tag>Siap</span>'+btn('Buka dokumen','openOrder('+i+')',''))+'</div>').join(''):'<h3>Belum ada dokumen</h3><p>Riwayat akan muncul setelah Anda membuat pesanan.</p>'+linkTo('editor','Buat CV','btn blue'))}
 const policy={
 tentang:['Tentang Kami',`<p>CV Pro membantu pencari kerja menyusun CV, surat lamaran, dan email lamaran dalam bahasa Indonesia atau Inggris.</p>
-<h3>Mulai dari pengalaman Anda</h3><p>Isi CV dari awal atau unggah CV lama. Anda bisa memilih template, mengecek apakah sistem seleksi pelamar (ATS) dapat membaca CV Anda, lalu meninjau dokumen sebelum mengunduhnya.</p>
+<h3>Mulai dari pengalaman Anda</h3><p>Isi CV dari awal atau unggah CV lama. Anda bisa memilih template, memeriksa keterbacaan CV untuk sistem seleksi pelamar (ATS), lalu meninjau dokumen sebelum mengunduhnya.</p>
+<p>Hasil pemeriksaan ATS membantu Anda meninjau format CV. Setiap perusahaan memiliki kriteria seleksi sendiri.</p>
 <h3>Tinjau saran AI</h3><p>Bantuan AI bersifat opsional. Gunakan untuk mencari ide, menyusun ringkasan, atau menerjemahkan CV. Periksa kembali nama, tanggal, dan pencapaian agar sesuai dengan pengalaman Anda.</p>
 <h3>Dokumen digital</h3><p>CV tersedia dalam format PDF. Pilihan bahasa, surat lamaran, dan masa akses mengikuti paket yang dipilih.</p>
 <div class="row"><a class="btn blue" href="#koleksi">Lihat template</a><a class="btn" href="#panduan">Cara Pemesanan</a></div>`],
 panduan:['Cara Pemesanan',`
 <h3>Unduh CV gratis</h3><p>Buka <a href="#editor">Editor</a>, isi data, pilih template ATS Klasik dan paket Gratis. Periksa pratinjau, lalu unduh PDF dengan tanda air.</p>
-<h3>Pesan paket berbayar</h3><ol>
+<h3>Cara membeli paket berbayar</h3><ol>
 <li><b>Siapkan CV</b>Buat CV baru atau unggah CV lama. Periksa kembali isi, bahasa, dan tampilan setiap halaman.</li>
 <li><b>Pilih paket</b>Bandingkan harga, pilihan bahasa, kredit AI, dan masa akses di <a href="#paket">Paket & Harga</a>. Satu paket berlaku untuk satu nama dan satu CV.</li>
-<li><b>Periksa pesanan</b>Masuk dengan Google jika diminta. Periksa nama, bahasa PDF, dan total dalam Rupiah. Baca <a href="#syarat">syarat dan ketentuan</a> sebelum menyetujui pesanan.</li>
-<li><b>Selesaikan pembayaran</b>Ikuti petunjuk pada halaman pembayaran. Pastikan jumlah yang akan Anda bayar sesuai dengan total pesanan.</li>
+<li><b>Periksa pesanan</b>Masuk dengan Google jika diminta. Periksa nama, bahasa PDF, dan total dalam rupiah. Baca <a href="#syarat">syarat dan ketentuan</a> sebelum menyetujui pesanan.</li>
+<li><b>Selesaikan pembayaran</b>Saat pembayaran tersedia, ikuti petunjuk di layar. Cocokkan nominal dengan total pesanan sebelum mengonfirmasi pembayaran.</li>
 <li><b>Unduh dokumen</b>Setelah pembayaran terverifikasi dan dokumen siap, buka Riwayat untuk mengunduh PDF selama masa akses. Tidak ada pengiriman fisik.</li></ol>
 <aside>Pesanan masih tertunda? Buka Riwayat dan pilih <b>Periksa status</b> sebelum membuat pesanan baru. Jika masih terkendala, <a href="#kontak">hubungi kami</a>.</aside>
 <a class="btn blue" href="#paket">Lihat paket</a>`],
@@ -2132,22 +2143,26 @@ kontak:['Hubungi Kami','Kontak layanan pelanggan belum tersedia.'],
 syarat:['Syarat dan Ketentuan',`<h3>Penggunaan layanan</h3><p>CV Pro membantu Anda membuat CV, surat lamaran, dan email lamaran. Gunakan data milik Anda atau data yang penggunaannya telah diizinkan oleh pemiliknya. Periksa isi dokumen, termasuk hasil terjemahan dan saran AI, sebelum mengirimnya. Skor ATS tidak menjamin Anda lolos seleksi atau diterima bekerja.</p>
 <h3>Paket dan pembayaran</h3><p>Paket Gratis menyediakan PDF dengan template ATS Klasik dan tanda air. Setiap paket CV berbayar berlaku untuk satu nama dan satu CV. Anda dapat membeli paket lain untuk CV yang berbeda dalam akun yang sama.</p>
 <p>Sebelum membayar, periksa nama, pilihan bahasa, masa akses, jumlah kredit AI, dan total harga dalam rupiah. Setiap pembelian berlaku satu kali tanpa perpanjangan otomatis.</p>
-<h3>Akses dokumen dan kredit AI</h3><p>Setelah pembayaran terverifikasi dan dokumen siap, unduh PDF melalui Riwayat selama masa akses paket. Semua dokumen tersedia secara digital. Masa penyimpanan CV dapat lebih panjang daripada masa unduh.</p>
+<h3>Akses dokumen dan kredit AI</h3><p>Setelah pembayaran terverifikasi dan dokumen siap, unduh PDF melalui Riwayat selama masa akses paket. Semua dokumen tersedia secara digital. Simpan PDF di perangkat Anda sebelum masa unduh berakhir. CV yang masih tersimpan di akun bisa saja sudah melewati masa unduh.</p>
 <p>Kredit AI dapat digunakan bersama untuk CV dalam satu akun. Sistem memakai kredit yang paling cepat kedaluwarsa terlebih dahulu. Kredit paket mengikuti masa aktif paket. Kredit isi ulang memiliki masa berlaku tersendiri.</p>
 <h3>Penghapusan dan bantuan</h3><p>Jika Anda menghapus CV, sisa kredit dari paket CV tersebut ikut hilang. Jika Anda menghapus akun, seluruh sisa kredit hilang. Unduh dokumen yang ingin Anda simpan sebelum menghapusnya.</p>
 <p>Pelajari <a href="#privasi">Kebijakan Privasi</a> dan <a href="#refund">Pengembalian Dana</a>. Jika ada kendala, <a href="#kontak">hubungi kami</a>.</p>`],
-refund:['Pengembalian Dana',`<h3>Kapan Anda dapat mengajukan permintaan?</h3><p>Hubungi kami jika Anda ditagih dua kali, jumlah pembayaran berbeda dari total pesanan, atau paket, kredit, maupun dokumen belum tersedia setelah pembayaran berhasil.</p>
+refund:['Pengembalian Dana',`<h3>Kapan Anda bisa meminta pengembalian dana?</h3><p>Hubungi kami jika Anda ditagih dua kali, jumlah pembayaran berbeda dari total pesanan, atau paket, kredit, maupun dokumen belum tersedia setelah pembayaran berhasil.</p>
 <aside>Jika pembayaran masih tertunda, buka Riwayat dan pilih <b>Periksa status</b>. Hindari membayar ulang sebelum status transaksi jelas.</aside>
 <h3>Cara mengajukan</h3><p>Melalui halaman <a href="#kontak">Hubungi Kami</a>, kirim nomor pesanan, waktu pembayaran, jumlah yang dibayar, dan penjelasan singkat tentang kendala Anda. Jangan sertakan CV, kata sandi, PIN, kode OTP, atau data kartu.</p>
 <h3>Proses pemeriksaan</h3><p>Kami akan memeriksa pembayaran dan akses layanan, lalu menyampaikan hasilnya kepada Anda. Jika terjadi kendala akses, kami akan membantu memulihkannya. Jika pengembalian dana disetujui, kami akan memberi tahu Anda tentang jumlah, metode, dan perkiraan waktu penerimaan dana.</p>
 <p>CV Pro menyediakan layanan digital. Anda tidak perlu mengirimkan kembali dokumen fisik.</p>`],
 privasi:['Kebijakan Privasi',`<h3>Data yang kami gunakan</h3><p>Kami menggunakan informasi akun, isi CV, dan foto yang Anda tambahkan untuk membantu Anda menyusun, menyimpan, dan mengunduh dokumen. Informasi pesanan digunakan untuk memverifikasi pembayaran dan memberikan akses sesuai paket Anda.</p>
 <h3>Penyedia layanan</h3><p>Kami menggunakan Google dan Supabase untuk proses masuk, Supabase untuk menyimpan draf dan foto, serta Midtrans untuk memproses pembayaran.</p>
-<h3>Pilihan Anda saat menggunakan AI</h3><p>Anda dapat mengimpor CV di perangkat tanpa mengirimnya ke AI. Jika Anda menyetujui pembacaan lengkap dengan AI, gambar CV, PDF asli, atau teks yang Anda pilih akan dikirim ke Google Gemini. Berkas tersebut dapat memuat foto dan informasi kontak Anda. Untuk dokumen Word (DOCX), teks diambil di perangkat Anda terlebih dahulu.</p>
+<h3>Kapan isi CV dikirim ke penyedia AI?</h3><p>Anda dapat mengimpor CV di perangkat tanpa mengirimnya ke AI. Jika Anda menyetujui pembacaan lengkap dengan AI, gambar CV, PDF asli, atau teks yang Anda pilih akan dikirim ke Google Gemini. Berkas tersebut dapat memuat foto dan informasi kontak Anda. Untuk dokumen Word (DOCX), teks diambil di perangkat Anda terlebih dahulu.</p>
 <p>Saat menggunakan fitur AI lain, bagian yang diperlukan untuk memenuhi permintaan Anda dapat diproses oleh penyedia AI. Hapus informasi pribadi yang tidak diperlukan sebelum mengirim data.</p>
 <h3>Berapa lama CV disimpan?</h3><p>Draf gratis disimpan selama 7 hari. CV berbayar disimpan selama 3 bulan sejak penyimpanan atau pembelian terakhir, mana yang lebih baru. CV tetap tersimpan setidaknya hingga masa akses berakhir. Pesanan yang masih diproses dapat menunda penghapusan otomatis.</p>
 <h3>Mengelola dan menghapus data</h3><p>Anda dapat menghapus CV atau akun melalui Akun Saya. Untuk meminta akses, perbaikan, atau penghapusan data, <a href="#kontak">hubungi kami</a>. Kami tetap menyimpan catatan transaksi dan nomor referensi untuk keperluan administrasi. Salinan cadangan mengikuti jadwal penghapusan penyedia layanan.</p>
 <aside>Editor menyimpan salinan sementara CV dan foto untuk memulihkan pekerjaan Anda. Di perangkat bersama, hapus salinan melalui <b>Kelola draf</b> dan keluar dari akun. Menghapus CV dari akun tidak menghapus file unduhan atau salinan di tab lain.</aside>`]}
+function related7(r){
+ const links={tentang:['panduan','kontak'],panduan:['syarat','refund','kontak'],privasi:['kontak','syarat'],syarat:['refund','privasi','kontak'],refund:['kontak','syarat'],kontak:['panduan','refund','privasi']}
+ return '<div class="more7" role="navigation" aria-label="Halaman terkait">'+links[r].map(k=>'<a href="#'+k+'">'+policy[k][0]+'</a>').join('')+'</div>'
+}
 const originalPolicy=Object.fromEntries(Object.entries(policy).map(([k,v])=>[k,v[1]]))
 function contactLinksF5(raw){
  const mail=raw.match(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/i)?.[0],wa=raw.match(/(?:\+?62|0)8(?:[ .-]?\d){8,11}\b/)?.[0]?.replace(/\D/g,'').replace(/^0/,'62')
@@ -2173,6 +2188,13 @@ function updateSite(site){
  const raw=site.kontak||''
  policy.kontak[1]=(site.name?'<strong>'+esc(site.name)+'</strong>':'')+'<p>'+ (raw.trim()?esc(raw.trim()).replaceAll('\n','<br>'):originalPolicy.kontak)+'</p><div class="row">'+contactLinksF5(raw)+'</div>'
  if(location.hash==='#kontak'&&document.getElementById('contact7'))document.getElementById('contact7').innerHTML=policy.kontak[1]
+}
+policy.kontak[1]='Memuat kontak layanan pelanggan…'
+function finishContact7(){
+ if(policy.kontak[1]!=='Memuat kontak layanan pelanggan…')return
+ policy.kontak[1]='Kontak belum dapat dimuat. Periksa koneksi internet Anda, lalu muat ulang halaman ini.'
+ const box=document.getElementById('contact7')
+ if(box)box.textContent=policy.kontak[1]
 }
 let letter='',org='',role='',answer='',sourceJob='',recipient='',attach='CV',isMail=false,addr='',infoDate='',subjectLine='',birth='',durationJob='',homeAddr=''
 const commonDocs=['CV','Fotokopi ijazah','Transkrip nilai','Sertifikat kompetensi','Surat pengalaman kerja','Portofolio','Pasfoto','Fotokopi KTP','SKCK','Surat keterangan sehat']
@@ -2278,9 +2300,9 @@ case 'tes':return english26.page()
 case "gaji":return career26.page()
 case 'pdf':return tools26()
 case 'admin':return records(true)
-case 'tentang':case 'panduan':return panel('<article class="info7">'+policy[r][1]+'</article>')
-case 'kontak':return panel('<article class="info7"><p>Hubungi kami jika Anda membutuhkan bantuan untuk memilih paket, menyelesaikan pembayaran, atau mengunduh dokumen.</p><div id="contact7">'+policy.kontak[1]+'</div><h3>Bantuan pesanan</h3><p>Sertakan nomor pesanan dari Riwayat, waktu transaksi, dan kendala yang Anda alami.</p><aside>Jangan kirim PIN, kode OTP, kata sandi, data kartu, atau isi CV Anda.</aside><div class="row">'+linkTo('panduan','Cara Pemesanan','btn')+linkTo('refund','Pengembalian Dana','btn')+'</div></article>')
-default:return panel('<article id="legal7" class="info7">'+policy[r][1]+'</article>'+linkTo('home','← Beranda'))}}
+case 'tentang':case 'panduan':return panel('<article class="info7">'+policy[r][1]+related7(r)+'</article>')
+case 'kontak':return panel('<article class="info7"><p>Butuh bantuan memilih paket, memeriksa pembayaran, atau mengunduh PDF? Hubungi tim CV Pro melalui kontak di bawah ini.</p><div id="contact7" class="help7" aria-live="polite">'+policy.kontak[1]+'</div><h3>Bantuan pesanan</h3><p>Sertakan nomor pesanan dari Riwayat, waktu transaksi, dan penjelasan singkat tentang kendala Anda. Jika pembayaran masih tertunda, pilih <b>Periksa status</b> di Riwayat sebelum membayar lagi.</p><h3>Permintaan terkait data pribadi</h3><p>Sebutkan apakah Anda ingin melihat, memperbaiki, atau menghapus data. Anda tidak perlu melampirkan CV.</p><aside>Jangan bagikan kata sandi, PIN, kode OTP, atau data kartu pembayaran.</aside>'+related7(r)+'</article>')
+default:return panel('<article class="info7"><div id="legal7">'+policy[r][1]+'</div>'+related7(r)+'</article>')}}
 const names={profilcv:'Mulai CV',editor:'Editor CV',koleksi:'Pilih template',impor:'Unggah CV lama',hasil:'Periksa hasil impor',ats:'Cek ATS',paket:'Pilih paket',checkout:'Tinjau pesanan',qris:'Pembayaran QRIS',expired:'Pembayaran tertunda',gratis:'Unduh ATS Klasik',riwayat:'Riwayat transaksi',dokumen:'Dokumen siap',akun:'Akun saya',tes:'Tes Bahasa Inggris',surat:'Surat & Email Lamaran',pdf:'Alat PDF',gaji:'Konsultan Karier AI',admin:'Dasbor admin'}
 function header5b(){
  const b=$('#user5b')
@@ -2329,7 +2351,7 @@ if(front){
 document.body.classList.toggle('front',front);nav.classList.remove('open');land.forEach(el=>el.hidden=!front);W.hidden=front
 all('nav a').forEach(a=>a.classList.toggle('current',a.hash==='#'+r))
 header5b()
-W.innerHTML=front?'':'<div class="row between top"><div><h2>'+(names[r]||policy[r][0])+'</h2></div>'+row(r==='editor'?btn('Unggah CV','upload()','')+btn('Pratinjau',"full23()", 'blue')+btn('Simpan ke akun',"login('akun')",''):['tentang','panduan','kontak'].includes(r)?linkTo('home','← Beranda','btn'):linkTo('editor','← Editor','btn'))+'</div>'+page(r)
+W.innerHTML=front?'':'<div class="row between top"><div><h2>'+(names[r]||policy[r][0])+'</h2></div>'+row(r==='editor'?btn('Unggah CV','upload()','')+btn('Pratinjau',"full23()", 'blue')+btn('Simpan ke akun',"login('akun')",''):Object.hasOwn(policy,r)?linkTo('home','← Beranda','btn'):linkTo('editor','← Editor','btn'))+'</div>'+page(r)
 W.lang=r==='editor'&&lang&&englishSource28()?'en':'id';if(r==='editor'){if(englishSource28()&&lang)localizeC2();warnC();draft23.write();draft23.remember()}
 if(r==='ats')audit()
 if(r==='surat')pageHint()
@@ -2342,4 +2364,4 @@ if(front&&['fitur','template','harga','faq'].includes(location.hash.slice(1)))$(
 }
 model=createModel(0,false);sync();draft23.init();$('#template').innerHTML='<h2>30 template CV</h2>'+linkTo('koleksi','Lihat semua template →')+'<div class=catalog>'+[0,10,14,16].map(tile).join('')+'</div>';window.addEventListener('hashchange',renderPage);renderPage()
 d.addEventListener('close',()=>{if(inFlight&&!inFlight.resume21)cancelAI()})
-initAuth()</script></html>
+initAuth().finally(finishContact7)</script></html>
