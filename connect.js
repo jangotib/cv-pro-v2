@@ -31,7 +31,7 @@ function paymentWarning7(){return canPay7()?'Pembayaran simulasi. Gunakan hanya 
 function canPay7(){return payment7==='sandbox'}
 async function initAuth(){
  applyPayment7(null)
- if(location.protocol==='https:'&&location.origin==='https://jangotib.github.io'){
+ if(location.protocol==='https:'&&location.origin==='https://cvpro.ai.id'){
   try{
    const response=await fetch(cfg.api+'/config',{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(12000)})
    if(response.ok){
